@@ -1,5 +1,9 @@
 title: Politiface
-description: Local-first civics learning. Faces, roles, structure.
+description: The civic literacy platform. Cited, nonpartisan, open source.
+
+# One place for the contact address used by every mailto link
+# (Bring it to your institution, Partner with us, Talk to the founder).
+contact_email: "rkapdi4@gmail.com"
 url: https://politiface.app
 baseurl: ""
 

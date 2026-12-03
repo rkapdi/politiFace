@@ -7,27 +7,27 @@ permalink: /links/
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Politiface: Civics practice that sticks</title>
-<meta name="description" content="Cited FCLE practice, full-length mock exams, and a searchable civic Atlas covering every member of Congress. Nonpartisan and citation-backed. Download Politiface for iPhone.">
+<title>Politiface: Democracy, made legible.</title>
+<meta name="description" content="Cited FCLE prep, readiness insight for educators, and Pulse, a feed of what Washington does. Nonpartisan, cited, open source. Download Politiface for iPhone.">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Politiface: Civics practice that sticks">
-<meta property="og:description" content="Cited FCLE practice, full-length mock exams, and a searchable civic Atlas. Nonpartisan and citation-backed.">
+<meta property="og:title" content="Politiface: Democracy, made legible.">
+<meta property="og:description" content="Cited FCLE prep, readiness insight for educators, and Pulse, a feed of what Washington does. Nonpartisan, cited, open source.">
 <meta property="og:image" content="{{ '/assets/icon.png' | absolute_url }}">
 <meta property="og:url" content="{{ '/links/' | absolute_url }}">
 <meta property="og:site_name" content="Politiface">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Politiface: Civics practice that sticks">
-<meta name="twitter:description" content="Cited FCLE practice, mock exams, and a searchable civic Atlas. Nonpartisan and citation-backed.">
+<meta name="twitter:title" content="Politiface: Democracy, made legible.">
+<meta name="twitter:description" content="Cited FCLE prep, readiness insight for educators, and Pulse. Nonpartisan, cited, open source.">
 <meta name="twitter:image" content="{{ '/assets/icon.png' | absolute_url }}">
-<meta name="theme-color" content="#1A1A2E">
+<meta name="theme-color" content="#08090B">
 
 <link rel="icon" type="image/png" href="{{ '/assets/icon.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/icon.png' | relative_url }}">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 
 <script>
 /* Platform detection before first paint: no flash, no swap after render.
@@ -43,22 +43,14 @@ permalink: /links/
 
 <style>
   :root{
-    --navy:#1A1A2E; --navy-2:#0F0F16;
-    --ink:#1A1A1F; --muted:#5C5C66;
-    --paper:#F5F1E8; --line:#D8D2C2;
-    --gold:#C9A05B; --gold-2:#B98F49;
-    --cream:#F5F1E4; --cream-muted:#B6B6C0;
-    --serif:'Fraunces',Georgia,'Times New Roman',serif;
-    --sans:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
-    --bg:var(--paper); --fg:var(--ink); --fg-muted:var(--muted);
-    --card:rgba(26,26,46,.03); --card-line:var(--line);
-    --radius:14px;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:var(--navy-2); --fg:var(--cream); --fg-muted:var(--cream-muted);
-      --card:rgba(255,255,255,.045); --card-line:rgba(255,255,255,.16);
-    }
+    color-scheme:dark;
+    --ink:#08090B; --ivory:#F3EFE6;
+    --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+    --sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --bg:var(--ink); --fg:var(--ivory); --fg-muted:rgb(243 239 230 / 60%);
+    --card:#0E0F12; --card-line:rgb(243 239 230 / 10%);
+    --accent:var(--ivory); --accent-2:#FFFFFF;
+    --radius:16px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{-webkit-text-size-adjust:100%}
@@ -71,20 +63,20 @@ permalink: /links/
   a{color:inherit; text-decoration:none}
 
   .id{display:flex; flex-direction:column; align-items:center; text-align:center; margin-bottom:36px}
-  .id img{width:88px; height:88px; border-radius:22px; box-shadow:0 10px 30px -12px rgba(0,0,0,.4)}
-  .id h1{font-family:var(--serif); font-weight:700; font-size:1.7rem; letter-spacing:-.01em; margin-top:16px}
+  .id img{width:88px; height:88px; border-radius:22px; box-shadow:0 20px 50px -18px rgba(255,186,110,.25)}
+  .id h1{font-family:var(--serif); font-weight:400; font-size:46px; line-height:1; letter-spacing:-.025em; margin-top:18px}
   .id p{color:var(--fg-muted); font-size:.95rem; margin-top:6px; max-width:34ch}
 
   /* Primary slot: height reserved so the platform swap never shifts layout. */
   .primary-slot{min-height:132px; display:flex; flex-direction:column; justify-content:flex-start}
   .cta{
-    display:block; width:100%; text-align:center; background:var(--gold); color:var(--ink);
-    border:0; border-radius:var(--radius); padding:17px 20px; cursor:pointer;
-    font-family:var(--sans); font-weight:700; font-size:1.05rem;
+    display:block; width:100%; text-align:center; background:var(--accent); color:var(--ink);
+    border:0; border-radius:999px; padding:16px 20px; cursor:pointer;
+    font-family:var(--sans); font-weight:600; font-size:1rem;
     transition:transform .15s ease, background .15s ease;
   }
-  .cta .sub{display:block; font-weight:600; font-size:.78rem; color:rgba(26,26,31,.72); margin-top:2px}
-  .cta:hover{background:var(--gold-2)}
+  .cta .sub{display:block; font-weight:500; font-size:.78rem; color:rgba(8,9,11,.62); margin-top:2px}
+  .cta:hover{background:var(--accent-2)}
   .cta:active{transform:scale(.985)}
 
   /* Android email capture: hidden unless the platform says otherwise. */
@@ -103,12 +95,8 @@ permalink: /links/
   .capture input[type=email]::placeholder{color:var(--fg-muted)}
   .capture button{width:auto; padding:13px 18px; font-size:.95rem}
   .capture .status{font-size:.85rem; margin-top:8px; min-height:1.3em}
-  .capture .status.ok{color:#2F6F4F}
-  .capture .status.err{color:#A03030}
-  @media (prefers-color-scheme: dark){
-    .capture .status.ok{color:#7FC79F}
-    .capture .status.err{color:#E09090}
-  }
+  .capture .status.ok{color:#7BE3A8}
+  .capture .status.err{color:#FF8A9C}
 
   /* Desktop QR: shown only when the platform is desktop. */
   .qr{display:none; align-items:center; gap:14px; margin-top:14px; color:var(--fg-muted); font-size:.85rem}
@@ -126,16 +114,15 @@ permalink: /links/
     border-radius:var(--radius); padding:14px 16px; text-align:center;
     transition:transform .15s ease, border-color .15s ease, background .15s ease;
   }
-  .link:hover{transform:translateY(-1px); border-color:var(--gold)}
+  .link:hover{transform:translateY(-1px); border-color:rgb(243 239 230 / 28%)}
   .link:active{transform:scale(.985)}
   .link b{font-weight:600; font-size:.98rem}
   .link .sub{display:block; color:var(--fg-muted); font-size:.82rem; margin-top:1px}
-  .link.featured{border-color:var(--gold)}
+  .link.featured{border-color:rgb(243 239 230 / 28%)}
   .link.featured .tag{
     display:inline-block; font-size:.66rem; font-weight:700; letter-spacing:.14em;
-    text-transform:uppercase; color:var(--gold-2); margin-bottom:4px;
+    text-transform:uppercase; color:var(--fg-muted); margin-bottom:4px;
   }
-  @media (prefers-color-scheme: dark){ .link.featured .tag{color:var(--gold)} }
 
   footer{
     max-width:480px; width:100%; margin:0 auto; padding:28px 20px 34px;
@@ -146,7 +133,7 @@ permalink: /links/
   footer .dot{margin:0 7px}
 
   a:focus-visible, button:focus-visible, input:focus-visible{
-    outline:2px solid var(--gold-2); outline-offset:2px;
+    outline:2px solid var(--ivory); outline-offset:2px;
   }
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important}
@@ -161,7 +148,7 @@ permalink: /links/
   <header class="id">
     <img src="{{ '/assets/icon.png' | relative_url }}" alt="Politiface app icon" width="88" height="88">
     <h1>Politiface</h1>
-    <p>Civics practice that sticks. Nonpartisan, cited to primary sources, free to start.</p>
+    <p>Democracy, made legible. Nonpartisan, cited to primary sources, free to start.</p>
   </header>
 
   <section class="primary-slot" aria-label="Get the app">

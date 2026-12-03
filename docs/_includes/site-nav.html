@@ -1,0 +1,30 @@
+{%- assign home = '/' | relative_url -%}
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <div class="shell nav-inner">
+    <a class="brand" href="{{ home }}" aria-label="Politiface home"><img src="{{ '/assets/brand/mark-cream.png' | relative_url }}" alt="" width="22" height="28"><span>Politiface</span></a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="{{ home }}#students">Students</a>
+      <a href="{{ home }}#educators">Educators</a>
+      <a href="{{ home }}#pulse">Pulse</a>
+      <a href="{{ home }}#standard">Standards</a>
+      <a href="#company">Company</a>
+    </nav>
+    <div class="nav-right">
+      <a class="nav-signin" href="{{ '/app/' | relative_url }}">Educator sign in</a>
+      <a class="nav-cta" href="https://apps.apple.com/us/app/politiface/id6774765582">Get the app</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu">
+        <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true"><path d="M1 1h12M1 7h12" stroke="#F3EFE6" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <nav class="nav-menu" id="nav-menu" aria-label="Menu" hidden>
+      <a href="{{ home }}#students">Students</a>
+      <a href="{{ home }}#educators">Educators</a>
+      <a href="{{ home }}#pulse">Pulse</a>
+      <a href="{{ home }}#standard">Standards</a>
+      <a href="#company">Company</a>
+      <hr>
+      <a href="{{ '/app/' | relative_url }}">Educator sign in</a>
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,60 @@
+{%- assign home = '/' | relative_url -%}
+<footer class="footer">
+  <div class="shell footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="{{ home }}"><img src="{{ '/assets/brand/mark-cream.png' | relative_url }}" alt="" width="20" height="26"><span>Politiface</span></a>
+        <p>The civic literacy platform. Cited, nonpartisan, open source.</p>
+      </div>
+      <div class="footer-cols">
+        <nav class="footer-col" aria-labelledby="f-students">
+          <h2 id="f-students">Students</h2>
+          <a href="{{ home }}#students">FCLE prep</a>
+          <a href="{{ home }}#paths">Course review</a>
+          <a href="https://apps.apple.com/us/app/politiface/id6774765582">Get the app</a>
+        </nav>
+        <nav class="footer-col" aria-labelledby="f-educators">
+          <h2 id="f-educators">Educators</h2>
+          <a href="{{ '/app/' | relative_url }}">Educator console</a>
+          <a href="{{ home }}#educators">Live sessions</a>
+          <a href="{{ home }}#educators">Reporting</a>
+        </nav>
+        <nav class="footer-col" aria-labelledby="f-pulse">
+          <h2 id="f-pulse">Pulse</h2>
+          <a href="{{ home }}#pulse">Congress</a>
+          <a href="{{ home }}#pulse">White House</a>
+          <a href="{{ home }}#breaking">Breaking desk</a>
+        </nav>
+        <nav class="footer-col" id="company" aria-labelledby="f-company">
+          <h2 id="f-company">Company</h2>
+          <a href="{{ home }}#standard">Standards</a>
+          <a href="https://github.com/rkapdi/politiFace">Open source</a>
+          <a href="{{ '/changelog/' | relative_url }}">Changelog</a>
+          <a href="mailto:{{ site.contact_email }}?subject=Partnering%20with%20Politiface">Partner with us</a>
+          <a href="mailto:{{ site.contact_email }}?subject=Hello%20from%20politiface.app">Talk to the founder</a>
+          <a href="{{ '/support/' | relative_url }}">Support</a>
+          <a href="{{ '/privacy-policy/' | relative_url }}">Privacy</a>
+        </nav>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Politiface</span>
+      <span>Independent. Nonpartisan. Open source.</span>
+    </div>
+  </div>
+</footer>
+<script>
+(function(){
+  var b=document.querySelector('.nav-toggle'),m=document.getElementById('nav-menu');
+  if(b&&m){
+    function set(open){b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',open?'Close menu':'Open menu');m.hidden=!open;}
+    b.addEventListener('click',function(){set(m.hidden);});
+    m.addEventListener('click',function(e){if(e.target.closest('a'))set(false);});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){set(false);b.focus();}});
+  }
+  var els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(function(el){el.classList.add('in')});return;}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -8% 0px',threshold:0.08});
+  els.forEach(function(el){io.observe(el)});
+})();
+</script>

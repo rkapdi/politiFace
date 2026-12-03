@@ -19,6 +19,16 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: website-2026-12-03-redesign
+  date: 2026-12-03
+  platform: Website
+  title: A new website
+  items:
+    - The home page is rebuilt around four paths, for students taking the FCLE, students in a government or history course, educators, and anyone following Washington.
+    - New sections show FCLE readiness, the educator console, and Pulse, with a real bill followed from introduction to signature.
+    - The support, privacy, changelog and links pages share the new design.
+    - The site works at phone width without sideways scrolling and respects Reduce Motion.
+
 - id: web-2026-11-18-archive-classes
   date: 2026-11-18
   platform: Web

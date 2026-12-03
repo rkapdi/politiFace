@@ -1,0 +1,23 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ include.title }}</title>
+<meta name="description" content="{{ include.description }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Politiface">
+<meta property="og:title" content="{{ include.og_title | default: include.title }}">
+<meta property="og:description" content="{{ include.og_description | default: include.description }}">
+<meta property="og:image" content="{{ '/assets/icon.png' | absolute_url }}">
+<meta property="og:url" content="{{ include.path | default: '/' | absolute_url }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ include.og_title | default: include.title }}">
+<meta name="twitter:description" content="{{ include.og_description | default: include.description }}">
+<meta name="twitter:image" content="{{ '/assets/icon.png' | absolute_url }}">
+<meta name="theme-color" content="#08090B">
+<link rel="canonical" href="{{ include.path | default: '/' | absolute_url }}">
+<link rel="icon" type="image/png" href="{{ '/assets/icon.png' | relative_url }}">
+<link rel="apple-touch-icon" href="{{ '/assets/icon.png' | relative_url }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+<script>document.documentElement.classList.add('js')</script>
