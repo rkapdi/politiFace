@@ -1,4 +1,4 @@
-updated: '2026-08-24'
+updated: '2026-12-08'
 source: unitedstates/congress-legislators (public domain); committee names from committees-current.yaml
 people:
 - id: A000055
@@ -600,7 +600,7 @@ people:
   current_term:
     start: '2025-01-03'
     end: '2031-01-03'
-    url: https://www.alsobrooks.senate.gov
+    url: https://alsobrooks.senate.gov
   terms:
   - type: sen
     start: '2025-01-03'
@@ -627,38 +627,6 @@ people:
     title: null
   citations:
   - https://bioguide.congress.gov/search/bio/A000382
-- id: A000383
-  name: Alan Armstrong
-  first: Alan
-  last: Armstrong
-  birthday: '1962-07-11'
-  wikidata: Q138781196
-  chamber: senate
-  state: OK
-  district: null
-  party: Republican
-  current_term:
-    start: '2026-03-24'
-    end: '2027-01-03'
-    url: https://www.armstrong.senate.gov
-  terms:
-  - type: sen
-    start: '2026-03-24'
-    end: '2027-01-03'
-    state: OK
-    district: null
-    party: Republican
-  committees:
-  - code: SLIA
-    name: Senate Committee on Indian Affairs
-    rank: 6
-    title: null
-  - code: SSHR
-    name: Senate Committee on Health, Education, Labor, and Pensions
-    rank: 12
-    title: null
-  citations:
-  - https://bioguide.congress.gov/search/bio/A000383
 - id: B000490
   name: Sanford D. Bishop, Jr.
   first: Sanford
@@ -3282,6 +3250,34 @@ people:
     title: null
   citations:
   - https://bioguide.congress.gov/search/bio/B001327
+- id: B001328
+  name: Everton Blair Jr.
+  first: Everton
+  last: Blair
+  birthday: '1992-04-23'
+  wikidata: Q141178872
+  chamber: house
+  state: GA
+  district: 13
+  party: Democrat
+  current_term:
+    start: '2026-09-01'
+    end: '2027-01-03'
+    url: https://blair.house.gov/
+  terms:
+  - type: rep
+    start: '2026-09-01'
+    end: '2027-01-03'
+    state: GA
+    district: 13
+    party: Democrat
+  committees:
+  - code: HSBA
+    name: House Committee on Financial Services
+    rank: 24
+    title: null
+  citations:
+  - https://bioguide.congress.gov/search/bio/B001328
 - id: C000059
   name: Ken Calvert
   first: Ken
@@ -3686,7 +3682,7 @@ people:
     title: null
   - code: SSBU
     name: Senate Committee on the Budget
-    rank: 2
+    rank: 3
     title: null
   citations:
   - https://bioguide.congress.gov/search/bio/C000880
@@ -9910,12 +9906,12 @@ people:
     name: Senate Committee on the Judiciary
     rank: 1
     title: Chairman
-  - code: SSBU
-    name: Senate Committee on the Budget
-    rank: 1
-    title: null
   - code: SSFI
     name: Senate Committee on Finance
+    rank: 2
+    title: null
+  - code: SSBU
+    name: Senate Committee on the Budget
     rank: 2
     title: null
   - code: JSTX
@@ -11489,7 +11485,7 @@ people:
   current_term:
     start: '2026-06-10'
     end: '2027-01-03'
-    url: null
+    url: https://gallagher.house.gov/
   terms:
   - type: rep
     start: '2026-06-10'
@@ -11533,7 +11529,23 @@ people:
     state: SC
     district: null
     party: Republican
-  committees: []
+  committees:
+  - code: SSEV
+    name: Senate Committee on Environment and Public Works
+    rank: 10
+    title: null
+  - code: SSBU
+    name: Senate Committee on the Budget
+    rank: 11
+    title: null
+  - code: SSJU
+    name: Senate Committee on the Judiciary
+    rank: 12
+    title: null
+  - code: SSAP
+    name: Senate Committee on Appropriations
+    rank: 15
+    title: null
   citations:
   - https://bioguide.congress.gov/search/bio/G000608
 - id: H000273
@@ -12663,14 +12675,14 @@ people:
   last: Hern
   birthday: '1961-12-04'
   wikidata: Q58333614
-  chamber: house
+  chamber: senate
   state: OK
-  district: 1
+  district: null
   party: Republican
   current_term:
-    start: '2025-01-03'
+    start: '2026-11-30'
     end: '2027-01-03'
-    url: https://hern.house.gov
+    url: https://www.hern.senate.gov
   terms:
   - type: rep
     start: '2018-11-13'
@@ -12698,9 +12710,15 @@ people:
     party: Republican
   - type: rep
     start: '2025-01-03'
-    end: '2027-01-03'
+    end: '2026-11-30'
     state: OK
     district: 1
+    party: Republican
+  - type: sen
+    start: '2026-11-30'
+    end: '2027-01-03'
+    state: OK
+    district: null
     party: Republican
   committees:
   - code: HSWM
@@ -13313,12 +13331,12 @@ people:
   party: Republican
   current_term:
     start: '2025-01-21'
-    end: '2026-11-03'
+    end: '2026-12-15'
     url: https://www.husted.senate.gov
   terms:
   - type: sen
     start: '2025-01-21'
-    end: '2026-11-03'
+    end: '2026-12-15'
     state: OH
     district: null
     party: Republican
@@ -13691,13 +13709,13 @@ people:
     district: null
     party: Republican
   committees:
+  - code: SSBU
+    name: Senate Committee on the Budget
+    rank: 1
+    title: Chairman
   - code: SSGA
     name: Senate Committee on Homeland Security and Governmental Affairs
     rank: 2
-    title: null
-  - code: SSBU
-    name: Senate Committee on the Budget
-    rank: 3
     title: null
   - code: SPAG
     name: Senate Special Committee on Aging
@@ -15169,7 +15187,7 @@ people:
   current_term:
     start: '2023-01-03'
     end: '2029-01-03'
-    url: https://www.kennedy.senate.gov/public
+    url: https://www.kennedy.senate.gov
   terms:
   - type: sen
     start: '2017-01-03'
@@ -15811,7 +15829,7 @@ people:
     url: https://lucas.house.gov
   terms:
   - type: rep
-    start: '1993-05-10'
+    start: '1994-05-17'
     end: '1995-01-03'
     state: OK
     district: 6
@@ -18099,7 +18117,7 @@ people:
     url: https://meeks.house.gov
   terms:
   - type: rep
-    start: '1997-01-07'
+    start: '1998-02-05'
     end: '1999-01-03'
     state: NY
     district: 6
@@ -20670,7 +20688,7 @@ people:
   current_term:
     start: '2025-01-03'
     end: '2031-01-03'
-    url: https://www.mccormick.senate.gov
+    url: https://mccormick.senate.gov
   terms:
   - type: sen
     start: '2025-01-03'
@@ -20712,13 +20730,19 @@ people:
   district: null
   party: Republican
   current_term:
-    start: '2025-01-21'
-    end: '2026-11-03'
+    start: '2026-11-04'
+    end: '2029-01-03'
     url: https://www.moody.senate.gov
   terms:
   - type: sen
     start: '2025-01-21'
     end: '2026-11-03'
+    state: FL
+    district: null
+    party: Republican
+  - type: sen
+    start: '2026-11-04'
+    end: '2029-01-03'
     state: FL
     district: null
     party: Republican
@@ -26854,6 +26878,11 @@ people:
     district: 3
     party: Democrat
   committees:
+  - code: HSZS
+    name: House Select Committee on the Strategic Competition Between the United States and
+      the Chinese Communist Party
+    rank: 11
+    title: null
   - code: HSWM
     name: House Committee on Ways and Means
     rank: 19
@@ -27944,7 +27973,7 @@ people:
     url: https://benniethompson.house.gov
   terms:
   - type: rep
-    start: '1993-04-13'
+    start: '1993-04-20'
     end: '1995-01-03'
     state: MS
     district: 2
@@ -29180,6 +29209,30 @@ people:
     title: null
   citations:
   - https://bioguide.congress.gov/search/bio/T000491
+- id: T000493
+  name: Mark Tedford
+  first: Mark
+  last: Tedford
+  birthday: '1969-06-26'
+  wikidata: Q111709692
+  chamber: house
+  state: OK
+  district: 1
+  party: Republican
+  current_term:
+    start: '2026-11-30'
+    end: '2027-01-03'
+    url: null
+  terms:
+  - type: rep
+    start: '2026-11-30'
+    end: '2027-01-03'
+    state: OK
+    district: 1
+    party: Republican
+  committees: []
+  citations:
+  - https://bioguide.congress.gov/search/bio/T000493
 - id: U000040
   name: Lauren Underwood
   first: Lauren
@@ -30336,7 +30389,7 @@ people:
     url: https://joewilson.house.gov
   terms:
   - type: rep
-    start: '2001-12-18'
+    start: '2001-12-19'
     end: '2003-01-03'
     state: SC
     district: 2
@@ -31609,6 +31662,30 @@ people:
     title: null
   citations:
   - https://bioguide.congress.gov/search/bio/W000831
+- id: W000832
+  name: Aisha Wahab
+  first: Aisha
+  last: Wahab
+  birthday: '1987-01-11'
+  wikidata: Q115794283
+  chamber: house
+  state: CA
+  district: 14
+  party: Democrat
+  current_term:
+    start: '2026-09-02'
+    end: '2027-01-03'
+    url: https://wahab.house.gov/
+  terms:
+  - type: rep
+    start: '2026-09-02'
+    end: '2027-01-03'
+    state: CA
+    district: 14
+    party: Democrat
+  committees: []
+  citations:
+  - https://bioguide.congress.gov/search/bio/W000832
 - id: Y000064
   name: Todd Young
   first: Todd
