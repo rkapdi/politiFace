@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:politiface/core/haptics/pf_haptic_stream.dart';
+import 'package:politiface/core/haptics/pf_haptics.dart';
 import 'package:politiface/features/shared/widgets/feedback_motion.dart';
 
 Widget _host(Widget child, {bool reduceMotion = false}) => MaterialApp(
@@ -75,6 +78,87 @@ void main() {
       _host(CountUpText(value: 80, format: (n) => '$n%'), reduceMotion: true),
     );
     expect(find.text('80%'), findsOneWidget);
+  });
+
+  group('a count that is felt', () {
+    late List<MethodCall> stream;
+
+    setUp(() {
+      stream = [];
+      PfHaptics.resetForTest();
+      PfHapticStream.resetForTest(supported: true);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(PfHapticStream.channel, (call) async {
+        stream.add(call);
+        return true;
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(PfHapticStream.channel, null);
+      PfHaptics.resetForTest();
+      PfHapticStream.resetForTest();
+    });
+
+    testWidgets('ticks once per count, and reports when it lands',
+        (tester) async {
+      var landed = 0;
+      await tester.pumpWidget(
+        _host(
+          CountUpText(
+            value: 63,
+            format: (n) => '$n / 80',
+            hapticTicks: true,
+            onCounted: () => landed++,
+          ),
+        ),
+      );
+      // Rebuilds while counting must not start a second run of ticks.
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect([for (final c in stream) c.method], ['playPattern']);
+      expect(landed, 0);
+      await tester.pumpAndSettle();
+      expect(landed, 1);
+      expect([for (final c in stream) c.method], ['playPattern']);
+    });
+
+    testWidgets('leaving mid-count stops the ticks', (tester) async {
+      await tester.pumpWidget(
+        _host(CountUpText(value: 63, format: (n) => '$n', hapticTicks: true)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(const SizedBox());
+      expect([for (final c in stream) c.method], ['playPattern', 'stopPattern']);
+    });
+
+    testWidgets('a plain count is silent to the touch', (tester) async {
+      await tester.pumpWidget(
+        _host(CountUpText(value: 63, format: (n) => '$n')),
+      );
+      await tester.pumpAndSettle();
+      expect(stream, isEmpty);
+    });
+
+    testWidgets('Reduce Motion: no ticks, and it lands at once',
+        (tester) async {
+      var landed = 0;
+      await tester.pumpWidget(
+        _host(
+          CountUpText(
+            value: 63,
+            format: (n) => '$n',
+            hapticTicks: true,
+            onCounted: () => landed++,
+          ),
+          reduceMotion: true,
+        ),
+      );
+      await tester.pump();
+      expect(stream, isEmpty);
+      expect(landed, 1);
+    });
   });
 
   testWidgets('the confetti burst builds inside a stack without throwing',

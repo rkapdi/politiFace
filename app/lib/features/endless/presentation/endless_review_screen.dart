@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../shared/widgets/card_avatar.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../../shared/widgets/state_views.dart';
 import '../application/endless_controller.dart';
 import '../domain/endless_question.dart';
@@ -24,7 +25,7 @@ class EndlessReviewScreen extends ConsumerWidget {
       title: const Text('Review'),
       leading: IconButton(
         tooltip: 'Back',
-        icon: const Icon(Icons.arrow_back),
+        icon: const BackButtonIcon(),
         onPressed: () => Navigator.of(context).pop(),
       ),
     );
@@ -115,13 +116,18 @@ class _Body extends StatelessWidget {
     // ("what did I just see?").
     final reversed = entries.reversed.toList();
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.sm,
+        PfSpace.page,
+        PfSpace.xxl,
+      ),
       itemCount: reversed.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, __) => const SizedBox(height: PfSpace.md),
       itemBuilder: (context, i) => _EntryCard(
-          index: entries.length - i,
-          entry: reversed[i],
-        ),
+        index: entries.length - i,
+        entry: reversed[i],
+      ),
     );
   }
 }
@@ -134,63 +140,45 @@ class _EntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent =
-        entry.isCorrect ? Colors.green.shade400 : Colors.red.shade400;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: const BorderRadius.all(Radius.circular(6)),
-      ),
+    final c = context.pf;
+    return PfPanel(
+      padding: const EdgeInsets.all(PfSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: accent.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(3),
+              PfPill(label: '#$index'),
+              const SizedBox(width: PfSpace.sm),
+              // Right is a filled check and a word; a miss is a hollow
+              // ring and a word. Neither depends on colour.
+              ExcludeSemantics(
+                child: Icon(
+                  entry.isCorrect
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: entry.isCorrect ? c.pass : c.risk,
+                  size: 20,
                 ),
-                child: Text(
-                  '#$index',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                entry.isCorrect ? Icons.check_circle : Icons.cancel,
-                color: accent,
-                size: 18,
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  entry.isCorrect ? 'CORRECT' : 'WRONG',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: accent,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.2,
-                  ),
+                  entry.isCorrect ? 'Correct' : 'Missed',
+                  style: theme.textTheme.titleSmall,
                 ),
               ),
-              Text(
-                entry.modeLabel,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w800,
+              const SizedBox(width: PfSpace.sm),
+              Flexible(
+                child: Text(
+                  entry.modeLabel,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelSmall,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: PfSpace.md),
           Row(
             children: [
               SizedBox(
@@ -202,24 +190,20 @@ class _EntryCard extends StatelessWidget {
                   photoUrl: entry.correctPhotoUrl,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: PfSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       entry.correctName,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: theme.textTheme.titleMedium,
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       entry.correctTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style:
+                          theme.textTheme.bodySmall?.copyWith(color: c.ink2),
                     ),
                   ],
                 ),
@@ -227,29 +211,28 @@ class _EntryCard extends StatelessWidget {
             ],
           ),
           if (!entry.isCorrect && entry.pickedLabel != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: PfSpace.md),
             Container(
               padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
+                horizontal: PfSpace.md,
+                vertical: 10,
               ),
               decoration: BoxDecoration(
-                color: Colors.red.shade400.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(4),
+                color: c.riskSoft,
+                border: Border.all(color: c.riskLine, width: 1.5),
+                borderRadius: BorderRadius.circular(PfRadius.md),
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.close,
-                    size: 16,
-                    color: Colors.red.shade400,
+                  ExcludeSemantics(
+                    child: Icon(Icons.close_rounded, size: 18, color: c.risk),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'You picked: ${entry.pickedLabel}',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.red.shade400,
+                        color: c.ink,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -264,8 +247,8 @@ class _EntryCard extends StatelessWidget {
   }
 }
 
-/// Unified review-row payload — same shape whether we're reading from the
-/// live controller or the persisted CompletedRuns blob. Keeps the
+/// Unified review-row payload: the same shape whether we're reading from
+/// the live controller or the persisted CompletedRuns blob. Keeps the
 /// presentation layer indifferent to source.
 class _ReviewEntry {
   const _ReviewEntry({
@@ -283,14 +266,14 @@ class _ReviewEntry {
   final String correctTitle;
   final String? correctPhotoUrl;
 
-  /// The user's pick rendered as the "wrong" line — null when they got it
-  /// right. The label is whichever field the mode showed (name for
-  /// photo→name; title for photo→title; etc.).
+  /// The user's pick rendered as the "you picked" line; null when they got
+  /// it right. The label is whichever field the mode showed (name for
+  /// photo to name; title for photo to title; etc.).
   final String? pickedLabel;
 
   factory _ReviewEntry.fromLive(dynamic answer) {
     // EndlessAnswer fields, typed dynamic so this file doesn't need to
-    // re-import the domain class — `answer.question` and the rest are
+    // re-import the domain class: `answer.question` and the rest are
     // duck-typed via direct member access.
     final q = answer.question;
     final modeLabel = _modeLabel(q.mode as QuestionMode);
@@ -340,13 +323,13 @@ class _ReviewEntry {
   static String _modeLabel(QuestionMode mode) {
     switch (mode) {
       case QuestionMode.photoToName:
-        return 'PHOTO → NAME';
+        return 'Photo to name';
       case QuestionMode.nameToPhoto:
-        return 'NAME → PHOTO';
+        return 'Name to photo';
       case QuestionMode.titleToWho:
-        return 'TITLE → PERSON';
+        return 'Title to person';
       case QuestionMode.photoToTitle:
-        return 'PHOTO → TITLE';
+        return 'Photo to title';
     }
   }
 }

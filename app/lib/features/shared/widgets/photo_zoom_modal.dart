@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import 'card_avatar.dart';
+import 'pf/pf_kit.dart';
 
 /// Full-screen Hero-animated zoom for a politician photo. Tap any prompt
 /// avatar in a game screen to open this — the avatar flies from its
@@ -32,7 +33,7 @@ class PhotoZoomModal extends StatelessWidget {
   }) => Navigator.of(context).push(
       PageRouteBuilder<void>(
         opaque: false,
-        barrierColor: Colors.black87,
+        barrierColor: context.pf.scrim,
         barrierDismissible: true,
         transitionDuration: const Duration(milliseconds: 280),
         reverseTransitionDuration: const Duration(milliseconds: 220),
@@ -47,6 +48,7 @@ class PhotoZoomModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.pf;
     final size = MediaQuery.of(context).size;
     final radius = size.shortestSide * 0.42;
     return Scaffold(
@@ -79,16 +81,34 @@ class PhotoZoomModal extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // Caption is suppressed when empty so trivia can zoom the
+                  // Caption is suppressed when empty so quizzes can zoom the
                   // portrait without revealing the answer (name/role).
                   if (name.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text(
-                      name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
+                    const SizedBox(height: PfSpace.xl),
+                    // The name rides on its own solid pill so it stays
+                    // readable over whatever screen shows through the scrim.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PfSpace.page,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: PfSpace.lg,
+                          vertical: PfSpace.sm,
+                        ),
+                        decoration: ShapeDecoration(
+                          color: c.strong,
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          name,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(color: c.onStrong),
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -99,9 +119,9 @@ class PhotoZoomModal extends StatelessWidget {
             Positioned(
               top: 12,
               right: 12,
-              child: IconButton(
+              child: PfIconButton(
                 tooltip: 'Close',
-                icon: const Icon(Icons.close, color: Colors.white),
+                icon: Icons.close_rounded,
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),

@@ -1,26 +1,27 @@
 // lib/features/leaderboard/presentation/leaderboard_screen.dart
 //
-// Class leaderboard. Three states: signed out (inline sign-in, then
-// straight into the join view), signed in with no class (join by code),
-// in a class (ranked pseudonymous handles, own row highlighted).
-// Multiple classes get a simple chip switcher. Scores are
+// The Class tab. Three states: signed out (inline sign-in, then straight
+// into the join view), signed in with no class (join by code), in a class
+// (ranked pseudonymous handles; the student's own row carries a "You"
+// label and a heavier weight). Multiple classes get a pill switcher. A
+// running live session takes the one accent card at the top. Scores are
 // server-authoritative; this screen only reads.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
-import '../../../core/audio/sound_service.dart';
+import '../../../core/feedback/pf_feedback.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../../features/settings/presentation/account_section.dart';
 import '../../account/domain/avatars.dart';
 import '../../live/application/live_session_controller.dart';
 import '../../live/data/live_session_api.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/leaderboard_providers.dart';
 import '../data/leaderboard_api.dart';
 
@@ -47,15 +48,15 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     if (auth == null) {
       // Unconfigured build: the feature is dark, nothing to sign in to.
       body = const _CenteredNote(
-        icon: Icons.wifi_off,
+        icon: Icons.wifi_off_rounded,
         text: 'Class leaderboards are not available in this build.',
       );
     } else if (!auth.isSignedIn) {
       body = _CenteredNote(
-        icon: Icons.person_outline,
+        icon: Icons.person_outline_rounded,
         text: 'Your professor shares a class code. Sign in with your '
             'email, then enter the code right here.',
-        actionLabel: 'SIGN IN',
+        actionLabel: 'Sign in',
         // The shared routine flushes the outbox and restores this
         // account's progress; auth listeners rebuild into the join view.
         onAction: () => showAccountSignInSheet(context, ref),
@@ -65,7 +66,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       body = cohorts.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => const _CenteredNote(
-          icon: Icons.wifi_off,
+          icon: Icons.wifi_off_rounded,
           text: 'Could not load your classes. Pull to retry.',
         ),
         data: (list) => list.isEmpty || _joiningAnother
@@ -117,12 +118,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Class leaderboard'),
-        leading: IconButton(
-          tooltip: 'Back to home',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/'),
-        ),
+        // A tab root: no back button.
+        title: const Text('Class'),
+        automaticallyImplyLeading: false,
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -191,11 +189,12 @@ class _JoinCohortViewState extends ConsumerState<JoinCohortView> {
     });
     try {
       final cohortId = await api.joinCohort(code, name);
-      ref.read(soundServiceProvider).play(SoundEffect.joined);
+      ref.read(feedbackProvider).play(PfMoment.joined);
       widget.onJoined(cohortId);
     } on PostgrestException {
       // A server verdict on the code itself (e.g. no matching cohort):
       // the code is genuinely wrong.
+      ref.read(feedbackProvider).play(PfMoment.error);
       setState(
         () => _error = 'That code did not work. Check with your '
             'professor and try again.',
@@ -203,6 +202,7 @@ class _JoinCohortViewState extends ConsumerState<JoinCohortView> {
     } catch (_) {
       // Network/socket/timeout failures never reached the server, so the
       // code itself has not been judged; do not blame it.
+      ref.read(feedbackProvider).play(PfMoment.error);
       setState(
         () => _error = 'Could not reach the server. Check your '
             'connection and try again.',
@@ -216,22 +216,27 @@ class _JoinCohortViewState extends ConsumerState<JoinCohortView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.sm,
+        PfSpace.page,
+        PfSpace.xxl,
+      ),
       children: [
-        Text(
-          'Join your class',
-          style:
-              theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+        Semantics(
+          header: true,
+          child: Text(
+            'Join your class',
+            style: theme.textTheme.headlineMedium,
+          ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: PfSpace.sm),
         Text(
           'Enter the class code your professor shared. Leaderboards show '
           'generated handles only, never names or emails.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodyMedium?.copyWith(color: context.pf.ink2),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: PfSpace.xl),
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.words,
@@ -240,11 +245,10 @@ class _JoinCohortViewState extends ConsumerState<JoinCohortView> {
             labelText: 'Your name (as your professor knows you)',
             helperText: 'Only your professor sees this. Leaderboards '
                 'always show your generated handle.',
-            helperMaxLines: 2,
-            border: OutlineInputBorder(),
+            helperMaxLines: 4,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PfSpace.lg),
         TextField(
           controller: _code,
           autocorrect: false,
@@ -252,48 +256,22 @@ class _JoinCohortViewState extends ConsumerState<JoinCohortView> {
           maxLength: 6,
           decoration: const InputDecoration(
             labelText: 'Class code',
-            border: OutlineInputBorder(),
             counterText: '',
           ),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _error!,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.error),
-          ),
-        ],
-        const SizedBox(height: 16),
-        FilledButton(
+        if (_error != null) _FormMessage(_error!),
+        const SizedBox(height: PfSpace.xl),
+        PfButton(
+          label: 'Join class',
+          loading: _busy,
           onPressed: _busy ? null : _join,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(6)),
-            ),
-          ),
-          child: _busy
-              ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text(
-                  'JOIN CLASS',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                  ),
-                ),
         ),
         if (widget.onCancel != null) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton(
-              onPressed: _busy ? null : widget.onCancel,
-              child: const Text('CANCEL'),
-            ),
+          const SizedBox(height: PfSpace.sm),
+          PfButton(
+            label: 'Cancel',
+            kind: PfButtonKind.quiet,
+            onPressed: _busy ? null : widget.onCancel,
           ),
         ],
       ],
@@ -389,6 +367,7 @@ class _BoardViewState extends ConsumerState<_BoardView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final cohorts = widget.cohorts;
     final selectedId = widget.selectedId;
     final entries = ref.watch(leaderboardEntriesProvider(selectedId));
@@ -396,113 +375,133 @@ class _BoardViewState extends ConsumerState<_BoardView> {
     final live = _live;
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.sm,
+        PfSpace.page,
+        PfSpace.xxl,
+      ),
       children: [
         if (live != null) ...[
           _LiveNowBanner(live: live, onJoin: () => _openLive(live)),
-          const SizedBox(height: 16),
+          const SizedBox(height: PfSpace.lg),
         ],
         if (cohorts.length > 1) ...[
+          // The class picker. The selected class is a filled pill with a
+          // check, so it never depends on the fill alone.
           Wrap(
-            spacing: 8,
+            spacing: PfSpace.sm,
             children: [
-              for (final c in cohorts)
-                ChoiceChip(
-                  label: Text(c.name),
-                  selected: c.id == selectedId,
-                  onSelected: (_) {
-                    HapticFeedback.selectionClick();
-                    widget.onSelect(c.id);
-                  },
+              for (final cohort in cohorts)
+                Semantics(
+                  selected: cohort.id == selectedId,
+                  child: PfPill(
+                    label: cohort.name,
+                    icon: cohort.id == selectedId ? Icons.check_rounded : null,
+                    tone: cohort.id == selectedId
+                        ? PfTone.strong
+                        : PfTone.neutral,
+                    onPanel: false,
+                    onTap: () => widget.onSelect(cohort.id),
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: PfSpace.md),
         ] else ...[
-          Text(
-            cohorts.first.term == null
-                ? cohorts.first.name
-                : '${cohorts.first.name} · ${cohorts.first.term}',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+          Semantics(
+            header: true,
+            child: Text(
+              cohorts.first.term == null
+                  ? cohorts.first.name
+                  : '${cohorts.first.name} · ${cohorts.first.term}',
+              style: theme.textTheme.headlineMedium,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: PfSpace.lg),
         ],
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        // What a student reaches for during class sits above the board.
+        PfGroup(
           children: [
-            OutlinedButton.icon(
-              onPressed: widget.onJoinAnother,
-              icon: const Icon(Icons.add, size: 16),
-              label: const Text(
-                'JOIN ANOTHER CLASS',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-              ),
+            PfListRow(
+              icon: Icons.sensors_rounded,
+              title: 'Join a live session',
+              chevron: true,
+              onTap: _joinLiveByCode,
             ),
-            TextButton.icon(
-              onPressed: _joinLiveByCode,
-              icon: const Icon(Icons.sensors, size: 16),
-              label: const Text(
-                'JOIN A LIVE SESSION',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: () => context.push('/class'),
-              icon: const Icon(Icons.mail_outline, size: 16),
-              label: const Text(
-                'CLASS MESSAGES',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-              ),
+            PfListRow(
+              icon: Icons.mail_outline_rounded,
+              title: 'Class messages',
+              chevron: true,
+              onTap: () => context.push('/class'),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PfSpace.xl),
+        const PfSectionTitle('Leaderboard'),
+        const SizedBox(height: PfSpace.md),
         entries.when(
           loading: () => const Padding(
-            padding: EdgeInsets.only(top: 48),
+            padding: EdgeInsets.symmetric(vertical: PfSpace.xxl),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (e, _) => const Padding(
-            padding: EdgeInsets.only(top: 48),
-            child: Center(child: Text('Could not load the board.')),
+          error: (e, _) => const _BoardNote(
+            icon: Icons.wifi_off_rounded,
+            text: 'Could not load the board.',
           ),
           data: (rows) => rows.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.only(top: 32),
-                  child: Text(
-                    'No scores yet. Correct answers in practice and mocks '
-                    'earn points for the board.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+              ? const _BoardNote(
+                  icon: Icons.leaderboard_outlined,
+                  text: 'No scores yet. Correct answers in practice and '
+                      'mocks earn points for the board.',
                 )
-              : Column(
-                  children: [
-                    for (final entry in rows)
-                      _EntryRow(entry: entry, isMe: entry.userId == myId),
-                  ],
+              : PfPanel(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, entry) in rows.indexed) ...[
+                        if (i > 0)
+                          Divider(
+                            height: 1,
+                            indent: 18,
+                            endIndent: 18,
+                            color: c.line,
+                          ),
+                        _EntryRow(entry: entry, isMe: entry.userId == myId),
+                      ],
+                    ],
+                  ),
                 ),
         ),
-        const SizedBox(height: 12),
-        _RosterNameTile(
-          cohortId: selectedId,
-          rosterName: cohorts
-              .firstWhere(
-                (c) => c.id == selectedId,
-                orElse: () => cohorts.first,
-              )
-              .rosterName,
+        const SizedBox(height: PfSpace.xl),
+        // Class set-up, used rarely, sits below the board.
+        PfGroup(
+          children: [
+            _RosterNameTile(
+              cohortId: selectedId,
+              rosterName: cohorts
+                  .firstWhere(
+                    (cohort) => cohort.id == selectedId,
+                    orElse: () => cohorts.first,
+                  )
+                  .rosterName,
+            ),
+            PfListRow(
+              icon: Icons.add_rounded,
+              title: 'Join another class',
+              chevron: true,
+              onTap: widget.onJoinAnother,
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
-        Text(
-          'Points are one per correct answer, counted by the server. '
-          'Handles are generated; no names or emails appear here.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        const SizedBox(height: PfSpace.lg),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PfSpace.xs),
+          child: Text(
+            'Points are one per correct answer, counted by the server. '
+            'Handles are generated; no names or emails appear here.',
+            style: theme.textTheme.bodySmall?.copyWith(color: c.ink3),
           ),
         ),
       ],
@@ -510,8 +509,84 @@ class _BoardViewState extends ConsumerState<_BoardView> {
   }
 }
 
-/// Small tile letting a student set or change the name their professor
-/// sees for this one class. Leaderboards never reflect this; it exists
+/// A quiet line in the board's place: nothing to rank yet, or the board
+/// did not load.
+class _BoardNote extends StatelessWidget {
+  const _BoardNote({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pf;
+    return PfPanel(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(child: Icon(icon, size: 20, color: c.ink3)),
+          const SizedBox(width: PfSpace.md),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: c.ink2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An inline form error: an icon and words in ink, announced when it
+/// appears. Never a warning colour.
+class _FormMessage extends StatelessWidget {
+  const _FormMessage(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pf;
+    return Padding(
+      padding: const EdgeInsets.only(top: PfSpace.sm),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: ExcludeSemantics(
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  size: 16,
+                  color: c.risk,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                text,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: c.risk,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A row letting a student set or change the name their professor sees
+/// for this one class. Leaderboards never reflect this; it exists
 /// purely so faculty reports (roster name + score) mean something.
 class _RosterNameTile extends ConsumerWidget {
   const _RosterNameTile({required this.cohortId, required this.rosterName});
@@ -521,43 +596,17 @@ class _RosterNameTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final hasName = rosterName != null && rosterName!.trim().isNotEmpty;
     return MergeSemantics(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: () => _edit(context, ref),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.badge_outlined,
-                size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  hasName
-                      ? 'Name for this class: $rosterName'
-                      : 'Add your name for this class',
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-              Icon(
-                Icons.edit_outlined,
-                size: 16,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
+      child: PfListRow(
+        icon: Icons.badge_outlined,
+        title: hasName
+            ? 'Name for this class: $rosterName'
+            : 'Add your name for this class',
+        trailing: ExcludeSemantics(
+          child: Icon(Icons.edit_outlined, size: 18, color: context.pf.ink3),
         ),
+        onTap: () => _edit(context, ref),
       ),
     );
   }
@@ -575,6 +624,7 @@ class _RosterNameTile extends ConsumerWidget {
       ref.invalidate(myCohortsProvider);
     } catch (_) {
       if (!context.mounted) return;
+      PfHaptics.error();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Could not save your name. Try again.'),
@@ -616,55 +666,45 @@ class _RosterNameDialogState extends State<_RosterNameDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
+      scrollable: true,
       title: const Text('Name for this class'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Only your professor sees this. Leaderboards always show your '
             'generated handle.',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: context.pf.ink2,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: PfSpace.lg),
           TextField(
             controller: _name,
             autofocus: true,
             textCapitalization: TextCapitalization.words,
             maxLength: 60,
             onSubmitted: (_) => _save(),
-            decoration: const InputDecoration(
-              labelText: 'Your name',
-              border: OutlineInputBorder(),
-            ),
+            decoration: const InputDecoration(labelText: 'Your name'),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.error),
-            ),
-          ],
+          if (_error != null) _FormMessage(_error!),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('CANCEL'),
+          child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('SAVE'),
-        ),
+        PfButton(label: 'Save', expand: false, onPressed: _save),
       ],
     );
   }
 }
 
-/// The board-top call to a running session. Loud on purpose: this is the
-/// one moment the class is together in the room.
+/// The board-top call to a running session. The one accent card on the
+/// screen, on purpose: this is the moment the class is together in the
+/// room.
 class _LiveNowBanner extends StatelessWidget {
   const _LiveNowBanner({required this.live, required this.onJoin});
 
@@ -674,52 +714,51 @@ class _LiveNowBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final red = theme.colorScheme.brandRed;
+    final c = context.pf;
     return MergeSemantics(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: red.withOpacity(0.08),
-          border: Border.all(color: red, width: 1.5),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
+      child: PfPanel(
+        color: c.accent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.sensors, color: red, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'LIVE NOW',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.6,
-                      color: red,
-                    ),
+            Row(
+              children: [
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.sensors_rounded,
+                    size: 18,
+                    color: c.onAccent,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    live.title,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Live now',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: c.onAccent,
+                    fontWeight: FontWeight.w700,
                   ),
-                ],
+                ),
+              ],
+            ),
+            const SizedBox(height: PfSpace.sm),
+            Text(
+              live.title,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: c.onAccent,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(height: PfSpace.lg),
+            // The same on-accent button as the main card on Today.
             FilledButton(
-              onPressed: onJoin,
+              onPressed: () {
+                PfHaptics.tap();
+                onJoin();
+              },
               style: FilledButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                backgroundColor: c.onAccent,
+                foregroundColor: c.accent,
               ),
-              child: const Text(
-                'JOIN',
-                style:
-                    TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2),
-              ),
+              child: const Text('Join'),
             ),
           ],
         ),
@@ -784,17 +823,19 @@ class _LiveCodeDialogState extends State<_LiveCodeDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return AlertDialog(
+      scrollable: true,
       title: const Text('Join a live session'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'Enter the session code your professor is showing.',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: context.pf.ink2,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: PfSpace.lg),
           TextField(
             controller: _code,
             autofocus: true,
@@ -804,40 +845,30 @@ class _LiveCodeDialogState extends State<_LiveCodeDialog> {
             onSubmitted: (_) => _join(),
             decoration: const InputDecoration(
               labelText: 'Session code',
-              border: OutlineInputBorder(),
               counterText: '',
             ),
           ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.error),
-            ),
-          ],
+          if (_error != null) _FormMessage(_error!),
         ],
       ),
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('CANCEL'),
+          child: const Text('Cancel'),
         ),
-        FilledButton(
+        PfButton(
+          label: 'Join',
+          expand: false,
+          loading: _busy,
           onPressed: _busy ? null : _join,
-          child: _busy
-              ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('JOIN'),
         ),
       ],
     );
   }
 }
 
+/// One row of the board. The student's own row is told apart three ways:
+/// a "You" label, a heavier weight and a soft fill.
 class _EntryRow extends StatelessWidget {
   const _EntryRow({required this.entry, required this.isMe});
 
@@ -847,49 +878,53 @@ class _EntryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final green = theme.colorScheme.brandGreen;
-    // One semantic node per row: "#3, handle, 42".
+    final c = context.pf;
+    const tabular = [FontFeature.tabularFigures()];
+    // One semantic node per row: "#3, handle, You, 42".
     return MergeSemantics(
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isMe ? green.withOpacity(0.10) : null,
-          border: Border.all(
-            color: isMe
-                ? green.withOpacity(0.55)
-                : theme.colorScheme.outlineVariant,
-          ),
-          borderRadius: BorderRadius.circular(6),
-        ),
+        color: isMe ? c.accentSoft : null,
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         child: Row(
           children: [
-            SizedBox(
-              width: 36,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 36),
               child: Text(
                 '#${entry.rank}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: entry.rank <= 3
-                      ? theme.colorScheme.brandOchreText
-                      : theme.colorScheme.onSurfaceVariant,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  // The top three are heavier and darker, not tinted.
+                  fontWeight:
+                      entry.rank <= 3 ? FontWeight.w800 : FontWeight.w600,
+                  color: entry.rank <= 3 || isMe ? c.ink : c.ink3,
+                  fontFeatures: tabular,
                 ),
               ),
             ),
-            PolitifaceAvatar(avatarId: entry.avatarId, size: 28),
-            const SizedBox(width: 10),
+            const SizedBox(width: PfSpace.sm),
+            ExcludeSemantics(
+              child: PolitifaceAvatar(avatarId: entry.avatarId, size: 32),
+            ),
+            const SizedBox(width: PfSpace.md),
             Expanded(
               child: Text(
-                isMe ? '${entry.handle} (you)' : entry.handle,
-                style: theme.textTheme.bodyMedium?.copyWith(
+                entry.handle,
+                style: theme.textTheme.bodyLarge?.copyWith(
                   fontWeight: isMe ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
             ),
+            if (isMe) ...[
+              const SizedBox(width: PfSpace.sm),
+              const PfPill(label: 'You', tone: PfTone.strong),
+            ],
+            const SizedBox(width: PfSpace.md),
             Text(
               '${entry.score}',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                fontFeatures: tabular,
+              ),
             ),
           ],
         ),
@@ -898,6 +933,8 @@ class _EntryRow extends StatelessWidget {
   }
 }
 
+/// A calm, centred note for the states with no board to show, with an
+/// optional action. A ListView, so pull-to-refresh still works on it.
 class _CenteredNote extends StatelessWidget {
   const _CenteredNote({
     required this.icon,
@@ -914,31 +951,34 @@ class _CenteredNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     return ListView(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(PfSpace.xxl),
       children: [
-        const SizedBox(height: 64),
-        Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
-        const SizedBox(height: 16),
+        const SizedBox(height: 48),
+        Center(
+          child: ExcludeSemantics(
+            child: Container(
+              width: 72,
+              height: 72,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 32, color: c.ink),
+            ),
+          ),
+        ),
+        const SizedBox(height: PfSpace.lg),
         Text(
           text,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge,
+          style: theme.textTheme.bodyLarge?.copyWith(color: c.ink2),
         ),
         if (actionLabel != null) ...[
-          const SizedBox(height: 20),
-          Center(
-            child: OutlinedButton(
-              onPressed: onAction,
-              child: Text(
-                actionLabel!,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-          ),
+          const SizedBox(height: PfSpace.xl),
+          PfButton(label: actionLabel!, onPressed: onAction),
         ],
       ],
     );

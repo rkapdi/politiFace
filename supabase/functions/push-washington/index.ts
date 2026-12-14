@@ -1,6 +1,11 @@
-// push-washington: poll Washington activity every ~15 minutes and notify.
+// push-washington: poll Washington activity every ~5 minutes and notify.
 //
-// Two tiers of news:
+// Three tiers of news:
+//   * People events (the pulse function's ?feed=people lane): a nominee
+//     confirmed, rejected or withdrawn, a House vote on an impeachment
+//     resolution. A major one sends a VISIBLE alert; a minor one is only
+//     recorded and shown in the feed. They share the White House seen-list
+//     below, so each is announced at most once.
 //   * White House presidential actions (whitehouse.gov RSS): same-day
 //     signal. A new action sends a VISIBLE alert push (title from the
 //     feed, cited by deep link into Pulse) and lands in pulse_cache under
@@ -41,6 +46,10 @@ import {
   silentRequest,
   type WhAction,
 } from "./logic.ts";
+import {
+  nominationNoticeHeadline,
+  parseNominationNotice,
+} from "../_shared/people.ts";
 
 const SERVICE_KEY = Deno.env.get("SB_SECRET_KEY") ??
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -161,15 +170,31 @@ async function fetchWhActions(): Promise<WhAction[] | null> {
       const categories = [...item.matchAll(/<category>([\s\S]*?)<\/category>/g)]
         .map((c) => decodeEntities(c[1]));
       const guid = pick("guid") || pick("link");
-      const title = pick("title");
+      let title = pick("title");
       if (!guid || !title) continue;
       const published = pick("pubDate");
+      let kind = kindOf(categories);
+      let major: boolean | undefined;
+      // A nominations notice is titled only "Nominations Sent to the
+      // Senate": say who, and alert only when a senior office is in it.
+      if (categories.join(" ").toLowerCase().includes("nomination")) {
+        const body =
+          item.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/)?.[1] ??
+            "";
+        const headline = nominationNoticeHeadline(parseNominationNotice(body));
+        kind = "nomination";
+        if (headline) {
+          title = headline.title;
+          if (!headline.major) major = false;
+        }
+      }
       items.push({
         guid,
         title,
         url: pick("link"),
         published_at: published ? new Date(published).toISOString() : "",
-        kind: kindOf(categories),
+        kind,
+        ...(major === false ? { major: false } : {}),
       });
       if (items.length >= 10) break;
     }
@@ -249,6 +274,23 @@ async function pollForNews(): Promise<PollResult> {
   const latestEo = await latestEoNumber();
   const whActions = await fetchWhActions();
 
+  // People events via the pulse function (it owns the congress.gov key and
+  // caches the list for the app's feed). Null on any failure: no
+  // observation, so nothing is recorded and nothing fires.
+  let people: WhAction[] | null = null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/pulse?feed=people`, {
+      headers: { "authorization": `Bearer ${SERVICE_KEY}` },
+    });
+    if (res.ok) {
+      people = parseWhNew((await res.json()).people);
+    } else {
+      errors.push(`people ${res.status}`);
+    }
+  } catch (e) {
+    errors.push(`people: ${e}`);
+  }
+
   // Keep the feed lane fresh regardless of push outcomes.
   if (whActions && whActions.length) {
     const { error } = await admin.from("pulse_cache").upsert({
@@ -262,11 +304,14 @@ async function pollForNews(): Promise<PollResult> {
   // The whole White House window goes to the database, which answers with
   // the entries it has never seen before. Null (feed unreachable or empty)
   // means "no observation": nothing is recorded and nothing fires.
+  // People events ride in the same list: the seen-list is keyed by guid
+  // and theirs cannot collide with a White House one.
+  const observed = [...(whActions ?? []), ...(people ?? [])];
   const { data, error } = await admin.rpc("washington_poll", {
     p_eo: latestEo,
     p_bill: latestBillDate,
     p_law: latestLaw,
-    p_wh: whActions && whActions.length ? whActions : null,
+    p_wh: observed.length ? observed : null,
   });
   if (error) {
     // The one mistake this function is never allowed to repeat: failing

@@ -1,56 +1,51 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../shared/widgets/card_avatar.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../data/atlas_data_provider.dart';
 
-/// One face-card tile inside an [AtlasBranch]. Renders the politician's
-/// photo with a mastery ring around it (0..1 fill), name + title below,
-/// and a locked overlay (desaturated + padlock) when the user hasn't
-/// unlocked the parent node yet.
+/// One face-card tile inside an [AtlasBranch]: a raised tile holding the
+/// politician's portrait with a mastery ring around it (0..1 fill), the
+/// name and the role. A card whose node is not unlocked yet is muted and
+/// carries a padlock badge.
 ///
-/// Tap → existing /node/:id detail route. The detail screen handles
-/// study-this-node flow; the Atlas itself is read-only.
+/// Tap opens the politician's detail page. The Atlas itself is read-only.
 class AtlasCard extends StatelessWidget {
-  const AtlasCard({required this.data, required this.branchColor, super.key});
+  const AtlasCard({required this.data, super.key});
 
   final AtlasCardData data;
-  final Color branchColor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Locked cards stay slightly muted as a "you haven't studied this"
-    // hint, but not so faint that the role becomes unreadable on dark.
-    final muted = data.isLocked
-        ? theme.colorScheme.onSurface.withOpacity(0.75)
-        : theme.colorScheme.onSurface;
-    final mutedSecondary = data.isLocked
-        ? theme.colorScheme.onSurfaceVariant.withOpacity(0.70)
-        : theme.colorScheme.onSurfaceVariant;
+    final c = context.pf;
+    // Locked cards step one ink role down as a "you haven't studied this"
+    // hint. Both steps stay readable on the tile.
+    final nameColor = data.isLocked ? c.ink2 : c.ink;
+    final roleColor = data.isLocked ? c.ink3 : c.ink2;
 
     return Material(
-      color: theme.colorScheme.surface,
+      color: c.raised,
+      borderRadius: BorderRadius.circular(PfRadius.lg),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        // Atlas is a library — every card opens its detail page regardless
+        // Atlas is a library: every card opens its detail page regardless
         // of lock status. The lock badge stays as a "you haven't studied
         // this yet" signal but never blocks looking it up.
         onTap: () {
-          HapticFeedback.lightImpact();
+          PfHaptics.tap();
           context.go('/politician/${data.cardId}');
         },
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: theme.colorScheme.outline,
-              width: 1.5,
-            ),
-            borderRadius: const BorderRadius.all(Radius.circular(6)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PfSpace.md,
+            PfSpace.lg,
+            PfSpace.md,
+            PfSpace.lg,
           ),
           child: Column(
             children: [
@@ -59,20 +54,15 @@ class AtlasCard extends StatelessWidget {
                 lqipBase64: data.lqipBase64,
                 name: data.name,
                 masteryFraction: data.masteryFraction,
-                ringColor: branchColor,
                 isLocked: data.isLocked,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: PfSpace.md),
               Text(
                 data.name,
                 textAlign: TextAlign.center,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: muted,
-                  letterSpacing: -0.1,
-                ),
+                style: theme.textTheme.titleSmall?.copyWith(color: nameColor),
               ),
               const SizedBox(height: 2),
               Text(
@@ -80,10 +70,7 @@ class AtlasCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: mutedSecondary,
-                  height: 1.2,
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: roleColor),
               ),
             ],
           ),
@@ -99,7 +86,6 @@ class _PortraitWithRing extends StatelessWidget {
     required this.lqipBase64,
     required this.name,
     required this.masteryFraction,
-    required this.ringColor,
     required this.isLocked,
   });
 
@@ -107,11 +93,11 @@ class _PortraitWithRing extends StatelessWidget {
   final String? lqipBase64;
   final String name;
   final double masteryFraction;
-  final Color ringColor;
   final bool isLocked;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.pf;
     const radius = 36.0;
     const ringStroke = 3.5;
     const size = (radius + ringStroke + 2) * 2;
@@ -121,19 +107,18 @@ class _PortraitWithRing extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Mastery ring — drawn outside the avatar.
+          // Mastery ring, drawn outside the avatar. The arc's length
+          // carries the mastery; every branch uses the same colours.
           CustomPaint(
             size: const Size(size, size),
             painter: _MasteryRingPainter(
               fraction: masteryFraction,
-              color: isLocked
-                  ? Theme.of(context).colorScheme.outlineVariant
-                  : ringColor,
-              trackColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+              color: isLocked ? c.lineStrong : c.progress,
+              trackColor: c.control,
               stroke: ringStroke,
             ),
           ),
-          // Avatar — desaturated when locked.
+          // Avatar, desaturated when locked.
           ColorFiltered(
             colorFilter: isLocked
                 ? const ColorFilter.matrix([
@@ -155,24 +140,25 @@ class _PortraitWithRing extends StatelessWidget {
               lqipBase64: lqipBase64,
             ),
           ),
-          // Padlock overlay for locked cards.
+          // Padlock badge for locked cards.
           if (isLocked)
             Positioned(
               bottom: 0,
               right: 4,
               child: Container(
-                width: 18,
-                height: 18,
+                width: 20,
+                height: 20,
                 decoration: BoxDecoration(
-                  color: EditorialPalette.ink,
+                  color: c.strong,
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
+                  border: Border.all(color: c.raised, width: 1.5),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   Icons.lock_rounded,
-                  size: 10,
-                  color: Colors.white,
+                  size: 11,
+                  color: c.onStrong,
+                  semanticLabel: 'Not unlocked yet',
                 ),
               ),
             ),
@@ -183,8 +169,8 @@ class _PortraitWithRing extends StatelessWidget {
 }
 
 /// Custom-paints the mastery ring around the avatar. Single arc, clamped
-/// to [0, 1]. Track is the muted background; foreground is the branch
-/// color.
+/// to [0, 1]. Track is the quiet control fill; the arc is the progress
+/// colour.
 class _MasteryRingPainter extends CustomPainter {
   _MasteryRingPainter({
     required this.fraction,

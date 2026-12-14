@@ -7,11 +7,11 @@
 // "% ready" number, because practice does not predict the real exam.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
+import '../../../core/haptics/pf_haptics.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/objective_readiness.dart';
 import '../domain/fcle_question.dart';
 import '../domain/objective.dart';
@@ -22,6 +22,7 @@ class FcleBlueprintScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final objectivesAsync = ref.watch(objectivesProvider);
     final readinessAsync = ref.watch(objectiveReadinessProvider);
     final examAsync = ref.watch(examReadinessProvider);
@@ -34,10 +35,10 @@ class FcleBlueprintScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Exam Blueprint'),
+        title: const Text('Exam blueprint'),
         leading: IconButton(
           tooltip: 'Back to FCLE prep',
-          icon: const Icon(Icons.arrow_back),
+          icon: const BackButtonIcon(),
           onPressed: () => context.go('/fcle'),
         ),
       ),
@@ -53,15 +54,17 @@ class FcleBlueprintScreen extends ConsumerWidget {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyLarge,
                     ),
-                    const SizedBox(height: 16),
-                    OutlinedButton(
+                    const SizedBox(height: PfSpace.lg),
+                    PfButton(
+                      kind: PfButtonKind.outline,
+                      expand: false,
+                      label: 'Try again',
                       onPressed: () {
                         ref
                           ..invalidate(objectivesProvider)
                           ..invalidate(objectiveReadinessProvider)
                           ..invalidate(examReadinessProvider);
                       },
-                      child: const Text('TRY AGAIN'),
                     ),
                   ],
                 ),
@@ -70,26 +73,29 @@ class FcleBlueprintScreen extends ConsumerWidget {
           : (objectives == null || readiness == null || exam == null)
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.fromLTRB(
+                    PfSpace.page,
+                    PfSpace.sm,
+                    PfSpace.page,
+                    PfSpace.xxl,
+                  ),
                   children: [
                     Text(
                       "What's on the exam, and where you stand",
-                      style: theme.textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: theme.textTheme.headlineMedium,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: PfSpace.sm),
                     Text(
                       'The FCLE draws on 32 objectives across four competencies. '
                       'This shows how much of each you have practiced. It reports '
                       'coverage, not a predicted score.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style:
+                          theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
                     ),
-                    const SizedBox(height: 20),
-                    _VerdictCard(exam: exam, theme: theme),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: PfSpace.xl),
+                    _VerdictCard(exam: exam),
                     for (final domain in FcleDomain.values) ...[
+                      const SizedBox(height: PfSpace.xxl),
                       _CompetencySection(
                         domain: domain,
                         objectives: [
@@ -98,7 +104,6 @@ class FcleBlueprintScreen extends ConsumerWidget {
                         ],
                         readiness: readiness,
                       ),
-                      const SizedBox(height: 20),
                     ],
                   ],
                 ),
@@ -123,62 +128,52 @@ String overallStateWords(ExamOverallState state) {
 }
 
 class _VerdictCard extends StatelessWidget {
-  const _VerdictCard({required this.exam, required this.theme});
+  const _VerdictCard({required this.exam});
 
   final ExamReadiness exam;
-  final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = context.pf;
     final focus = exam.focusNext;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: BorderRadius.circular(6),
-        color: theme.colorScheme.surfaceContainerLow,
-      ),
+    return PfPanel(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             '${exam.covered} of ${exam.total} objectives practiced',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.titleLarge,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: PfSpace.sm),
           Text(
             overallStateWords(exam.overallState),
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: PfSpace.md),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: PfSpace.sm,
+            runSpacing: PfSpace.sm,
             children: [
-              _CountChip(
-                label: 'Solid',
-                count: exam.solid,
-                color: theme.colorScheme.brandGreen,
-                theme: theme,
+              PfPill(
+                label: '${exam.solid} solid',
+                icon: Icons.check_circle_rounded,
+                tone: PfTone.pass,
               ),
-              _CountChip(
-                label: 'Needs work',
-                count: exam.needsWork,
-                color: theme.colorScheme.brandRed,
-                theme: theme,
+              PfPill(
+                label: '${exam.needsWork} needs work',
+                icon: Icons.arrow_downward_rounded,
+                tone: PfTone.risk,
               ),
-              _CountChip(
-                label: 'Not yet seen',
-                count: exam.unseen,
-                color: theme.colorScheme.onSurfaceVariant,
-                theme: theme,
+              PfPill(
+                label: '${exam.unseen} not yet seen',
+                icon: Icons.circle_outlined,
               ),
             ],
           ),
           if (focus != null) ...[
-            const SizedBox(height: 14),
-            _FocusNextCta(focus: focus, theme: theme),
+            const SizedBox(height: PfSpace.lg),
+            _FocusNextCta(focus: focus),
           ],
         ],
       ),
@@ -186,14 +181,16 @@ class _VerdictCard extends StatelessWidget {
   }
 }
 
+/// The screen's one accent fill: the objective to practice next.
 class _FocusNextCta extends StatelessWidget {
-  const _FocusNextCta({required this.focus, required this.theme});
+  const _FocusNextCta({required this.focus});
 
   final FocusNext focus;
-  final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = context.pf;
     final obj = focus.objective;
     final title = obj != null ? obj.code : focus.domain.label;
     final subtitle = obj != null
@@ -206,107 +203,78 @@ class _FocusNextCta extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: true,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            HapticFeedback.lightImpact();
-            context.push(target);
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border:
-                  Border.all(color: theme.colorScheme.brandNavy, width: 1.5),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.my_location,
-                  size: 20,
-                  color: theme.colorScheme.brandNavy,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
+        child: Material(
+          color: c.accent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PfRadius.lg),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              PfHaptics.tap();
+              context.push(target);
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(PfSpace.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Focus next: $title',
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.my_location_rounded,
+                          size: 20,
+                          color: c.onAccent,
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(width: PfSpace.sm),
+                      Expanded(
+                        child: Text(
+                          'Focus next: $title',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(color: c.onAccent),
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'PRACTICE',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                    fontSize: 12,
+                  const SizedBox(height: PfSpace.xs),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: c.onAccent,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const Icon(Icons.chevron_right, size: 20),
-              ],
+                  const SizedBox(height: PfSpace.md),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Practice',
+                          style: theme.textTheme.labelLarge
+                              ?.copyWith(color: c.onAccent),
+                        ),
+                      ),
+                      ExcludeSemantics(
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: c.onAccent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _CountChip extends StatelessWidget {
-  const _CountChip({
-    required this.label,
-    required this.count,
-    required this.color,
-    required this.theme,
-  });
-
-  final String label;
-  final int count;
-  final Color color;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '$count',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.w800, color: color),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
 }
 
 class _CompetencySection extends StatelessWidget {
@@ -321,32 +289,29 @@ class _CompetencySection extends StatelessWidget {
   final Map<String, ObjectiveReadiness> readiness;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          domain.label.toUpperCase(),
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.6,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 10),
-        for (final o in objectives) ...[
-          _ObjectiveRow(
-            objective: o,
-            readiness: readiness[o.code],
-          ),
-          const SizedBox(height: 10),
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PfSectionTitle(domain.label),
+          if (objectives.isNotEmpty) ...[
+            const SizedBox(height: PfSpace.md),
+            PfGroup(
+              children: [
+                for (final o in objectives)
+                  _ObjectiveRow(
+                    objective: o,
+                    readiness: readiness[o.code],
+                  ),
+              ],
+            ),
+          ],
         ],
-      ],
-    );
-  }
+      );
 }
 
+/// One objective in a competency's group. Richer than a [PfListRow] (a
+/// state pill and two practice figures), so it is laid out here; the whole
+/// row is the tap target.
 class _ObjectiveRow extends StatelessWidget {
   const _ObjectiveRow({required this.objective, required this.readiness});
 
@@ -356,80 +321,59 @@ class _ObjectiveRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final state = readiness?.state ?? ReadinessState.unseen;
     final count = readiness?.count ?? 0;
     final accuracy = readiness?.accuracy;
+    final meta = theme.textTheme.bodySmall?.copyWith(color: c.ink3);
 
     return MergeSemantics(
       child: Semantics(
         button: true,
         child: InkWell(
-          borderRadius: BorderRadius.circular(6),
           onTap: () {
-            HapticFeedback.lightImpact();
+            PfHaptics.tap();
             context.push(
               '/fcle/practice?domain=${objective.domain.code}'
               '&objective=${objective.code}',
             );
           },
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border: Border.all(color: theme.colorScheme.outlineVariant),
-              borderRadius: BorderRadius.circular(6),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        objective.description,
-                        style:
-                            theme.textTheme.bodyMedium?.copyWith(height: 1.35),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    _StatePill(state: state, theme: theme),
-                  ],
+                Text(
+                  objective.description,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 8),
-                Row(
+                const SizedBox(height: PfSpace.sm),
+                _StatePill(state: state),
+                const SizedBox(height: PfSpace.sm),
+                // A Wrap, so the figures drop to a second line at large
+                // text sizes instead of clipping.
+                Wrap(
+                  spacing: PfSpace.md,
+                  runSpacing: 2,
                   children: [
                     Text(
                       objective.code,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      style: meta?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    const Spacer(),
                     if (count > 0) ...[
-                      Text(
-                        accuracy == null
-                            ? ''
-                            : 'Recent practice accuracy '
-                                '${(accuracy * 100).floor()}%',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      if (accuracy != null)
+                        Text(
+                          'Recent practice accuracy '
+                          '${(accuracy * 100).floor()}%',
+                          style: meta,
                         ),
-                      ),
-                      const SizedBox(width: 10),
                       Text(
                         '$count attempt${count == 1 ? '' : 's'}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: meta,
                       ),
                     ] else
-                      Text(
-                        'Not practiced yet',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
+                      Text('Not practiced yet', style: meta),
                   ],
                 ),
               ],
@@ -456,42 +400,41 @@ String readinessLabel(ReadinessState state) {
   }
 }
 
+/// The readiness state of one objective: a word and an icon on a pill
+/// whose shape (filled, soft, outlined or bare) differs by state, so it
+/// reads without colour.
 class _StatePill extends StatelessWidget {
-  const _StatePill({required this.state, required this.theme});
+  const _StatePill({required this.state});
 
   final ReadinessState state;
-  final ThemeData theme;
 
   @override
   Widget build(BuildContext context) {
-    final Color color;
-    switch (state) {
-      case ReadinessState.solid:
-        color = theme.colorScheme.brandGreen;
-      case ReadinessState.onTrack:
-        color = theme.colorScheme.brandNavy;
-      case ReadinessState.needsWork:
-        color = theme.colorScheme.brandRed;
-      case ReadinessState.practicing:
-        color = theme.colorScheme.brandOchreText;
-      case ReadinessState.unseen:
-        color = theme.colorScheme.onSurfaceVariant;
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        border: Border.all(color: color, width: 1.2),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        readinessLabel(state).toUpperCase(),
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.6,
-          fontSize: 10,
+    final label = readinessLabel(state);
+    return switch (state) {
+      ReadinessState.solid => PfPill(
+          label: label,
+          icon: Icons.check_circle_rounded,
+          tone: PfTone.pass,
         ),
-      ),
-    );
+      ReadinessState.onTrack => PfPill(
+          label: label,
+          icon: Icons.trending_up_rounded,
+        ),
+      ReadinessState.needsWork => PfPill(
+          label: label,
+          icon: Icons.arrow_downward_rounded,
+          tone: PfTone.risk,
+        ),
+      ReadinessState.practicing => PfPill(
+          label: label,
+          icon: Icons.timelapse_rounded,
+        ),
+      ReadinessState.unseen => PfPill(
+          label: label,
+          icon: Icons.circle_outlined,
+          onPanel: false,
+        ),
+    };
   }
 }

@@ -1,4 +1,4 @@
-// ClassBlock on Home: the MY CLASS card for cohort members, and a slim
+// ClassBlock on Home: the My class card for cohort members, and a slim
 // "Joining a class?" row for everyone else, so a student who signs in on a
 // phone that already finished onboarding can still reach the class code
 // screen. Rendered against provider overrides; no network.
@@ -56,18 +56,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Joining a class?'), findsOneWidget);
-    expect(find.textContaining('MY CLASS'), findsNothing);
+    expect(find.textContaining('My class'), findsNothing);
 
     await tester.tap(find.textContaining('Joining a class?'));
     await tester.pumpAndSettle();
     expect(find.text('class code screen'), findsOneWidget);
   });
 
-  testWidgets('in a class: the MY CLASS card, no join row', (tester) async {
+  testWidgets('in a class: the My class card, no join row', (tester) async {
     await tester.pumpWidget(_harness(() async => [cohortFixture]));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('MY CLASS'), findsOneWidget);
+    expect(find.textContaining('My class'), findsOneWidget);
     expect(find.textContaining('Joining a class?'), findsNothing);
   });
 }

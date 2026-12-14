@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
 import '../../curriculum/domain/curriculum.dart';
 import '../../home/presentation/chapter_info_sheet.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
-/// Top strip of the Atlas. Shows the player's current chapter; tapping it
-/// opens the chapter's progress sheet (same sheet as the season spine on
-/// Home), so the Atlas links straight to where the player actually is.
+/// The Atlas's highlighted panel. Shows the player's current chapter;
+/// tapping it opens the chapter's progress sheet (same sheet as the season
+/// spine on Home), so the Atlas links straight to where the player
+/// actually is.
 ///
 /// Renders nothing (zero height) until both the curriculum and the
-/// progress lookup complete — keeps the Atlas head from layout-jumping.
+/// progress lookup complete, which keeps the Atlas head from jumping.
 class ChapterSpotlight extends ConsumerWidget {
   const ChapterSpotlight({super.key});
 
@@ -25,7 +25,7 @@ class ChapterSpotlight extends ConsumerWidget {
     final progress = progressAsync.valueOrNull;
     if (curriculum == null) return const SizedBox.shrink();
     if (progress == null) {
-      return _SeasonCompleteStrip();
+      return _SeasonCompletePanel();
     }
     final chapter = curriculum.chapterById(progress.chapterId);
     if (chapter == null) return const SizedBox.shrink();
@@ -33,11 +33,10 @@ class ChapterSpotlight extends ConsumerWidget {
     final curriculumBranchIds = curriculum.branchIdsForChapter(chapter);
     final highlightLabel = _highlightLabel(curriculum, curriculumBranchIds);
 
-    return _Strip(
-      title: 'YOU\'RE LEARNING',
+    return _SpotlightPanel(
+      title: 'You\'re learning',
       subtitle: 'Chapter ${chapter.order} · ${chapter.title}',
       hint: highlightLabel,
-      enabled: true,
       onTap: () => ChapterInfoSheet.show(
         context,
         chapter: chapter,
@@ -65,100 +64,76 @@ class ChapterSpotlight extends ConsumerWidget {
   }
 }
 
-class _Strip extends StatelessWidget {
-  const _Strip({
+/// A panel on the soft accent wash, with ink text throughout. Tappable
+/// (with a chevron) when [onTap] is given.
+class _SpotlightPanel extends StatelessWidget {
+  const _SpotlightPanel({
     required this.title,
     required this.subtitle,
     required this.hint,
-    required this.enabled,
     required this.onTap,
   });
 
   final String title;
   final String subtitle;
   final String hint;
-  final bool enabled;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      child: InkWell(
-        onTap: enabled
-            ? () {
-                HapticFeedback.lightImpact();
-                onTap?.call();
-              }
-            : null,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-            borderRadius: const BorderRadius.all(Radius.circular(6)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(height: 3, color: theme.colorScheme.brandOchre),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        letterSpacing: 1.8,
-                        fontWeight: FontWeight.w800,
-                      ),
+    final c = context.pf;
+    return Semantics(
+      button: onTap != null,
+      child: PfPanel(
+        color: c.accentSoft,
+        onTap: onTap,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: c.ink,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            hint,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        if (enabled)
-                          Icon(
-                            Icons.chevron_right,
-                            size: 16,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                      ],
-                    ),
-                  ],
+                  ),
+                  const SizedBox(height: PfSpace.xs),
+                  Text(subtitle, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: PfSpace.xs),
+                  Text(
+                    hint,
+                    style: theme.textTheme.bodySmall?.copyWith(color: c.ink),
+                  ),
+                ],
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: PfSpace.sm),
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: c.ink,
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _SeasonCompleteStrip extends StatelessWidget {
+class _SeasonCompletePanel extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const _Strip(
-      title: 'YOU\'RE LEARNING',
-      subtitle: 'Season complete',
-      hint: "You've walked the season. New chapters coming.",
-      enabled: false,
-      onTap: null,
-    );
+  Widget build(BuildContext context) => const _SpotlightPanel(
+        title: 'You\'re learning',
+        subtitle: 'Season complete',
+        hint: "You've walked the season. New chapters coming.",
+        onTap: null,
+      );
 }

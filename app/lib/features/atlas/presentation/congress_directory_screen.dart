@@ -2,19 +2,21 @@
 //
 // Every member of Congress, offline. Search + chamber/party filters + a
 // persisted home-state picker ("your delegation" is one tap). Rows open
-// the full person page.
+// the full person page. Party is always a word, in the filters and on
+// each row; it is never shown as a colour.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/content/us_states.dart';
 import '../../../core/database/drift/app_database.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../decks/application/deck_providers.dart';
 import '../../decks/presentation/deck_browser_screen.dart';
 import '../../shared/widgets/card_avatar.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/people_providers.dart';
 
 class CongressDirectoryScreen extends ConsumerStatefulWidget {
@@ -108,6 +110,7 @@ class _CongressDirectoryScreenState
     if (add != true || !mounted) return;
     await setDeckSubscribed(ref, deckId: deck.id, subscribed: true);
     if (!mounted) return;
+    PfHaptics.notice();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(kDeckAddedSnackBar),
@@ -119,6 +122,7 @@ class _CongressDirectoryScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final filter = ref.watch(directoryFilterProvider);
     final results = ref.watch(directoryResultsProvider);
 
@@ -127,28 +131,36 @@ class _CongressDirectoryScreenState
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+            padding: const EdgeInsets.fromLTRB(
+              PfSpace.page,
+              PfSpace.sm,
+              PfSpace.page,
+              0,
+            ),
             child: TextField(
               onChanged: (v) => ref
                   .read(directoryFilterProvider.notifier)
                   .update((f) => f.copyWith(query: v)),
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Icons.search_rounded),
                 hintText: 'Search by name or state',
-                border: OutlineInputBorder(),
-                isDense: true,
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 10, 24, 4),
+            padding: const EdgeInsets.only(top: PfSpace.sm, bottom: PfSpace.xs),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: PfSpace.page),
               child: Row(
                 children: [
                   ChoiceChip(
                     label: Text(filter.state ?? 'All states'),
-                    avatar: const Icon(Icons.place_outlined, size: 16),
+                    avatar: Icon(
+                      Icons.place_outlined,
+                      size: 16,
+                      color: filter.state != null ? c.onStrong : c.ink2,
+                    ),
                     selected: filter.state != null,
                     onSelected: (_) => _pickState(),
                   ),
@@ -159,9 +171,10 @@ class _CongressDirectoryScreenState
                   ]) ...[
                     ChoiceChip(
                       label: Text(label),
+                      avatar: _selectedCheck(c, filter.chamber == value),
                       selected: filter.chamber == value,
                       onSelected: (sel) {
-                        HapticFeedback.selectionClick();
+                        PfHaptics.select();
                         ref.read(directoryFilterProvider.notifier).update(
                               (f) => f.copyWith(
                                 chamber: () => sel ? value : null,
@@ -178,9 +191,10 @@ class _CongressDirectoryScreenState
                   ]) ...[
                     ChoiceChip(
                       label: Text(party),
+                      avatar: _selectedCheck(c, filter.party == party),
                       selected: filter.party == party,
                       onSelected: (sel) {
-                        HapticFeedback.selectionClick();
+                        PfHaptics.select();
                         ref.read(directoryFilterProvider.notifier).update(
                               (f) => f.copyWith(
                                 party: () => sel ? party : null,
@@ -203,13 +217,17 @@ class _CongressDirectoryScreenState
                   ? Center(
                       child: Text(
                         'No members match.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style:
+                            theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                      padding: const EdgeInsets.fromLTRB(
+                        PfSpace.page,
+                        PfSpace.sm,
+                        PfSpace.page,
+                        PfSpace.xxl,
+                      ),
                       itemCount: people.length,
                       itemBuilder: (context, i) =>
                           _MemberRow(person: people[i]),
@@ -220,6 +238,12 @@ class _CongressDirectoryScreenState
       ),
     );
   }
+
+  /// A selected filter chip gains a check as well as its ink fill, so the
+  /// state does not rest on the fill alone.
+  Widget? _selectedCheck(PfColors c, bool selected) => selected
+      ? Icon(Icons.check_rounded, size: 16, color: c.onStrong)
+      : null;
 }
 
 class _MemberRow extends StatelessWidget {
@@ -230,53 +254,54 @@ class _MemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final seat = person.chamber == 'senate'
         ? 'Senator · ${person.state}'
         : 'House · ${person.state}'
             '${person.district == null || person.district == 0 ? '' : '-${person.district}'}';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          context.push('/person/${person.id}');
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Row(
-            children: [
-              CardAvatar(
-                name: person.name,
-                radius: 22,
-                photoUrl: person.portraitAsset,
+      padding: const EdgeInsets.only(bottom: PfSpace.sm),
+      child: PfPanel(
+        radius: PfRadius.lg,
+        padding: const EdgeInsets.symmetric(
+          horizontal: PfSpace.lg,
+          vertical: PfSpace.md,
+        ),
+        onTap: () => context.push('/person/${person.id}'),
+        child: Row(
+          children: [
+            CardAvatar(
+              name: person.name,
+              radius: 22,
+              photoUrl: person.portraitAsset,
+            ),
+            const SizedBox(width: PfSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    person.name,
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$seat · ${person.party ?? ''}',
+                    style: theme.textTheme.bodySmall?.copyWith(color: c.ink3),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      person.name,
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      '$seat · ${person.party ?? ''}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            const SizedBox(width: PfSpace.sm),
+            ExcludeSemantics(
+              child: Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: c.ink3,
               ),
-              const Icon(Icons.chevron_right, size: 20),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/database/drift/app_database.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../home/presentation/guided_tour.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../../shared/widgets/state_views.dart';
 import '../data/atlas_data_provider.dart';
 import '../data/atlas_reference_loader.dart';
@@ -22,20 +23,21 @@ final _peopleSearchProvider =
   return ref.watch(databaseProvider).peopleDao.directory(query: q, limit: 24);
 });
 
-/// The Learn tab, reframed as the Atlas — a vertical scroll through the
+/// The Learn tab, reframed as the Atlas: a vertical scroll through the
 /// territory rather than a free-form graph. Replaces the previous
 /// pan/zoom org chart for the same `/map` route.
 ///
 /// Structure (top to bottom):
 ///   - Search field (filters every branch's cards in-place).
-///   - Reference section (Congress, laws, executive orders, vocabulary)
-///     right at the top; hidden while a search is active.
-///   - Chapter Spotlight strip (links the Atlas to the player's current
-///     round chapter; tap to scroll to a highlighted branch).
-///   - One BranchSection per top-level branch (Legislative → Executive →
-///     Judicial → State and Local). Each section renders all of its
-///     face cards in an alphabetized 2-column grid with mastery rings.
-///   - Bottom summary: "X / Y cards mastered."
+///   - A group of shortcuts (Washington, Memory, Endless), then the
+///     Reference group (Congress, laws, executive orders, vocabulary).
+///     Both are hidden while a search is active.
+///   - Chapter Spotlight panel (links the Atlas to the player's current
+///     round chapter; tap to open the chapter's progress sheet).
+///   - One BranchSection panel per top-level branch (Legislative,
+///     Executive, Judicial, State and Local). Each renders all of its
+///     face cards in an alphabetized two-column grid with mastery rings.
+///   - Bottom summary: "X of Y mastered."
 class AtlasScreen extends ConsumerStatefulWidget {
   const AtlasScreen({super.key});
 
@@ -65,7 +67,7 @@ class _AtlasScreenState extends ConsumerState<AtlasScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Atlas'),
+        title: const Text('Learn'),
       ),
       body: atlasAsync.when(
         loading: () => const AppLoadingView(label: 'Loading the Atlas…'),
@@ -155,7 +157,12 @@ class _AtlasBody extends ConsumerWidget {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(
+          PfSpace.page,
+          PfSpace.sm,
+          PfSpace.page,
+          PfSpace.xxl,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -166,12 +173,38 @@ class _AtlasBody extends ConsumerWidget {
                 onChanged: onQueryChanged,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: PfSpace.lg),
             if (showSpotlight) ...[
+              PfGroup(
+                children: [
+                  PfListRow(
+                    icon: Icons.account_balance_outlined,
+                    title: 'Washington',
+                    subtitle: 'What Congress and the President just did',
+                    chevron: true,
+                    onTap: () => context.push('/pulse'),
+                  ),
+                  PfListRow(
+                    icon: Icons.insights_outlined,
+                    title: 'Memory',
+                    subtitle: 'What is strong, what is fading',
+                    chevron: true,
+                    onTap: () => context.push('/memory'),
+                  ),
+                  PfListRow(
+                    icon: Icons.all_inclusive_rounded,
+                    title: 'Endless',
+                    subtitle: 'Just for fun. It never costs you your streak',
+                    chevron: true,
+                    onTap: () => context.go('/endless'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: PfSpace.xxl),
               const _ReferenceSection(),
-              const SizedBox(height: 20),
+              const SizedBox(height: PfSpace.xl),
               const ChapterSpotlight(),
-              const SizedBox(height: 20),
+              const SizedBox(height: PfSpace.md),
             ],
             if (nothingAnywhere)
               _NoResults(query: query)
@@ -185,56 +218,64 @@ class _AtlasBody extends ConsumerWidget {
                       spotlighted: spotlightedIds.contains(branch.id),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: PfSpace.md),
                 ],
               ],
-            if (searching && people.isNotEmpty) ...[
-              const _SearchSectionHeader(label: 'MEMBERS OF CONGRESS'),
-              for (final p in people)
-                _SearchResultRow(
-                  title: p.name,
-                  subtitle: p.currentRole,
-                  onTap: () => context.push('/person/${p.id}'),
-                ),
-              const SizedBox(height: 16),
-            ],
-            if (searching && terms.isNotEmpty) ...[
-              const _SearchSectionHeader(label: 'CIVIC VOCABULARY'),
-              for (final t in terms)
-                _SearchResultRow(
-                  title: t.term,
-                  subtitle: t.definition,
-                  onTap: () => context.push('/atlas/vocabulary'),
-                ),
-              const SizedBox(height: 16),
-            ],
-            if (searching && orders.isNotEmpty) ...[
-              const _SearchSectionHeader(label: 'EXECUTIVE ORDERS'),
-              for (final o in orders)
-                _SearchResultRow(
-                  title: o.title,
-                  subtitle: 'Executive Order ${o.number} · ${o.signingDate}',
-                  onTap: () => launchUrl(
-                    Uri.parse(o.url),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                ),
-              const SizedBox(height: 16),
-            ],
-            if (searching && laws.isNotEmpty) ...[
-              const _SearchSectionHeader(label: 'RECENT LAWS'),
-              for (final l in laws)
-                _SearchResultRow(
-                  title: l.title,
-                  subtitle:
-                      'Public Law ${l.lawNumber} · started as ${l.bill}',
-                  onTap: () => context.push('/atlas/laws'),
-                ),
-              const SizedBox(height: 16),
-            ],
-            const SizedBox(height: 8),
+            if (searching && people.isNotEmpty)
+              _SearchResults(
+                title: 'Members of Congress',
+                rows: [
+                  for (final p in people)
+                    _SearchResultRow(
+                      title: p.name,
+                      subtitle: p.currentRole,
+                      onTap: () => context.push('/person/${p.id}'),
+                    ),
+                ],
+              ),
+            if (searching && terms.isNotEmpty)
+              _SearchResults(
+                title: 'Civic vocabulary',
+                rows: [
+                  for (final t in terms)
+                    _SearchResultRow(
+                      title: t.term,
+                      subtitle: t.definition,
+                      onTap: () => context.push('/atlas/vocabulary'),
+                    ),
+                ],
+              ),
+            if (searching && orders.isNotEmpty)
+              _SearchResults(
+                title: 'Executive orders',
+                rows: [
+                  for (final o in orders)
+                    _SearchResultRow(
+                      title: o.title,
+                      subtitle:
+                          'Executive Order ${o.number} · ${o.signingDate}',
+                      onTap: () => launchUrl(
+                        Uri.parse(o.url),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                ],
+              ),
+            if (searching && laws.isNotEmpty)
+              _SearchResults(
+                title: 'Recent laws',
+                rows: [
+                  for (final l in laws)
+                    _SearchResultRow(
+                      title: l.title,
+                      subtitle:
+                          'Public Law ${l.lawNumber} · started as ${l.bill}',
+                      onTap: () => context.push('/atlas/laws'),
+                    ),
+                ],
+              ),
+            const SizedBox(height: PfSpace.md),
             _MasterySummary(view: view),
-            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -271,7 +312,7 @@ class _AtlasBody extends ConsumerWidget {
           id: b.id,
           title: b.title,
           subtitle: b.subtitle,
-          color: b.color,
+          icon: b.icon,
           cards: [
             for (final c in b.cards)
               if (needle.isEmpty ||
@@ -289,69 +330,53 @@ class _SearchField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
+  // Fill, outline and focus ring all come from the theme's input style.
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return TextField(
-      controller: controller,
-      onChanged: onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: 'Search politicians or roles',
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: controller.text.isEmpty
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.close, size: 18),
-                onPressed: () {
-                  controller.clear();
-                  onChanged('');
-                },
-              ),
-        filled: true,
-        fillColor: theme.colorScheme.surfaceContainerLow,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        onChanged: onChanged,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: 'Search politicians or roles',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged('');
+                  },
+                ),
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: BorderSide(color: theme.colorScheme.outline, width: 1.5),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: BorderSide(color: theme.colorScheme.outline, width: 1.5),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: BorderSide(color: theme.colorScheme.primary, width: 2),
-        ),
-      ),
-    );
-  }
+      );
 }
 
-class _SearchSectionHeader extends StatelessWidget {
-  const _SearchSectionHeader({required this.label});
-  final String label;
+/// One titled group of search results from beyond the face cards.
+class _SearchResults extends StatelessWidget {
+  const _SearchResults({required this.title, required this.rows});
+
+  final String title;
+  final List<Widget> rows;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.6,
-          color: theme.colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: PfSpace.md, bottom: PfSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PfSectionTitle(title),
+            const SizedBox(height: PfSpace.md),
+            PfGroup(children: rows),
+          ],
         ),
-      ),
-    );
-  }
+      );
 }
 
+/// A search hit. Shaped like a [PfListRow], but it trims a long title or
+/// subtitle (a full vocabulary definition, an order's official title) to
+/// two lines so the list stays scannable.
 class _SearchResultRow extends StatelessWidget {
   const _SearchResultRow({
     required this.title,
@@ -366,20 +391,16 @@ class _SearchResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            border: Border.all(color: theme.colorScheme.outlineVariant),
-            borderRadius: BorderRadius.circular(6),
-          ),
+    final c = context.pf;
+    return InkWell(
+      onTap: () {
+        PfHaptics.tap();
+        onTap();
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           child: Row(
             children: [
               Expanded(
@@ -388,23 +409,32 @@ class _SearchResultRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.bodyLarge
+                          ?.copyWith(fontWeight: FontWeight.w600),
                     ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(color: c.ink3),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 18),
+              const SizedBox(width: PfSpace.sm),
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 22,
+                  color: c.ink3,
+                ),
+              ),
             ],
           ),
         ),
@@ -420,21 +450,19 @@ class _NoResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
-          Icon(
-            Icons.search_off,
-            color: theme.colorScheme.onSurfaceVariant,
-            size: 36,
+          ExcludeSemantics(
+            child: Icon(Icons.search_off_rounded, color: c.ink3, size: 36),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: PfSpace.md),
           Text(
             'No matches for "$query".',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyLarge?.copyWith(color: c.ink2),
           ),
         ],
       ),
@@ -442,115 +470,54 @@ class _NoResults extends StatelessWidget {
   }
 }
 
-/// Entry tiles for the reference layer beyond the graph: executive orders
-/// (Federal Register) and the cited civic vocabulary.
+/// Entry rows for the reference layer beyond the face cards: the full
+/// roster of Congress, recent laws, executive orders (Federal Register)
+/// and the cited civic vocabulary.
 class _ReferenceSection extends StatelessWidget {
   const _ReferenceSection();
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'REFERENCE',
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.6,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 10),
-        _ReferenceTile(
-          icon: Icons.how_to_vote_outlined,
-          title: 'Members of Congress',
-          subtitle: 'All 537 members, offline. Find your delegation.',
-          onTap: () => context.push('/atlas/congress'),
-        ),
-        const SizedBox(height: 8),
-        _ReferenceTile(
-          icon: Icons.account_balance_outlined,
-          title: 'Recent laws',
-          subtitle: 'What actually became law this Congress, with sponsors.',
-          onTap: () => context.push('/atlas/laws'),
-        ),
-        const SizedBox(height: 8),
-        _ReferenceTile(
-          icon: Icons.gavel_outlined,
-          title: 'Executive orders',
-          subtitle: 'Every order of the current administration, '
-              'from the Federal Register.',
-          onTap: () => context.push('/atlas/orders'),
-        ),
-        const SizedBox(height: 8),
-        _ReferenceTile(
-          icon: Icons.menu_book_outlined,
-          title: 'Civic vocabulary',
-          subtitle: 'Key terms, defined and cited to primary sources.',
-          onTap: () => context.push('/atlas/vocabulary'),
-        ),
-      ],
-    );
-  }
-}
-
-class _ReferenceTile extends StatelessWidget {
-  const _ReferenceTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PfSectionTitle('Reference'),
+          const SizedBox(height: PfSpace.md),
+          PfGroup(
+            children: [
+              PfListRow(
+                icon: Icons.how_to_vote_outlined,
+                title: 'Members of Congress',
+                subtitle: 'All 537 members, offline. Find your delegation.',
+                chevron: true,
+                onTap: () => context.push('/atlas/congress'),
               ),
-            ),
-            const Icon(Icons.chevron_right, size: 20),
-          ],
-        ),
-      ),
-    );
-  }
+              PfListRow(
+                icon: Icons.article_outlined,
+                title: 'Recent laws',
+                subtitle:
+                    'What actually became law this Congress, with sponsors.',
+                chevron: true,
+                onTap: () => context.push('/atlas/laws'),
+              ),
+              PfListRow(
+                icon: Icons.gavel_outlined,
+                title: 'Executive orders',
+                subtitle: 'Every order of the current administration, '
+                    'from the Federal Register.',
+                chevron: true,
+                onTap: () => context.push('/atlas/orders'),
+              ),
+              PfListRow(
+                icon: Icons.menu_book_outlined,
+                title: 'Civic vocabulary',
+                subtitle: 'Key terms, defined and cited to primary sources.',
+                chevron: true,
+                onTap: () => context.push('/atlas/vocabulary'),
+              ),
+            ],
+          ),
+        ],
+      );
 }
 
 class _MasterySummary extends StatelessWidget {
@@ -558,27 +525,12 @@ class _MasterySummary extends StatelessWidget {
   final AtlasView view;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Container(height: 1, color: theme.colorScheme.outlineVariant),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          'YOUR ATLAS · ${view.masteredCards} / ${view.totalCards} MASTERED',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            letterSpacing: 1.6,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Container(height: 1, color: theme.colorScheme.outlineVariant),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Text(
+        'Your Atlas · ${view.masteredCards} of ${view.totalCards} mastered',
+        textAlign: TextAlign.center,
+        style: Theme.of(context)
+            .textTheme
+            .labelMedium
+            ?.copyWith(color: context.pf.ink3),
+      );
 }

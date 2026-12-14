@@ -4,11 +4,17 @@
 // correct answer before the reveal.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:politiface/core/audio/sound_service.dart';
+import 'package:politiface/core/haptics/pf_haptics.dart';
 import 'package:politiface/features/live/application/live_session_controller.dart';
 import 'package:politiface/features/live/data/live_session_api.dart';
 import 'package:politiface/features/live/presentation/live_session_screen.dart';
+import 'package:politiface/features/shared/widgets/pf/pf_kit.dart';
+
+import '../../helpers/fake_sound_service.dart';
 
 const _args =
     LiveSessionArgs(sessionId: 'session-1', title: 'Federalism pop quiz');
@@ -97,13 +103,13 @@ void main() {
     expect(find.text('Two'), findsOneWidget);
     expect(find.text('Three'), findsOneWidget);
     expect(find.text('Four'), findsOneWidget);
-    expect(find.text('QUESTION 1 OF 5'), findsOneWidget);
-    expect(find.text('LOCKED IN'), findsNothing);
+    expect(find.text('Question 1 of 5'), findsOneWidget);
+    expect(find.text('Locked in'), findsNothing);
 
     // Tap an option: it locks visually and reaches the server once.
     await tester.tap(find.text('Three'));
     await tester.pump();
-    expect(find.text('LOCKED IN'), findsOneWidget);
+    expect(find.text('Locked in'), findsOneWidget);
     expect(api.submissions, ['b']);
 
     // A second tap on another option changes nothing: fire-once.
@@ -115,7 +121,22 @@ void main() {
     // words, no explanation.
     expect(find.byIcon(Icons.check_circle), findsNothing);
     expect(find.byIcon(Icons.cancel), findsNothing);
-    expect(find.textContaining('CORRECT'), findsNothing);
+    // The reveal's own marks: the banner icons and the tile badges.
+    expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+    expect(find.byIcon(Icons.cancel_outlined), findsNothing);
+    for (final badge in [Icons.check_rounded, Icons.close_rounded]) {
+      expect(
+        find.descendant(
+          of: find.byType(PfOptionTile),
+          matching: find.byIcon(badge),
+        ),
+        findsNothing,
+      );
+    }
+    expect(
+      find.textContaining(RegExp('correct', caseSensitive: false)),
+      findsNothing,
+    );
     expect(find.textContaining('Legislative'), findsNothing);
     expect(find.text('The answer arrives with the reveal.'), findsOneWidget);
   });
@@ -146,5 +167,127 @@ void main() {
     // Unmount before the test ends so the lobby's 5-second poll timer is
     // canceled cleanly rather than left pending.
     await tester.pumpWidget(const SizedBox());
+  });
+
+  group('sound and haptics', () {
+    const light = 'HapticFeedbackType.lightImpact';
+    const medium = 'HapticFeedbackType.mediumImpact';
+    const heavy = 'HapticFeedbackType.heavyImpact';
+
+    late List<String> haptics;
+    late FakeSoundService sound;
+
+    LiveQuestionState question({required Duration startedAgo}) =>
+        LiveQuestionState.fromJson({
+          'status': 'question',
+          'index': 0,
+          'total': 5,
+          'question_seconds': 20,
+          'started_at':
+              DateTime.now().toUtc().subtract(startedAgo).toIso8601String(),
+          'question': {
+            'id': 'q-0',
+            'stem': 'How many branches does the federal government have?',
+            'options': [
+              {'key': 'a', 'text': 'Two'},
+              {'key': 'b', 'text': 'Three'},
+            ],
+          },
+        });
+
+    Future<LiveSessionController> mount(WidgetTester tester) async {
+      final api = FakeLiveSessionApi(question(startedAgo: Duration.zero));
+      final controller = LiveSessionController(api: api, args: _args);
+      await controller.refresh();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            liveSessionApiProvider.overrideWithValue(api),
+            liveSessionControllerProvider
+                .overrideWith((ref, args) => controller),
+            soundServiceProvider.overrideWithValue(sound),
+          ],
+          child: const MaterialApp(home: LiveSessionScreen(args: _args)),
+        ),
+      );
+      await tester.pump();
+      return controller;
+    }
+
+    setUp(() {
+      haptics = [];
+      sound = FakeSoundService();
+      PfHaptics.resetForTest();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add(call.arguments as String);
+        }
+        return null;
+      });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+      PfHaptics.resetForTest();
+    });
+
+    testWidgets('locking an answer is felt and makes no sound',
+        (tester) async {
+      await mount(tester);
+      await tester.tap(find.text('Three'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(haptics, contains(medium));
+      expect(sound.played, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('five seconds left with no answer gives one hurry cue',
+        (tester) async {
+      final controller = await mount(tester);
+      expect(haptics, isEmpty);
+
+      // The same question, now 16 of its 20 seconds gone.
+      controller.applySnapshot(
+        question(startedAgo: const Duration(seconds: 16)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(haptics, [light, light]);
+      expect(sound.played, isEmpty, reason: 'a classroom stays quiet');
+
+      // Later ticks on the same question do not repeat it.
+      controller.applySnapshot(
+        question(startedAgo: const Duration(seconds: 18)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(haptics, [light, light]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('no hurry cue once an answer is locked in', (tester) async {
+      final controller = await mount(tester);
+      await tester.tap(find.text('Three'));
+      await tester.pump(const Duration(milliseconds: 200));
+      haptics.clear();
+
+      controller.applySnapshot(
+        question(startedAgo: const Duration(seconds: 16)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(haptics, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('the session ending is marked once', (tester) async {
+      final controller = await mount(tester);
+      controller.applySnapshot(const LiveQuestionState(status: 'ended'));
+      await tester.pump(const Duration(milliseconds: 300));
+      // No standing for this student in the fake, so it is the neutral
+      // "complete" rather than the podium milestone.
+      expect(sound.played, [SoundEffect.complete]);
+      expect(haptics, [heavy]);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

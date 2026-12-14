@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme/pf_tokens.dart';
 import '../../../core/database/drift/app_database.dart';
 import '../data/progression_repository.dart';
 import '../domain/node_state.dart';
@@ -66,22 +67,10 @@ class ProgressionMapNode {
   final GovNode? govNode;
 }
 
-/// Brand-aware branch palette — lighter than the existing seed colors so
-/// markers read well against the dark map background.
-Color branchColorFor(String? nodeType) {
-  switch (nodeType) {
-    case 'executive':
-      return const Color(0xFFF59E0B); // amber
-    case 'legislature':
-      return const Color(0xFF60A5FA); // blue
-    case 'judicial':
-      return const Color(0xFFC084FC); // purple
-    case 'political-party':
-      return const Color(0xFF34D399); // green
-    default:
-      return const Color(0xFF94A3B8); // slate fallback (root, etc.)
-  }
-}
+/// Branches are no longer told apart by colour (a hue alone must never
+/// carry meaning, and there is no red or blue in the app). Every branch
+/// gets the same accent; the map tells them apart by name and position.
+Color branchColorFor(String? nodeType) => PfColors.dark.accent;
 
 String _branchIdFor(String nodeType) {
   switch (nodeType) {
@@ -149,11 +138,11 @@ Map<String, ProgressionMapNode> _buildNodeMap(List<GovNode> govNodes) {
 
   // Synthetic root + branch groupings (always present, even if a branch is
   // empty — keeps the silhouette consistent across content additions).
-  result[kRootId] = const ProgressionMapNode(
+  result[kRootId] = ProgressionMapNode(
     id: kRootId,
     label: 'U.S. Government',
     parentId: null,
-    branchColor: Color(0xFF94A3B8),
+    branchColor: PfColors.dark.accent,
     isSynthetic: true,
   );
   for (final id in const [

@@ -1,3 +1,13 @@
+// lib/features/memory/presentation/card_retention_detail_screen.dart
+//
+// One card's memory: the forgetting curve across its whole review history,
+// six plain numbers, and every review it has had.
+//
+// Nothing here is told by colour alone. On the chart each review is a
+// shape (hollow ring, diamond, dot or star, the same marks as the memory
+// field), "now" is a solid line and "due" a dashed one, and both carry a
+// word. Status and grades are pills with an icon and a word.
+
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -5,14 +15,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
 import '../../../core/database/drift/app_database.dart';
 import '../../session/domain/fsrs_algorithm.dart';
 import '../../session/domain/mastery.dart';
 import '../../shared/widgets/card_avatar.dart';
 import '../../shared/widgets/mastery_stars.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../../shared/widgets/state_views.dart';
+import 'memory_field.dart';
+
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "Oct 22, 2026" for a moment given in seconds since the epoch.
+String _readableDay(int unixSeconds) {
+  final d = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
+  return '${_months[d.month - 1]} ${d.day}, ${d.year}';
+}
+
+String _days(int n) => '$n ${n == 1 ? 'day' : 'days'}';
 
 /// Per-card retention detail: plots the FSRS forgetting curve across the
 /// card's whole review history (a "sawtooth" that dips as memory fades and
@@ -20,7 +44,7 @@ import '../../shared/widgets/state_views.dart';
 /// the next review is due, and shows plain-language strength stats.
 ///
 /// All FSRS jargon (stability, difficulty, retrievability) is translated to
-/// days / percentages / plain words — the learner never sees the raw terms.
+/// days, percentages and plain words; the learner never sees the raw terms.
 class CardRetentionDetailScreen extends ConsumerWidget {
   const CardRetentionDetailScreen({required this.cardId, super.key});
 
@@ -32,7 +56,8 @@ class CardRetentionDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
+          icon: const BackButtonIcon(),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -57,9 +82,10 @@ class CardRetentionDetailScreen extends ConsumerWidget {
               icon: Icons.help_outline,
               title: 'Card not found',
               body: 'This card no longer exists in the local database.',
-              action: FilledButton(
+              action: PfButton(
+                label: 'Back to memory',
+                expand: false,
                 onPressed: () => context.go('/memory'),
-                child: const Text('Back to Memory'),
               ),
             );
           }
@@ -88,11 +114,16 @@ class _RetentionBody extends StatelessWidget {
         card.politicianName.isNotEmpty ? card.politicianName : card.title;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.sm,
+        PfSpace.page,
+        PfSpace.xxl,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header — avatar + name + title.
+          // Header: avatar, name and title.
           Row(
             children: [
               CardAvatar(
@@ -106,18 +137,18 @@ class _RetentionBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      displayName,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.2,
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        displayName,
+                        style: theme.textTheme.headlineSmall,
                       ),
                     ),
                     if (card.title.isNotEmpty && card.title != displayName)
                       Text(
                         card.title,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: context.pf.ink2,
                         ),
                       ),
                   ],
@@ -125,7 +156,7 @@ class _RetentionBody extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: PfSpace.xl),
           if (!hasHistory)
             _TooEarly(reviewCount: state?.reviewCount ?? 0)
           else
@@ -143,25 +174,16 @@ class _TooEarly extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
-      ),
+    final c = context.pf;
+    return PfPanel(
       child: Column(
         children: [
-          Icon(
-            Icons.show_chart_rounded,
-            size: 40,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 12),
+          Icon(Icons.show_chart_rounded, size: 40, color: c.ink3),
+          const SizedBox(height: PfSpace.md),
           Text(
             'Too early to chart',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 6),
           Text(
@@ -170,10 +192,7 @@ class _TooEarly extends StatelessWidget {
                     'will start to take shape here.'
                 : "You've reviewed this once. A couple more reviews and the "
                     'forgetting curve will appear.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.4,
-            ),
+            style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
             textAlign: TextAlign.center,
           ),
         ],
@@ -192,6 +211,7 @@ class _CurveSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final nowS = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
     final t0 = logs.first.reviewedAt;
@@ -200,7 +220,7 @@ class _CurveSection extends StatelessWidget {
     final dueS = state.nextReviewAt;
 
     // Plot domain: from the first review to a little past whichever is later,
-    // "now" or the due date — so both markers are always visible with margin.
+    // "now" or the due date, so both markers are always visible with margin.
     final endAnchor = math.max(dueS, nowS);
     final spanSeconds = math.max(endAnchor - t0, 1);
     final endS = endAnchor + (spanSeconds * 0.08).round();
@@ -208,7 +228,7 @@ class _CurveSection extends StatelessWidget {
 
     double dayOf(int unixS) => (unixS - t0) / 86400.0;
 
-    // Sawtooth segments — one per review, each decaying with that review's
+    // Sawtooth segments: one per review, each decaying with that review's
     // resulting stability until the next review (or the chart's end).
     final segments = <_Segment>[];
     for (var i = 0; i < logs.length; i++) {
@@ -224,9 +244,9 @@ class _CurveSection extends StatelessWidget {
       );
     }
 
-    // Review dots: each plotted at the retention it had decayed to right
-    // before that review (the bottom of the dip), colored by the grade given.
-    // The first review starts fresh, so it sits at the top.
+    // Review marks: each plotted at the retention it had decayed to right
+    // before that review (the bottom of the dip), shaped by the grade
+    // given. The first review starts fresh, so it sits at the top.
     final dots = <_ReviewDot>[];
     for (var i = 0; i < logs.length; i++) {
       final x = dayOf(logs[i].reviewedAt);
@@ -251,10 +271,12 @@ class _CurveSection extends StatelessWidget {
     );
     final status = _Status.of(rNow, dueS, nowS);
 
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Strength + status pill.
+        // Strength and status.
         Row(
           children: [
             MasteryStars(level: level),
@@ -262,60 +284,61 @@ class _CurveSection extends StatelessWidget {
             _StatusPill(status: status),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PfSpace.md),
         // The curve.
-        Container(
-          padding: const EdgeInsets.fromLTRB(8, 16, 12, 8),
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-            borderRadius: const BorderRadius.all(Radius.circular(8)),
+        PfPanel(
+          padding: const EdgeInsets.fromLTRB(
+            PfSpace.md,
+            PfSpace.lg,
+            PfSpace.md,
+            PfSpace.lg,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AspectRatio(
-                aspectRatio: 1.5,
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, t, _) => CustomPaint(
-                    painter: _RetentionCurvePainter(
-                      segments: segments,
-                      dots: dots,
-                      xMaxDays: xMaxDays,
-                      nowDay: dayOf(nowS),
-                      dueDay: dayOf(dueS),
-                      rNow: rNow,
-                      targetRetention: 0.9,
-                      progress: t,
-                      curveColor: theme.colorScheme.primary,
-                      nowColor: theme.colorScheme.onSurface,
-                      dueColor: const Color(0xFFC9A05B),
-                      gridColor: theme.colorScheme.outlineVariant,
-                      labelColor: theme.colorScheme.onSurfaceVariant,
+              ExcludeSemantics(
+                child: AspectRatio(
+                  aspectRatio: 1.5,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: reduceMotion ? 1 : 0, end: 1),
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 900),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, _) => CustomPaint(
+                      painter: _RetentionCurvePainter(
+                        segments: segments,
+                        dots: dots,
+                        xMaxDays: xMaxDays,
+                        nowDay: dayOf(nowS),
+                        dueDay: dayOf(dueS),
+                        rNow: rNow,
+                        targetRetention: 0.9,
+                        progress: t,
+                        colors: c,
+                        labelStyle: theme.textTheme.labelSmall!,
+                        textScaler: MediaQuery.textScalerOf(context),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              _CurveLegend(labelColor: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(height: 6),
-              Text(
-                'The line is the chance you would recall this card. It '
-                'slides down between reviews; reviewing near DUE pushes '
-                'it back up.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.35,
+              const SizedBox(height: PfSpace.md),
+              const _CurveLegend(),
+              const SizedBox(height: PfSpace.sm),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: PfSpace.sm),
+                child: Text(
+                  'The line is the chance you would recall this card. It '
+                  'slides down between reviews; reviewing near the due date '
+                  'pushes it back up.',
+                  style: theme.textTheme.bodySmall,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PfSpace.md),
         // Plain-language stats.
         _StatGrid(
           strengthPct: strength,
@@ -325,16 +348,15 @@ class _CurveSection extends StatelessWidget {
           durabilityDays: state.stability,
           difficulty: state.difficulty,
         ),
-        const SizedBox(height: 16),
-        Text(
-          _explainer(strength, status),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            height: 1.4,
+        const SizedBox(height: PfSpace.md),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PfSpace.xs),
+          child: Text(
+            _explainer(strength, status),
+            style: theme.textTheme.bodySmall,
           ),
-          textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: PfSpace.xxl),
         _HistorySection(logs: logs),
       ],
     );
@@ -359,26 +381,25 @@ class _CurveSection extends StatelessWidget {
 
   static String _formatDue(int dueS, int nowS) {
     final days = (dueS - nowS) / 86400.0;
-    if (days <= -1.5) return 'Overdue ${(-days).round()}d';
+    if (days <= -1.5) return 'Overdue by ${_days((-days).round())}';
     if (days < 0.5) return 'Due today';
     if (days < 1.5) return 'Due tomorrow';
-    return 'In ${days.round()}d';
+    return 'In ${_days(days.round())}';
   }
 }
 
 enum _Status {
-  strong('Strong', Color(0xFF34D399)),
-  holding('Holding', Color(0xFF60A5FA)),
-  fading('Fading', Color(0xFFFFB74D)),
-  atRisk('At risk', Color(0xFFE57373));
+  strong('Strong'),
+  holding('Holding'),
+  fading('Fading'),
+  atRisk('At risk');
 
-  const _Status(this.label, this.color);
+  const _Status(this.label);
   final String label;
-  final Color color;
 
   static _Status of(double rNow, int dueS, int nowS) {
     if (nowS > dueS && rNow < 0.9) {
-      // Past due — bias toward urgency.
+      // Past due: bias toward urgency.
       if (rNow < 0.5) return _Status.atRisk;
       if (rNow < 0.75) return _Status.fading;
     }
@@ -389,61 +410,56 @@ enum _Status {
   }
 }
 
+/// The status as a word with an icon: a filled check when strong, an
+/// outlined pill with a hollow ring when at risk.
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.status});
   final _Status status;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: status.color.withOpacity(0.16),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: status.color.withOpacity(0.5)),
+  Widget build(BuildContext context) {
+    final (icon, tone) = switch (status) {
+      _Status.strong => (Icons.check_circle_rounded, PfTone.pass),
+      _Status.holding => (Icons.trending_flat_rounded, PfTone.neutral),
+      _Status.fading => (Icons.trending_down_rounded, PfTone.neutral),
+      _Status.atRisk => (
+          Icons.radio_button_unchecked_rounded,
+          PfTone.risk,
         ),
-        child: Text(
-          status.label.toUpperCase(),
-          style: TextStyle(
-            color: status.color,
-            fontWeight: FontWeight.w800,
-            fontSize: 11,
-            letterSpacing: 0.8,
-          ),
-        ),
-      );
+    };
+    return PfPill(
+      label: status.label,
+      icon: icon,
+      tone: tone,
+      onPanel: false,
+    );
+  }
 }
 
+/// What each review mark on the chart means.
 class _CurveLegend extends StatelessWidget {
-  const _CurveLegend({required this.labelColor});
-  final Color labelColor;
+  const _CurveLegend();
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
-      color: labelColor,
-      fontSize: 11,
-      fontWeight: FontWeight.w600,
-    );
-    Widget swatch(Color c, String label) => Row(
+    final style = Theme.of(context).textTheme.labelSmall;
+    Widget item(MemoryMark mark, String label) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 4),
-            Text(label, style: style),
+            MemoryMarkIcon(mark),
+            const SizedBox(width: 5),
+            Flexible(child: Text(label, style: style)),
           ],
         );
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 14,
-      runSpacing: 4,
+      spacing: PfSpace.lg,
+      runSpacing: 6,
       children: [
-        swatch(const Color(0xFFE57373), 'Forgot'),
-        swatch(const Color(0xFF81C784), 'Recalled'),
-        swatch(const Color(0xFFFFD54F), 'Easy'),
+        item(MemoryMark.hollow, 'Forgot'),
+        item(MemoryMark.diamond, 'Hard'),
+        item(MemoryMark.dot, 'Recalled'),
+        item(MemoryMark.star, 'Easy'),
       ],
     );
   }
@@ -467,9 +483,11 @@ class _StatGrid extends StatelessWidget {
   final double difficulty;
 
   String get _durability {
-    if (durabilityDays < 1) return '<1d';
-    if (durabilityDays < 10) return '${durabilityDays.toStringAsFixed(1)}d';
-    return '${durabilityDays.round()}d';
+    if (durabilityDays < 1) return 'Under a day';
+    if (durabilityDays < 10) {
+      return '${durabilityDays.toStringAsFixed(1)} days';
+    }
+    return '${durabilityDays.round()} days';
   }
 
   /// FSRS difficulty runs 1-10; students get the plain read.
@@ -491,10 +509,29 @@ class _StatGrid extends StatelessWidget {
       // stays internal (audit F17).
       (_difficultyLabel, 'Difficulty for you'),
     ];
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [for (final c in cells) _StatCell(value: c.$1, label: c.$2)],
+    // Two columns, or one once the text is large enough that two would
+    // break words.
+    final columns = MediaQuery.textScalerOf(context).scale(1) > 1.35 ? 1 : 2;
+    return PfPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < cells.length; i += columns) ...[
+            if (i > 0) const SizedBox(height: PfSpace.lg),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var j = i; j < i + columns && j < cells.length; j++) ...[
+                  if (j > i) const SizedBox(width: PfSpace.md),
+                  Expanded(
+                    child: _StatCell(value: cells[j].$1, label: cells[j].$2),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -505,40 +542,21 @@ class _StatCell extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: 104,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              fontFeatures: const [FontFeature.tabularFigures()],
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PfEyebrow(label),
+            const SizedBox(height: PfSpace.xs),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label.toUpperCase(),
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              letterSpacing: 0.6,
-              fontWeight: FontWeight.w700,
-              fontSize: 9,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+      );
 }
 
 // ── Painter ──────────────────────────────────────────────────────────────
@@ -565,17 +583,17 @@ class _ReviewDot {
   final int grade; // 0 again, 1 hard, 2 good, 3 easy
 }
 
-Color _gradeColor(int grade) {
+MemoryMark _gradeMark(int grade) {
   switch (grade) {
     case 0:
-      return const Color(0xFFE57373); // again (red)
+      return MemoryMark.hollow; // again
     case 1:
-      return const Color(0xFFFFB74D); // hard (orange)
+      return MemoryMark.diamond; // hard
     case 3:
-      return const Color(0xFFFFD54F); // easy (gold)
+      return MemoryMark.star; // easy
     case 2:
     default:
-      return const Color(0xFF81C784); // good (green)
+      return MemoryMark.dot; // good
   }
 }
 
@@ -589,11 +607,9 @@ class _RetentionCurvePainter extends CustomPainter {
     required this.rNow,
     required this.targetRetention,
     required this.progress,
-    required this.curveColor,
-    required this.nowColor,
-    required this.dueColor,
-    required this.gridColor,
-    required this.labelColor,
+    required this.colors,
+    required this.labelStyle,
+    required this.textScaler,
   });
 
   final List<_Segment> segments;
@@ -604,22 +620,36 @@ class _RetentionCurvePainter extends CustomPainter {
   final double rNow;
   final double targetRetention;
   final double progress; // 0..1 entrance reveal
-  final Color curveColor;
-  final Color nowColor;
-  final Color dueColor;
-  final Color gridColor;
-  final Color labelColor;
+  final PfColors colors;
+  final TextStyle labelStyle;
+  final TextScaler textScaler;
 
   static const _fsrs = FSRS();
   static const _padL = 6.0;
   static const _padR = 6.0;
   static const _padT = 8.0;
-  static const _padB = 22.0;
+
+  TextPainter _label(String text, Color color) => TextPainter(
+        text: TextSpan(
+          text: text,
+          style: labelStyle.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+      )..layout();
 
   @override
   void paint(Canvas canvas, Size size) {
+    final dueLabel = _label('Due', colors.ink);
+    final nowLabel = _label('Now', colors.ink2);
+    // Room under the plot for the two labels, at any text size.
+    final padB = math.max(dueLabel.height, nowLabel.height) + 8;
+
     final plotW = size.width - _padL - _padR;
-    final plotH = size.height - _padT - _padB;
+    final plotH = size.height - _padT - padB;
     if (plotW <= 0 || plotH <= 0) return;
 
     double xToPx(double day) => _padL + (day / xMaxDays) * plotW;
@@ -627,7 +657,7 @@ class _RetentionCurvePainter extends CustomPainter {
 
     // Horizontal gridlines at 25/50/75/100%.
     final gridPaint = Paint()
-      ..color = gridColor.withOpacity(0.5)
+      ..color = colors.line
       ..strokeWidth = 1;
     for (final r in [0.25, 0.5, 0.75, 1.0]) {
       final y = yToPx(r);
@@ -638,13 +668,13 @@ class _RetentionCurvePainter extends CustomPainter {
       );
     }
 
-    // Target retention line (90%) — dashed, the "review before this" floor.
+    // Target retention line (90%): dashed, the "review before this" floor.
     _drawDashedLine(
       canvas,
       Offset(_padL, yToPx(targetRetention)),
       Offset(size.width - _padR, yToPx(targetRetention)),
       Paint()
-        ..color = dueColor.withOpacity(0.55)
+        ..color = colors.ink3
         ..strokeWidth = 1.2,
     );
 
@@ -673,7 +703,7 @@ class _RetentionCurvePainter extends CustomPainter {
     }
 
     if (started) {
-      // Fill under the curve with a soft gradient.
+      // A soft wash under the curve.
       final fill = Path.from(path)
         ..lineTo(xToPx(math.min(revealDay, xMaxDays)), yToPx(0))
         ..lineTo(xToPx(0), yToPx(0))
@@ -684,7 +714,7 @@ class _RetentionCurvePainter extends CustomPainter {
           ..shader = ui.Gradient.linear(
             const Offset(0, _padT),
             Offset(0, _padT + plotH),
-            [curveColor.withOpacity(0.28), curveColor.withOpacity(0.02)],
+            [colors.ink.withOpacity(0.12), colors.ink.withOpacity(0.01)],
           ),
       );
       // Stroke the curve.
@@ -694,73 +724,96 @@ class _RetentionCurvePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.5
           ..strokeJoin = StrokeJoin.round
-          ..color = curveColor,
+          ..color = colors.ink,
       );
     }
 
-    // DUE vertical marker.
-    if (dueDay >= 0 && dueDay <= xMaxDays) {
-      final x = xToPx(dueDay);
+    // Where the two labels go. Each is centered under its line, moved
+    // apart when the lines are close, and kept inside the chart.
+    final showDue = dueDay >= 0 && dueDay <= xMaxDays;
+    final nowInRange = nowDay >= 0 && nowDay <= xMaxDays;
+    final xDue = xToPx(dueDay);
+    final xNow = xToPx(nowDay);
+    var dueLeft = xDue - dueLabel.width / 2;
+    var nowLeft = xNow - nowLabel.width / 2;
+    if (showDue && nowInRange) {
+      const gap = 6.0;
+      final nowFirst = xNow <= xDue;
+      final firstW = nowFirst ? nowLabel.width : dueLabel.width;
+      final secondW = nowFirst ? dueLabel.width : nowLabel.width;
+      var first = nowFirst ? nowLeft : dueLeft;
+      var second = nowFirst ? dueLeft : nowLeft;
+      if (first + firstW + gap > second) {
+        final mid = (xNow + xDue) / 2;
+        first = mid - gap / 2 - firstW;
+        second = mid + gap / 2;
+      }
+      if (second + secondW > size.width) {
+        second = size.width - secondW;
+        first = math.min(first, second - gap - firstW);
+      }
+      if (first < 0) {
+        first = 0;
+        second = math.max(second, firstW + gap);
+      }
+      nowLeft = nowFirst ? first : second;
+      dueLeft = nowFirst ? second : first;
+    } else {
+      dueLeft = dueLeft
+          .clamp(0.0, math.max(0.0, size.width - dueLabel.width))
+          .toDouble();
+      nowLeft = nowLeft
+          .clamp(0.0, math.max(0.0, size.width - nowLabel.width))
+          .toDouble();
+    }
+    final labelTop = size.height - padB + 6;
+
+    // Due: a dashed vertical line and the word.
+    if (showDue) {
       _drawDashedLine(
         canvas,
-        Offset(x, _padT),
-        Offset(x, _padT + plotH),
+        Offset(xDue, _padT),
+        Offset(xDue, _padT + plotH),
         Paint()
-          ..color = dueColor
+          ..color = colors.ink
           ..strokeWidth = 1.5,
       );
-      _drawLabel(
-        canvas,
-        'DUE',
-        Offset(x, size.height - _padB + 6),
-        dueColor,
-        align: TextAlign.center,
-      );
+      dueLabel.paint(canvas, Offset(dueLeft, labelTop));
     }
 
-    // NOW vertical marker + current-retention dot (only once revealed).
+    // Now: a solid vertical line, the word, and the current-recall dot
+    // (only once revealed).
     if (nowDay >= 0 && nowDay <= revealDay + 0.0001) {
-      final x = xToPx(nowDay);
       canvas.drawLine(
-        Offset(x, _padT),
-        Offset(x, _padT + plotH),
+        Offset(xNow, _padT),
+        Offset(xNow, _padT + plotH),
         Paint()
-          ..color = nowColor.withOpacity(0.55)
+          ..color = colors.ink3
           ..strokeWidth = 1.5,
       );
-      _drawLabel(
-        canvas,
-        'NOW',
-        Offset(x, size.height - _padB + 6),
-        nowColor,
-        align: TextAlign.center,
-      );
-      // Current dot.
-      final dotPos = Offset(x, yToPx(rNow));
+      nowLabel.paint(canvas, Offset(nowLeft, labelTop));
+      // The one accent on the chart: where you are right now.
+      final dotPos = Offset(xNow, yToPx(rNow));
+      canvas.drawCircle(dotPos, 6.5, Paint()..color = colors.accent);
       canvas.drawCircle(
         dotPos,
-        7,
-        Paint()..color = curveColor.withOpacity(0.25),
-      );
-      canvas.drawCircle(dotPos, 4.5, Paint()..color = curveColor);
-      canvas.drawCircle(
-        dotPos,
-        2,
-        Paint()..color = Colors.white.withOpacity(0.9),
+        6.5,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = colors.ink,
       );
     }
 
-    // Review dots — colored by grade, at the dip each review recovered from.
+    // Review marks, shaped by grade, at the dip each review recovered from.
     for (final d in dots) {
       if (d.day > revealDay + 0.0001) continue;
-      final pos = Offset(xToPx(d.day), yToPx(d.retention));
-      final c = _gradeColor(d.grade);
-      canvas.drawCircle(pos, 6, Paint()..color = c.withOpacity(0.22));
-      canvas.drawCircle(pos, 3.6, Paint()..color = c);
-      canvas.drawCircle(
-        pos,
-        1.3,
-        Paint()..color = Colors.white.withOpacity(0.85),
+      paintMemoryMark(
+        canvas,
+        Offset(xToPx(d.day), yToPx(d.retention)),
+        4.5,
+        _gradeMark(d.grade),
+        colors,
       );
     }
   }
@@ -779,35 +832,14 @@ class _RetentionCurvePainter extends CustomPainter {
     }
   }
 
-  void _drawLabel(
-    Canvas canvas,
-    String text,
-    Offset center,
-    Color color, {
-    TextAlign align = TextAlign.left,
-  }) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: 9,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.6,
-        ),
-      ),
-      textAlign: align,
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, Offset(center.dx - tp.width / 2, center.dy));
-  }
-
   @override
   bool shouldRepaint(covariant _RetentionCurvePainter old) =>
       old.progress != progress ||
       old.segments != segments ||
       old.rNow != rNow ||
-      old.curveColor != curveColor;
+      old.colors != colors ||
+      old.labelStyle != labelStyle ||
+      old.textScaler != textScaler;
 }
 
 // ── Data + provider ────────────────────────────────────────────────────────
@@ -834,100 +866,81 @@ final _cardRetentionProvider =
   return _CardRetention(card: card, state: state, logs: logs);
 });
 
-/// Anki-style per-review history: when, how it was graded, and the
-/// interval FSRS granted as a result. Newest first.
+/// Per-review history: when, how it was graded, and the interval FSRS
+/// granted as a result. Newest first.
 class _HistorySection extends StatelessWidget {
   const _HistorySection({required this.logs});
 
   final List<ReviewLog> logs;
 
-  static const _gradeLabels = ['AGAIN', 'HARD', 'GOOD', 'EASY'];
-
-  Color _gradeColor(BuildContext context, int grade) {
-    final cs = Theme.of(context).colorScheme;
-    switch (grade) {
-      case 0:
-        return cs.brandRed;
-      case 1:
-        return cs.brandOchreText;
-      case 3:
-        return cs.brandNavy;
-      default:
-        return cs.brandGreen;
-    }
-  }
-
-  String _date(int unixSeconds) {
-    final d = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
-    return '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-        '${d.day.toString().padLeft(2, '0')}';
+  /// The grade as a word with an icon. "Again" is an outlined pill with a
+  /// hollow ring; the recalled grades are filled.
+  Widget _gradePill(int grade) {
+    final (label, icon, tone) = switch (grade.clamp(0, 3)) {
+      0 => ('Again', Icons.radio_button_unchecked_rounded, PfTone.risk),
+      1 => ('Hard', Icons.trending_flat_rounded, PfTone.neutral),
+      3 => ('Easy', Icons.star_rounded, PfTone.pass),
+      _ => ('Good', Icons.check_rounded, PfTone.pass),
+    };
+    return PfPill(label: label, icon: icon, tone: tone);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
+    final rows = logs.reversed.toList();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'REVIEW HISTORY',
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.6,
-            color: theme.colorScheme.onSurfaceVariant,
+        const PfSectionTitle('Review history'),
+        const SizedBox(height: PfSpace.md),
+        PfPanel(
+          padding: const EdgeInsets.symmetric(
+            horizontal: PfSpace.xl,
+            vertical: PfSpace.sm,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, log) in rows.indexed) ...[
+                if (i > 0) Divider(height: 1, color: c.line),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: PfSpace.md),
+                  child: MergeSemantics(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _readableDay(log.reviewedAt),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                log.intervalDays < 1
+                                    ? 'Next review the same day'
+                                    : 'Next review in '
+                                        '${_days(log.intervalDays)}',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: PfSpace.md),
+                        _gradePill(log.grade),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 10),
-        for (final log in logs.reversed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: MergeSemantics(
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 92,
-                    child: Text(
-                      _date(log.reviewedAt),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: _gradeColor(context, log.grade),
-                        width: 1.5,
-                      ),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      _gradeLabels[log.grade.clamp(0, 3)],
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.1,
-                        color: _gradeColor(context, log.grade),
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    log.intervalDays < 1
-                        ? 'same day'
-                        : 'next in ${log.intervalDays}d',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }

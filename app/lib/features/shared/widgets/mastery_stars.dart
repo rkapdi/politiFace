@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/pf_tokens.dart';
 import '../../session/domain/mastery.dart';
 
 /// Five-star mastery indicator. Accepts either a discrete [level] (legacy,
@@ -9,6 +10,9 @@ import '../../session/domain/mastery.dart';
 ///
 /// Pass [showLabel: true] to include the textual tier name ("Learning",
 /// "Strong", "Mastered", etc.) under the stars.
+///
+/// The level is carried by shape, not colour: an earned star is filled in
+/// ink, an unearned one is only an outline.
 class MasteryStars extends StatelessWidget {
   const MasteryStars({
     super.key,
@@ -31,15 +35,12 @@ class MasteryStars extends StatelessWidget {
   final bool showLabel;
   final bool compact;
 
-  static const _filledColor = Color(0xFFFFC107); // amber
-  static const _emptyColor = Color(0x33000000);
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final emptyColor = theme.brightness == Brightness.dark
-        ? Colors.white.withOpacity(0.20)
-        : _emptyColor;
+    final c = context.pf;
+    final filledColor = c.ink;
+    final emptyColor = c.fieldLine;
 
     final fill = (fillFraction ?? level!.toDouble()).clamp(0.0, 5.0);
     // Label uses the floored integer tier so the verbiage still maps to
@@ -73,7 +74,7 @@ class MasteryStars extends StatelessWidget {
                         child: Icon(
                           Icons.star_rounded,
                           size: size,
-                          color: _filledColor,
+                          color: filledColor,
                         ),
                       ),
                   ],
@@ -86,11 +87,7 @@ class MasteryStars extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             masteryLabelFor(labelLevel),
-            style: theme.textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.2,
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
+            style: theme.textTheme.labelSmall?.copyWith(color: c.ink2),
           ),
         ],
       ],

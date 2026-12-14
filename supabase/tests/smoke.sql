@@ -3135,6 +3135,425 @@ begin
   end if;
 end $$;
 
+-- ── the breaking desk (20261116000200) ──────────────────────────────────────
+-- Students and plain faculty are refused.
+set role authenticated;
+set app.test_uid = :s1_uid;
+do $$
+begin
+  begin
+    perform public.admin_publish_breaking('resigned',
+      'The Secretary of Examples resigned today.', 'https://example.test/a',
+      null, 'https://example.test/b');
+    raise exception 'FAIL: student published a breaking item';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.admin_breaking_list();
+    raise exception 'FAIL: student listed breaking items';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.breaking_feed();
+    raise exception 'FAIL: a signed-in user read breaking_feed directly';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+end $$;
+
+set app.test_uid = :f_uid;   -- an admin
+do $$
+declare
+  r jsonb;
+  r2 jsonb;
+  v_id uuid;
+begin
+  -- One unofficial source is not enough.
+  begin
+    perform public.admin_publish_breaking('resigned',
+      'The Secretary of Examples resigned today.', 'https://example.test/a');
+    raise exception 'FAIL: published with one unofficial source';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like '%second, different source%' then
+      raise exception 'FAIL: wrong error for a missing second source: %', sqlerrm;
+    end if;
+  end;
+  -- Nor is the same link twice.
+  begin
+    perform public.admin_publish_breaking('resigned',
+      'The Secretary of Examples resigned today.', 'https://example.test/a',
+      null, 'https://example.test/a');
+    raise exception 'FAIL: the same link counted as two sources';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  -- Not https, a dash in the copy, an unknown kind, a too-short headline.
+  begin
+    perform public.admin_publish_breaking('resigned',
+      'The Secretary of Examples resigned today.', 'http://example.test/a',
+      null, 'https://example.test/b');
+    raise exception 'FAIL: accepted a source that is not https';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.admin_publish_breaking('resigned',
+      'The Secretary of Examples resigned — effective today.',
+      'https://example.test/a', null, 'https://example.test/b');
+    raise exception 'FAIL: accepted a long dash in the headline';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like '%instead of a dash%' then
+      raise exception 'FAIL: wrong error for a dash: %', sqlerrm;
+    end if;
+  end;
+  begin
+    perform public.admin_publish_breaking('fired',
+      'The Secretary of Examples was removed today.', 'https://example.test/a',
+      null, 'https://example.test/b');
+    raise exception 'FAIL: accepted an unknown kind';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.admin_publish_breaking('other', 'Too short.',
+      'https://example.test/a', null, 'https://example.test/b');
+    raise exception 'FAIL: accepted a headline that is too short';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+
+  -- Two sources: published.
+  r := public.admin_publish_breaking('resigned',
+    '  The Secretary of Examples resigned today.  ', 'https://example.test/a',
+    'She will leave at the end of the month.', 'https://example.test/b');
+  v_id := (r ->> 'id')::uuid;
+  if v_id is null or (r ->> 'duplicate')::boolean or not (r ->> 'notify')::boolean then
+    raise exception 'FAIL: publish result wrong: %', r;
+  end if;
+  -- No pg_net in the test database, so no immediate poll; the schedule
+  -- delivers it.
+  if (r ->> 'kicked')::boolean then
+    raise exception 'FAIL: kicked without pg_net';
+  end if;
+  perform set_config('app.breaking_id', v_id::text, false);
+
+  -- A second press within ten minutes changes nothing.
+  r2 := public.admin_publish_breaking('resigned',
+    'the secretary of examples resigned today.', 'https://example.test/a',
+    null, 'https://example.test/b');
+  if (r2 ->> 'id')::uuid <> v_id or not (r2 ->> 'duplicate')::boolean then
+    raise exception 'FAIL: a double press published twice: %', r2;
+  end if;
+  if jsonb_array_length(public.admin_breaking_list()) <> 1 then
+    raise exception 'FAIL: expected one breaking item';
+  end if;
+
+  -- One official source is enough, and it can be feed-only.
+  r := public.admin_publish_breaking('appointed',
+    'The President named an acting Secretary of Examples.',
+    'https://example.test/official', null, null, true, false);
+  if (r ->> 'notify')::boolean then
+    raise exception 'FAIL: notify=false was not kept';
+  end if;
+
+  if jsonb_array_length(public.admin_breaking_list()) <> 2 then
+    raise exception 'FAIL: admin_breaking_list should show both items';
+  end if;
+end $$;
+
+-- The feed the pulse function reads (service role), and one announcement.
+reset role;
+do $$
+declare
+  f jsonb;
+  item jsonb;
+  poll jsonb;
+begin
+  -- Both publishes are in the audit log; the double press is not.
+  if (select count(*) from app.admin_audit where action = 'breaking_publish') <> 2 then
+    raise exception 'FAIL: publishes were not audited';
+  end if;
+  f := public.breaking_feed();
+  if jsonb_array_length(f) <> 2 then
+    raise exception 'FAIL: breaking_feed should hold two items: %', f;
+  end if;
+  select e into item from jsonb_array_elements(f) e
+   where e ->> 'guid' = 'people:desk:' || current_setting('app.breaking_id');
+  if item is null then raise exception 'FAIL: published item missing from the feed'; end if;
+  if item ->> 'title' <> 'The Secretary of Examples resigned today.' then
+    raise exception 'FAIL: the headline was not trimmed: %', item ->> 'title';
+  end if;
+  if item ->> 'kind' <> 'resigned' or not (item ->> 'major')::boolean
+     or not (item ->> 'reported')::boolean
+     or item ->> 'url' <> 'https://example.test/a'
+     or item ->> 'published_at' !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$' then
+    raise exception 'FAIL: feed item shape wrong: %', item;
+  end if;
+  if exists (select 1 from jsonb_array_elements(f) e
+              where e ->> 'kind' = 'appointed' and (e ->> 'major')::boolean) then
+    raise exception 'FAIL: a feed-only item was marked major';
+  end if;
+
+  -- The poller announces it once, through the shared seen-list.
+  poll := public.washington_poll(null, null, null, jsonb_build_array(item));
+  if jsonb_array_length(poll -> 'wh_new') <> 1 then
+    raise exception 'FAIL: the breaking item was not announced: %', poll;
+  end if;
+  poll := public.washington_poll(null, null, null, jsonb_build_array(item));
+  if jsonb_array_length(poll -> 'wh_new') <> 0 then
+    raise exception 'FAIL: the breaking item was announced twice';
+  end if;
+end $$;
+set role authenticated;
+
+-- Retraction: out of the feed at once, still listed, audited.
+set app.test_uid = :f_uid;
+do $$
+declare r jsonb;
+begin
+  begin
+    perform public.admin_retract_breaking('00000000-0000-0000-0000-0000000000ff');
+    raise exception 'FAIL: retracted an item that does not exist';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like '%no such item%' then
+      raise exception 'FAIL: wrong error for an unknown item: %', sqlerrm;
+    end if;
+  end;
+  r := public.admin_retract_breaking(
+    current_setting('app.breaking_id')::uuid, 'The report was wrong.');
+  if r ->> 'retracted_at' is null then
+    raise exception 'FAIL: retract returned no time: %', r;
+  end if;
+  if not exists (select 1 from jsonb_array_elements(public.admin_breaking_list()) e
+                  where e ->> 'id' = current_setting('app.breaking_id')
+                    and e ->> 'retraction_note' = 'The report was wrong.') then
+    raise exception 'FAIL: the retracted item should stay in the admin list';
+  end if;
+end $$;
+set app.test_uid = :s1_uid;
+do $$
+begin
+  begin
+    perform public.admin_retract_breaking(current_setting('app.breaking_id')::uuid);
+    raise exception 'FAIL: student retracted a breaking item';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+end $$;
+reset role;
+do $$
+begin
+  if exists (select 1 from jsonb_array_elements(public.breaking_feed()) e
+              where e ->> 'guid' = 'people:desk:' || current_setting('app.breaking_id')) then
+    raise exception 'FAIL: a retracted item is still in the feed';
+  end if;
+  if (select count(*) from app.admin_audit where action = 'breaking_retract') <> 1 then
+    raise exception 'FAIL: the retraction was not audited';
+  end if;
+end $$;
+
+-- ── Today's 5 (20261116000300) ──────────────────────────────────────────────
+-- The day runs noon to noon, Eastern.
+reset role;
+do $$
+declare
+  v_today date := app.daily_five_day();
+  v_set uuid[];
+  v_next uuid[];
+begin
+  if app.daily_five_day('2031-03-03 16:30:00+00') <> date '2031-03-02' then
+    raise exception 'FAIL: 11:30 Eastern should still be the previous day';
+  end if;
+  if app.daily_five_day('2031-03-03 17:30:00+00') <> date '2031-03-03' then
+    raise exception 'FAIL: 12:30 Eastern should be the new day';
+  end if;
+  if app.daily_five_closes(date '2031-03-03') <> timestamptz '2031-03-04 17:00:00+00' then
+    raise exception 'FAIL: a day should close at noon Eastern the next day';
+  end if;
+
+  -- The set: five distinct questions, stored, stable, and not repeated the
+  -- next day.
+  v_set := app.daily_five_set(v_today);
+  if cardinality(v_set) <> 5
+     or (select count(distinct x) from unnest(v_set) x) <> 5 then
+    raise exception 'FAIL: the daily five is not five distinct questions: %', v_set;
+  end if;
+  if app.daily_five_set(v_today) <> v_set then
+    raise exception 'FAIL: the daily five changed on a second read';
+  end if;
+  if exists (select 1 from unnest(v_set) x
+              join public.questions q on q.id = x
+             where q.review_status <> 'published' or q.cohort_id is not null) then
+    raise exception 'FAIL: the daily five holds an unpublished or class question';
+  end if;
+  v_next := app.daily_five_set(v_today + 1);
+  if v_next && v_set then
+    raise exception 'FAIL: tomorrow repeats a question from today';
+  end if;
+  delete from app.daily_five_sets where day = v_today + 1;
+
+  -- Answers for the tests below: s1 misses the first question, s2 gets all.
+  perform set_config('app.five_s1', (
+    select jsonb_agg(jsonb_build_object(
+             'question_id', k.question_id,
+             'chosen_key', case when k.question_id = v_set[1]
+                                then k.answer_key || 'x' else k.answer_key end))::text
+      from app.question_keys k where k.question_id = any (v_set)), false);
+  perform set_config('app.five_s2', (
+    select jsonb_agg(jsonb_build_object(
+             'question_id', k.question_id, 'chosen_key', k.answer_key))::text
+      from app.question_keys k where k.question_id = any (v_set)), false);
+  perform set_config('app.five_stranger', (
+    select q.id::text from public.questions q
+     where q.id <> all (v_set) limit 1), false);
+end $$;
+set role authenticated;
+
+-- Signed out: refused.
+set app.test_uid = '';
+do $$
+begin
+  begin
+    perform public.daily_five();
+    raise exception 'FAIL: a signed-out caller read the daily five';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+end $$;
+
+set app.test_uid = :s1_uid;
+do $$
+declare
+  d jsonb;
+  a jsonb := current_setting('app.five_s1')::jsonb;
+begin
+  d := public.daily_five();
+  if jsonb_array_length(d -> 'question_ids') <> 5 or d -> 'me' <> 'null'::jsonb then
+    raise exception 'FAIL: daily_five before playing: %', d;
+  end if;
+  if d ->> 'closes_at' !~ '^\d{4}-\d{2}-\d{2}T\d{2}:00:00Z$' then
+    raise exception 'FAIL: closes_at shape: %', d ->> 'closes_at';
+  end if;
+  if (d -> 'everyone' ->> 'played')::int <> 0
+     or d -> 'everyone' -> 'beat_percent' <> 'null'::jsonb then
+    raise exception 'FAIL: nobody has played yet: %', d -> 'everyone';
+  end if;
+
+  -- Not five, a question from outside the set, the same question twice.
+  begin
+    perform public.submit_daily_five(a - 0, 30);
+    raise exception 'FAIL: accepted four answers';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.submit_daily_five(
+      jsonb_set(a, '{0,question_id}', to_jsonb(current_setting('app.five_stranger'))), 30);
+    raise exception 'FAIL: accepted a question from outside the set';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.submit_daily_five(jsonb_set(a, '{0}', a -> 1), 30);
+    raise exception 'FAIL: accepted the same question twice';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.submit_daily_five(a, 30, current_date + 2);
+    raise exception 'FAIL: accepted a day that has not started';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+
+  -- The one try: graded by the server, four of five.
+  d := public.submit_daily_five(a, 55);
+  if (d -> 'me' ->> 'score')::int <> 4 or (d -> 'me' ->> 'seconds')::int <> 55 then
+    raise exception 'FAIL: s1 should score 4 in 55 seconds: %', d -> 'me';
+  end if;
+  if (select count(*) from jsonb_array_elements(d -> 'me' -> 'answers') e
+       where (e ->> 'correct')::boolean) <> 4 then
+    raise exception 'FAIL: per-answer grading wrong: %', d -> 'me' -> 'answers';
+  end if;
+  if (d -> 'everyone' ->> 'played')::int <> 1 then
+    raise exception 'FAIL: played count after one attempt: %', d -> 'everyone';
+  end if;
+
+  -- A second try, this time all correct, changes nothing.
+  d := public.submit_daily_five(current_setting('app.five_s2')::jsonb, 5);
+  if (d -> 'me' ->> 'score')::int <> 4 or (d -> 'me' ->> 'seconds')::int <> 55 then
+    raise exception 'FAIL: a second try replaced the first: %', d -> 'me';
+  end if;
+  d := public.daily_five();
+  if (d -> 'me' ->> 'score')::int <> 4 then
+    raise exception 'FAIL: daily_five after playing: %', d -> 'me';
+  end if;
+  perform set_config('app.five_class',
+    coalesce(d -> 'class' ->> 'cohort_id', ''), false);
+  if d -> 'class' <> 'null'::jsonb then
+    if (d -> 'class' ->> 'played')::int <> 1 or (d -> 'class' ->> 'rank')::int <> 1
+       or not (d -> 'class' -> 'top' -> 0 ->> 'you')::boolean then
+      raise exception 'FAIL: class block after s1 played: %', d -> 'class';
+    end if;
+  end if;
+  -- Fewer than five others: no percentage.
+  if d -> 'everyone' -> 'beat_percent' <> 'null'::jsonb then
+    raise exception 'FAIL: a percentage was shown with nobody to compare to';
+  end if;
+end $$;
+
+-- A second student gets all five, faster.
+set app.test_uid = :s2_uid;
+do $$
+declare d jsonb;
+begin
+  d := public.submit_daily_five(current_setting('app.five_s2')::jsonb, 40);
+  if (d -> 'me' ->> 'score')::int <> 5 then
+    raise exception 'FAIL: s2 should score 5: %', d -> 'me';
+  end if;
+  if (d -> 'everyone' ->> 'played')::int <> 2 then
+    raise exception 'FAIL: played count after two attempts: %', d -> 'everyone';
+  end if;
+end $$;
+
+-- With five others to compare against, the percentage appears, and a
+-- class shows its own top three only.
+reset role;
+do $$
+declare
+  v_day date := app.daily_five_day();
+  v_answers jsonb;
+  i int;
+  v_uid uuid;
+begin
+  select answers into v_answers from app.daily_five_attempts
+   where day = v_day and user_id = '00000000-0000-0000-0000-000000000002';
+  for i in 1..5 loop
+    v_uid := ('00000000-0000-0000-0000-0000000005f' || i)::uuid;
+    insert into auth.users (id, email) values (v_uid, 'five' || i || '@example.test');
+    insert into public.profiles (id, handle) values (v_uid, 'five_player_' || i)
+      on conflict (id) do nothing;
+    -- Three do worse than s1 (4 in 55s), two do better.
+    insert into app.daily_five_attempts (day, user_id, score, seconds, answers)
+    values (v_day, v_uid, case when i <= 3 then 2 else 5 end, 60, v_answers);
+  end loop;
+end $$;
+set role authenticated;
+set app.test_uid = :s1_uid;
+do $$
+declare d jsonb;
+begin
+  d := public.daily_five();
+  -- Others: s2 (5), three with 2, two with 5. s1 beat 3 of 6.
+  if (d -> 'everyone' ->> 'beat_percent')::int <> 50
+     or d -> 'everyone' ->> 'scope' <> 'everyone' then
+    raise exception 'FAIL: s1 should have beaten 50 percent of everyone: %', d -> 'everyone';
+  end if;
+  if d -> 'class' <> 'null'::jsonb then
+    if jsonb_array_length(d -> 'class' -> 'top') > 3 then
+      raise exception 'FAIL: more than three names in the class top';
+    end if;
+    if exists (select 1 from jsonb_array_elements(d -> 'class' -> 'top') e
+                where e ->> 'handle' like 'five_player_%') then
+      raise exception 'FAIL: a stranger''s handle leaked into the class top';
+    end if;
+  end if;
+end $$;
+
+end $$;
+
 -- ── admin operating picture ────────────────────────────────────────────────
 -- Refused for a student, allowed for an admin, never reachable by anon.
 set role authenticated;

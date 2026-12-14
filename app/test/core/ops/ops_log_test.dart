@@ -79,7 +79,7 @@ void main() {
       MaterialApp(home: Scaffold(body: SignInSheet(auth: _RateLimitedAuth()))),
     );
     await tester.enterText(find.byType(TextField), 'Maria@Students.Example.edu');
-    await tester.tap(find.text('SEND CODE'));
+    await tester.tap(find.text('Send code'));
     await tester.pumpAndSettle();
     expect(sent.single['p_kind'], 'signin_send_failed');
     expect(sent.single['p_code'], '429');

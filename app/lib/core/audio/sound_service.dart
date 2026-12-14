@@ -1,6 +1,8 @@
 // lib/core/audio/sound_service.dart
 //
-// Seven short UI sounds layered on top of the existing haptics. The sounds
+// Seven short UI sounds. Screens do not call this directly: they name a
+// moment through PfFeedback (core/feedback/pf_feedback.dart), which plays
+// the matching sound and haptic together. The sounds
 // were made by the founders for Politiface (Oct 2026), trimmed and
 // level-matched, and committed under app/assets/audio/ (they replace the
 // earlier synthesized set from scripts/generate_sounds.py). Playback is fire-and-forget and every
@@ -19,29 +21,34 @@ import '../../features/settings/data/settings_service.dart';
 /// The app's sound effects, one asset per effect.
 enum SoundEffect {
   /// Card flip to reveal the answer (paper turn).
-  flip('flip.wav'),
+  flip('flip.wav', 400),
 
   /// Correct answer reveal (single woodblock tick).
-  correct('correct.wav'),
+  correct('correct.wav', 360),
 
   /// Incorrect answer reveal (muted felt thud, neutral not punitive).
-  incorrect('incorrect.wav'),
+  /// Kept under half a second so it never runs into the next question.
+  incorrect('incorrect.wav', 480),
 
   /// Day complete / session summary (two-note woody resolve).
-  complete('complete.wav'),
+  complete('complete.wav', 720),
 
   /// Mock FCLE pass (fanfare).
-  milestone('milestone.wav'),
+  milestone('milestone.wav', 840),
 
   /// Joined a class, or a live session is starting (welcome chime).
-  joined('joined.wav'),
+  joined('joined.wav', 690),
 
   /// Streak milestone: a day-streak milestone, or several right answers in
   /// a row (rimshot).
-  streak('streak.wav');
+  streak('streak.wav', 820);
 
-  const SoundEffect(this.file);
+  const SoundEffect(this.file, this.lengthMs);
   final String file;
+
+  /// Length of the recording in milliseconds, rounded up. PfFeedback uses
+  /// it to keep two celebration sounds from playing on top of each other.
+  final int lengthMs;
 
   /// Asset path relative to the audioplayers asset prefix (`assets/`).
   String get assetPath => 'audio/$file';

@@ -8,15 +8,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsService;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
-import '../../../core/audio/sound_service.dart';
+import '../../../core/feedback/pf_feedback.dart';
 import '../../shared/widgets/feedback_motion.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/fcle_providers.dart';
 import '../domain/fcle_question.dart';
 
@@ -65,17 +64,14 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
   Future<void> _choose(String key) async {
     if (_chosenKey != null) return; // already answered
     final q = _questions![_index];
-    HapticFeedback.lightImpact();
     final correct = q.isCorrect(key);
+    // Sound and haptic first, then the announcement: all non-blocking,
+    // and the short quiet effect mixes under the utterance.
+    ref.read(feedbackProvider).answer(correct: correct);
     setState(() {
       _chosenKey = key;
       if (correct) _correct++;
     });
-    // Sound first, then the announcement: both non-blocking, and the short
-    // quiet effect mixes under the utterance.
-    ref
-        .read(soundServiceProvider)
-        .play(correct ? SoundEffect.correct : SoundEffect.incorrect);
     // Screen-reader users hear the verdict without hunting for the icons.
     unawaited(
       SemanticsService.announce(
@@ -139,23 +135,49 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
 
     final q = questions[_index];
     final answered = _chosenKey != null;
+    final wasCorrect = answered && q.isCorrect(_chosenKey!);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${_domain.label} · ${_index + 1}/${questions.length}'),
+        title: Text(_domain.label),
       ),
       body: Column(
         children: [
+          Padding(
+            padding:
+                const EdgeInsets.fromLTRB(PfSpace.page, 4, PfSpace.page, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: PfProgressBar(
+                      value: (_index + (answered ? 1 : 0)) / questions.length,
+                      height: 8,
+                      onPanel: false,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: PfSpace.md),
+                Text(
+                  '${_index + 1} of ${questions.length}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(
+                PfSpace.page,
+                PfSpace.xl,
+                PfSpace.page,
+                PfSpace.xl,
+              ),
               children: [
-                Text(
-                  q.stem,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700, height: 1.35),
-                ),
-                const SizedBox(height: 20),
+                Text(q.stem, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: PfSpace.xl),
                 for (final option in q.options)
                   _FeedbackOptionTile(
                     option: option,
@@ -165,34 +187,33 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
                     onTap: () => _choose(option.key),
                   ),
                 if (answered) ...[
-                  const SizedBox(height: 12),
-                  _ExplanationCard(question: q, theme: theme),
+                  const SizedBox(height: PfSpace.xs),
+                  PfAnswerExplanation(
+                    correct: wasCorrect,
+                    explanation: q.explanation,
+                    sourceHost: pfSourceHost(q.citation),
+                    onOpenSource: () => launchUrl(
+                      Uri.parse(q.citation),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                  ),
                 ],
               ],
             ),
           ),
           if (answered)
             SafeArea(
+              top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _next,
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(6)),
-                      ),
-                    ),
-                    child: Text(
-                      _index + 1 == questions.length ? 'FINISH' : 'NEXT',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                  ),
+                padding: const EdgeInsets.fromLTRB(
+                  PfSpace.page,
+                  PfSpace.sm,
+                  PfSpace.page,
+                  PfSpace.md,
+                ),
+                child: PfButton(
+                  label: _index + 1 == questions.length ? 'Finish' : 'Next',
+                  onPressed: _next,
                 ),
               ),
             ),
@@ -219,20 +240,6 @@ class _FeedbackOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final green = theme.colorScheme.brandGreen;
-    final red = theme.colorScheme.brandRed;
-
-    var border = theme.colorScheme.outlineVariant;
-    Color? fill;
-    if (answered && isAnswer) {
-      border = green;
-      fill = green.withOpacity(0.10);
-    } else if (answered && isChosen && !isAnswer) {
-      border = red;
-      fill = red.withOpacity(0.10);
-    }
-
     // Only the chosen tile reacts; the correct tile that the student did
     // NOT pick stays visually highlighted but does not pop.
     final reactionKind = !answered || !isChosen
@@ -241,13 +248,20 @@ class _FeedbackOptionTile extends StatelessWidget {
             ? AnswerReactionKind.correct
             : AnswerReactionKind.wrong;
 
+    final state = !answered
+        ? PfOptionState.idle
+        : isAnswer
+            ? PfOptionState.correct
+            : isChosen
+                ? PfOptionState.wrong
+                : PfOptionState.dimmed;
+
     return AnswerReaction(
       kind: reactionKind,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: PfSpace.sm),
         child: MergeSemantics(
           child: Semantics(
-            button: true,
             selected: isChosen,
             label: !answered
                 ? null
@@ -256,102 +270,20 @@ class _FeedbackOptionTile extends StatelessWidget {
                     : isChosen
                         ? 'Your choice, incorrect.'
                         : null,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(6),
+            child: PfOptionTile(
+              letter: option.key,
+              text: option.text,
+              state: state,
+              statusLabel: answered && isAnswer && isChosen
+                  ? 'Correct, your answer'
+                  : null,
               onTap: answered ? null : onTap,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: border,
-                    width: answered && (isAnswer || isChosen) ? 2 : 1,
-                  ),
-                  borderRadius: BorderRadius.circular(6),
-                  color: fill,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      option.key.toUpperCase(),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        option.text,
-                        style:
-                            theme.textTheme.bodyMedium?.copyWith(height: 1.3),
-                      ),
-                    ),
-                    if (answered && isAnswer)
-                      Icon(Icons.check_circle, color: green, size: 20)
-                    else if (answered && isChosen && !isAnswer)
-                      Icon(Icons.cancel, color: red, size: 20),
-                  ],
-                ),
-              ),
             ),
           ),
         ),
       ),
     );
   }
-}
-
-class _ExplanationCard extends StatelessWidget {
-  const _ExplanationCard({required this.question, required this.theme});
-
-  final FcleQuestion question;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              question.explanation,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
-            ),
-            const SizedBox(height: 10),
-            InkWell(
-              onTap: () => launchUrl(
-                Uri.parse(question.citation),
-                mode: LaunchMode.externalApplication,
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.link,
-                    size: 16,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Source: ${Uri.parse(question.citation).host}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
 class _SummaryView extends StatelessWidget {
@@ -373,45 +305,37 @@ class _SummaryView extends StatelessWidget {
         title: const Text('Practice complete'),
         automaticallyImplyLeading: false,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Spacer(),
-            Text(
-              '$correct / $total',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.displaySmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              domain.label,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PfSpace.page,
+            PfSpace.xl,
+            PfSpace.page,
+            PfSpace.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              const PfEyebrow('You answered'),
+              const SizedBox(height: PfSpace.sm),
+              Text(
+                '$correct of $total',
+                style: theme.textTheme.displayLarge,
               ),
-            ),
-            const Spacer(),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(6)),
-                ),
+              const SizedBox(height: PfSpace.sm),
+              Text(
+                domain.label,
+                style:
+                    theme.textTheme.bodyLarge?.copyWith(color: context.pf.ink2),
               ),
-              onPressed: () => context.go('/fcle'),
-              child: const Text(
-                'BACK TO FCLE PREP',
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
+              const Spacer(flex: 2),
+              PfButton(
+                label: 'Back to FCLE prep',
+                onPressed: () => context.go('/fcle'),
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
+            ],
+          ),
         ),
       ),
     );

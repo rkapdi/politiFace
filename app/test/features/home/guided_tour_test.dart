@@ -43,7 +43,7 @@ void main() {
                     children: [
                       SizedBox(height: h),
                       KeyedSubtree(
-                        key: GuidedTour.readinessKey,
+                        key: GuidedTour.buttonKey,
                         child: const SizedBox(
                           width: 200,
                           height: 80,
@@ -87,7 +87,7 @@ void main() {
         reason: 'the spotlight stayed where the card used to be',);
 
     // Close the tour so no timers or routes leak past the test.
-    await tester.tap(find.text('SKIP'));
+    await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     await tester.runAsync(() => db.metaDao.get(GuidedTour.flagKey));
   });
@@ -108,7 +108,7 @@ void main() {
                   children: [
                     const SizedBox(height: 40),
                     KeyedSubtree(
-                      key: GuidedTour.readinessKey,
+                      key: GuidedTour.buttonKey,
                       child: const SizedBox(
                         width: 400,
                         height: 520,
@@ -135,13 +135,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-    final title = tester.getRect(find.text('This band is the whole game'));
-    final next = tester.getRect(find.textContaining('NEXT'));
+    final title = tester.getRect(find.text('Start here each day'));
+    final next = tester.getRect(find.text('Next'));
     expect(title.top, greaterThanOrEqualTo(0), reason: 'card cut off at top');
     expect(next.bottom, lessThanOrEqualTo(screen.height),
         reason: 'card cut off at bottom',);
 
-    await tester.tap(find.text('SKIP'));
+    await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     await tester.runAsync(() => db.metaDao.get(GuidedTour.flagKey));
   });

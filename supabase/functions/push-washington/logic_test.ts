@@ -4,6 +4,7 @@
 
 import {
   actionRoute,
+  alertable,
   alertRequest,
   authorize,
   collapseIdFor,
@@ -122,4 +123,77 @@ Deno.test("parseWhNew drops anything malformed", () => {
     ],
     "kept",
   );
+});
+
+// ── people events ───────────────────────────────────────────────────────────
+const NOW = new Date("2031-03-03T22:00:00.000Z");
+
+const person = (over: Partial<WhAction> = {}): WhAction => ({
+  guid: "people:pn:122:PN345:confirmed",
+  title: "The Senate confirmed Pat Example as Secretary of Labor.",
+  url: "https://www.congress.gov/nomination/122th-congress/345",
+  published_at: "2031-03-03T21:14:00.000Z",
+  kind: "confirmed",
+  ...over,
+});
+
+Deno.test("a major people event is one named alert", async () => {
+  const plan = await planPush([person()], true, false, NOW);
+  if (plan.kind !== "alert") throw new Error("expected an alert");
+  eq(plan.title, "Senate confirmation", "title");
+  eq(plan.body, "The Senate confirmed Pat Example as Secretary of Labor.", "body");
+  eq(plan.route, actionRoute(person()), "opens its own page");
+});
+
+Deno.test("a minor entry is recorded but only wakes the phones", async () => {
+  const minor = person({ major: false });
+  eq(alertable([minor], NOW), [], "not alertable");
+  eq((await planPush([minor], true, false, NOW)).kind, "silent", "silent");
+  // parseWhNew keeps the flag the database handed back.
+  eq(parseWhNew([{ ...minor }])[0].major, false, "flag survives");
+  eq(parseWhNew([{ ...person(), major: true }])[0].major, undefined, "only false is kept");
+});
+
+Deno.test("a people event older than a day is never announced", async () => {
+  const old = person({ published_at: "2031-03-01T10:00:00.000Z" });
+  eq((await planPush([old], true, false, NOW)).kind, "silent", "old");
+  const undated = person({ published_at: "" });
+  eq((await planPush([undated], true, false, NOW)).kind, "silent", "no time");
+  // A White House action keeps the database's own age rule instead.
+  const oldAction = { ...action(1), published_at: "2031-03-01T10:00:00.000Z" };
+  eq((await planPush([oldAction], true, false, NOW)).kind, "alert", "action");
+});
+
+Deno.test("mixed news is counted as updates, not as presidential actions", async () => {
+  const fresh = { ...action(1), published_at: "2031-03-03T20:00:00.000Z" };
+  const plan = await planPush([person(), fresh], true, false, NOW);
+  if (plan.kind !== "alert") throw new Error("expected an alert");
+  eq(plan.title, "2 updates from Washington", "title");
+  eq(
+    plan.body,
+    "The Senate confirmed Pat Example as Secretary of Labor, and 1 more.",
+    "body has one full stop",
+  );
+  eq(plan.route, "/pulse", "route");
+});
+
+Deno.test("a minor entry beside a major one does not change the alert", async () => {
+  const plan = await planPush([person(), person({ guid: "g2", major: false })], true, false, NOW);
+  if (plan.kind !== "alert") throw new Error("expected an alert");
+  eq(plan.title, "Senate confirmation", "still the single named alert");
+});
+
+Deno.test("an editor's breaking item is one alert titled Breaking", async () => {
+  const item = person({
+    guid: "people:desk:0b6f0a52-7c2e-4f58-9a55-1f3f3d2c9d10",
+    kind: "resigned",
+    title: "The Secretary of Examples resigned today.",
+    url: "https://example.test/statement",
+  });
+  const plan = await planPush([item], true, false, NOW);
+  if (plan.kind !== "alert") throw new Error("expected an alert");
+  eq(plan.title, "Breaking", "title");
+  eq(plan.body, "The Secretary of Examples resigned today.", "body");
+  // A feed-only item (the editor left "notify" off) stays silent.
+  eq((await planPush([{ ...item, major: false }], true, false, NOW)).kind, "silent", "feed only");
 });

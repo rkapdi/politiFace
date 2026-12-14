@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/pf_tokens.dart';
+
 /// Round avatar that prefers a remote photo, falls back to the politician's
 /// initials. While the photo loads, a low-quality blur-up image (LQIP)
 /// decoded from base64 stands in if available.
@@ -27,25 +29,20 @@ class CardAvatar extends StatelessWidget {
     );
 
   Widget _build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = context.pf;
     final size = radius * 2;
     final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
 
+    // Initials sit on the soft accent wash, in ink.
     Widget fallback() => Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
+            color: c.accentSoft,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: Text(
-            _initials(name),
-            style: theme.textTheme.displayMedium?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
-              fontSize: radius * 0.6,
-            ),
-          ),
+          child: _initialsText(context),
         );
 
     if (!hasPhoto) return fallback();
@@ -69,7 +66,7 @@ class CardAvatar extends StatelessWidget {
             : CachedNetworkImage(
                 imageUrl: url,
                 fit: BoxFit.cover,
-                placeholder: (ctx, url) => _lqipOrInitials(theme),
+                placeholder: (ctx, url) => _lqipOrInitials(context),
                 errorWidget: (ctx, url, err) => fallback(),
                 fadeInDuration: const Duration(milliseconds: 220),
               ),
@@ -77,23 +74,28 @@ class CardAvatar extends StatelessWidget {
     );
   }
 
-  Widget _lqipOrInitials(ThemeData theme) {
+  /// The initials scale with the avatar, so the size is derived from the
+  /// radius rather than taken from a text role.
+  Widget _initialsText(BuildContext context) => Text(
+        _initials(name),
+        style: Theme.of(context).textTheme.displayMedium?.copyWith(
+              color: context.pf.ink,
+              fontSize: radius * 0.6,
+            ),
+      );
+
+  Widget _lqipOrInitials(BuildContext context) {
+    final c = context.pf;
     final lqip = lqipBase64;
     if (lqip == null || lqip.isEmpty) {
       return Container(
-        color: theme.colorScheme.primaryContainer,
+        color: c.accentSoft,
         alignment: Alignment.center,
-        child: Text(
-          _initials(name),
-          style: theme.textTheme.displayMedium?.copyWith(
-            color: theme.colorScheme.onPrimaryContainer,
-            fontSize: radius * 0.6,
-          ),
-        ),
+        child: _initialsText(context),
       );
     }
     final bytes = _decodeLqip(lqip);
-    if (bytes == null) return Container(color: theme.colorScheme.primaryContainer);
+    if (bytes == null) return Container(color: c.accentSoft);
     return Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true);
   }
 
@@ -109,7 +111,12 @@ class CardAvatar extends StatelessWidget {
   }
 
   static String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
+    // An empty name (Endless hides it so the avatar cannot give the answer
+    // away) splits into one empty part, which has no first character.
+    final parts = [
+      for (final p in name.trim().split(RegExp(r'\s+')))
+        if (p.isNotEmpty) p,
+    ];
     if (parts.isEmpty) return '?';
     if (parts.length == 1) return parts.first.characters.first.toUpperCase();
     return (parts.first.characters.first + parts.last.characters.first)

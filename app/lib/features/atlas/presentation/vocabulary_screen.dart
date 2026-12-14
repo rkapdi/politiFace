@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../data/atlas_reference_loader.dart';
 
 class VocabularyScreen extends ConsumerWidget {
@@ -24,16 +25,22 @@ class VocabularyScreen extends ConsumerWidget {
         error: (e, _) =>
             const Center(child: Text('Could not load the vocabulary.')),
         data: (data) => ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(
+            PfSpace.page,
+            PfSpace.sm,
+            PfSpace.page,
+            PfSpace.xxl,
+          ),
           children: [
-            Text(
-              'Original definitions, each linked to a primary public '
-              'source.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                'Original definitions, each linked to a primary public '
+                'source.',
+                style: theme.textTheme.bodySmall,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PfSpace.md),
             for (final term in data.terms) _TermTile(term: term),
           ],
         ),
@@ -50,47 +57,66 @@ class _TermTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
+    final c = context.pf;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: PfSpace.sm),
+      child: PfPanel(
+        padding: EdgeInsets.zero,
+        radius: PfRadius.lg,
         child: ExpansionTile(
+          // No rules above or below the open tile: the panel is the edge.
+          shape: const Border(),
+          collapsedShape: const Border(),
+          iconColor: c.ink,
+          collapsedIconColor: c.ink2,
+          textColor: c.ink,
+          collapsedTextColor: c.ink,
+          tilePadding: const EdgeInsets.symmetric(horizontal: PfSpace.lg),
           title: Text(
             term.term,
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.bodyLarge
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            PfSpace.lg,
+            0,
+            PfSpace.lg,
+            PfSpace.sm,
+          ),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               term.definition,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
+              style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
             ),
-            const SizedBox(height: 10),
-            InkWell(
-              onTap: () => launchUrl(
-                Uri.parse(term.citation),
-                mode: LaunchMode.externalApplication,
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.link, size: 16, color: theme.colorScheme.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Source: ${Uri.parse(term.citation).host}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
+            const SizedBox(height: PfSpace.xs),
+            Semantics(
+              link: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(PfRadius.sm),
+                onTap: () => launchUrl(
+                  Uri.parse(term.citation),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    children: [
+                      Icon(Icons.link_rounded, size: 16, color: c.ink2),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Source: ${pfSourceHost(term.citation)}',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: c.ink,
+                            decoration: TextDecoration.underline,
+                            decorationColor: c.fieldLine,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],

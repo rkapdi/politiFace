@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
+import '../../../core/haptics/pf_haptics.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../data/atlas_data_provider.dart';
 import 'atlas_card.dart';
 import 'branch_info_sheet.dart';
 
-/// One branch on the Atlas — header strip in the branch's color, title +
-/// subtitle, optional spotlight dot (when the current chapter touches
-/// this branch), and a responsive grid of [AtlasCard]s.
+/// One branch on the Atlas: a panel with the branch's icon, name and
+/// subtitle, a row of quiet pills (deck size, mastered count, and a
+/// "In your chapter" pill when the current chapter touches this branch),
+/// and a two-column grid of [AtlasCard]s.
+///
+/// Every branch is drawn in the same colours. The icon and the name tell
+/// them apart.
 class BranchSection extends StatelessWidget {
   const BranchSection({
-    required this.branch, required this.spotlighted, super.key,
+    required this.branch,
+    required this.spotlighted,
+    super.key,
   });
 
   final AtlasBranch branch;
@@ -21,132 +27,117 @@ class BranchSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: const BorderRadius.all(Radius.circular(6)),
-      ),
+    final c = context.pf;
+    final count = branch.cards.length;
+    return PfPanel(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(height: 4, color: branch.color),
-          // Header: title + subtitle. Tappable — opens the BranchInfoSheet
-          // (library-style detail). The card grid stays its own tap target.
-          InkWell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              BranchInfoSheet.show(context, branch);
-            },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        branch.title.toUpperCase(),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      if (spotlighted) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.brandOchre,
-                            shape: BoxShape.circle,
+          // Header: icon, title and subtitle. Tappable: opens the
+          // BranchInfoSheet (library-style detail). The card grid stays
+          // its own tap target.
+          Semantics(
+            button: true,
+            child: InkWell(
+              onTap: () {
+                PfHaptics.tap();
+                BranchInfoSheet.show(context, branch);
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PfSpace.xl,
+                  PfSpace.xl,
+                  PfSpace.xl,
+                  PfSpace.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        BranchBadge(icon: branch.icon),
+                        const SizedBox(width: PfSpace.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                branch.title,
+                                style: theme.textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                branch.subtitle,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${branch.masteredCount} / ${branch.cards.length} '
-                        'MASTERED',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.w800,
+                        const SizedBox(width: PfSpace.sm),
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 20,
+                          color: c.ink3,
+                          semanticLabel: 'About this branch',
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    branch.subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  // These sections are the curated study layer, not the
-                  // roster; say so, or they read as incomplete.
-                  Text(
-                    'STUDY DECK · ${branch.cards.length} '
-                    '${branch.cards.length == 1 ? 'FACE' : 'FACES'}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      letterSpacing: 1.4,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 9,
+                    const SizedBox(height: PfSpace.md),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (spotlighted)
+                          const PfPill(
+                            label: 'In your chapter',
+                            icon: Icons.bookmark_rounded,
+                            tone: PfTone.accent,
+                          ),
+                        // These sections are the curated study layer, not
+                        // the roster; say so, or they read as incomplete.
+                        PfPill(
+                          label: 'Study deck · $count '
+                              '${count == 1 ? 'face' : 'faces'}',
+                        ),
+                        PfPill(
+                          label: '${branch.masteredCount} of $count mastered',
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            padding: const EdgeInsets.fromLTRB(
+              PfSpace.lg,
+              0,
+              PfSpace.lg,
+              PfSpace.lg,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (branch.cards.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    padding: const EdgeInsets.symmetric(vertical: PfSpace.lg),
                     child: Center(
                       child: Text(
                         'No cards yet.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style:
+                            theme.textTheme.bodySmall?.copyWith(color: c.ink3),
                       ),
                     ),
                   )
                 else
-                  GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        // Tile aspect tuned so the portrait + name (1 line) +
-                        // role (2 lines) sit cleanly without the second
-                        // subtitle line getting clipped by the cell edge.
-                        childAspectRatio: 0.70,
-                      ),
-                    itemCount: branch.cards.length,
-                    itemBuilder: (context, i) => AtlasCard(
-                        data: branch.cards[i],
-                        branchColor: branch.color,
-                      ),
-                  ),
+                  _CardGrid(cards: branch.cards),
                 // The deck above is curated; the complete roster lives in
                 // Reference. Link it where the incompleteness is felt.
                 if (branch.id == 'atlas-legislative') ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: PfSpace.md),
                   _FullRosterLink(
                     label: 'Every member of Congress, all 537',
                     onTap: () => context.push('/atlas/congress'),
@@ -161,7 +152,41 @@ class BranchSection extends StatelessWidget {
   }
 }
 
-/// Slim link row from a curated study deck to its complete roster.
+/// The face cards in two columns. Each row is as tall as its taller card,
+/// so a long name or role, or large text, grows the row instead of being
+/// clipped by a fixed cell.
+class _CardGrid extends StatelessWidget {
+  const _CardGrid({required this.cards});
+
+  final List<AtlasCardData> cards;
+
+  static const double _gap = 10;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          for (var i = 0; i < cards.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: _gap),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: AtlasCard(data: cards[i])),
+                  const SizedBox(width: _gap),
+                  Expanded(
+                    child: i + 1 < cards.length
+                        ? AtlasCard(data: cards[i + 1])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+}
+
+/// Link row from a curated study deck to its complete roster.
 class _FullRosterLink extends StatelessWidget {
   const _FullRosterLink({required this.label, required this.onTap});
 
@@ -171,35 +196,39 @@ class _FullRosterLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(6),
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.how_to_vote_outlined,
-              size: 16,
-              color: theme.colorScheme.onSurfaceVariant,
+    final c = context.pf;
+    return Material(
+      color: c.raised,
+      borderRadius: BorderRadius.circular(PfRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          PfHaptics.tap();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PfSpace.lg,
+              vertical: PfSpace.md,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
+            child: Row(
+              children: [
+                Icon(Icons.how_to_vote_outlined, size: 20, color: c.ink2),
+                const SizedBox(width: PfSpace.md),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(width: PfSpace.sm),
+                Icon(Icons.chevron_right_rounded, size: 22, color: c.ink3),
+              ],
             ),
-            const Icon(Icons.chevron_right, size: 16),
-          ],
+          ),
         ),
       ),
     );

@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../curriculum/domain/curriculum.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 /// The primary home-screen CTA in the chapter-aware world. Replaces the
 /// old DailyChallengeCard. Three top-level states:
 ///
-///   - **Active chapter, not played**: "Play today's round" (filled red).
-///   - **Active chapter, already played today**: muted "Played" state with
-///     "Next round in X" countdown.
-///   - **Season complete**: muted "Season complete" with no CTA — new
-///     chapters will land later.
+///   - **Active chapter, not played**: "Play today's round" as the primary
+///     button.
+///   - **Active chapter, already played today**: a "Played" pill with a
+///     check, and an outlined "Review today" button.
+///   - **Season complete**: a quiet "Season complete" panel with no button;
+///     new chapters will land later.
 ///
 /// Reads:
 ///   - [curriculumProvider] for chapter metadata (title, subtitle, days).
@@ -98,6 +99,7 @@ class _ActiveChapterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final progressPct = chapter.days == 0
         ? 0.0
         : ((dayInChapter - (playedToday ? 0 : 1)) / chapter.days)
@@ -109,155 +111,96 @@ class _ActiveChapterCard extends StatelessWidget {
             : 'Round complete. Next chapter day unlocks tomorrow.')
         : (isFinalDay && nextChapterTitle != null
             ? "Final day of this chapter. $nextChapterTitle unlocks after today's round."
-            : "Today's round · 5 cards + 10-question trivia · ≈ 4 min");
+            : "Today's round: 5 cards, about 2 minutes.");
+    final lessons = chapter.lessonsForDay(dayInChapter);
+    final focus = lessons.isEmpty
+        ? 'Review and reinforcement'
+        : lessons.map((l) => l.title).join(' · ');
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: const BorderRadius.all(Radius.circular(6)),
-      ),
+    return PfPanel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(height: 4, color: theme.colorScheme.brandOchre),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'CHAPTER ${chapter.order} OF $totalChapters',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        letterSpacing: 1.8,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (playedToday)
-                      Text(
-                        'PLAYED',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.brandGreen,
-                          letterSpacing: 1.6,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                  ],
+          Row(
+            children: [
+              Expanded(
+                child: PfEyebrow('Chapter ${chapter.order} of $totalChapters'),
+              ),
+              if (playedToday)
+                const PfPill(
+                  label: 'Played',
+                  icon: Icons.check_rounded,
+                  tone: PfTone.pass,
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  chapter.title,
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    height: 1.05,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  chapter.subtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Builder(
-                  builder: (context) {
-                    final lessons = chapter.lessonsForDay(dayInChapter);
-                    final focus = lessons.isEmpty
-                        ? 'Review and reinforcement'
-                        : lessons.map((l) => l.title).join(' · ');
-                    return Text(
-                      'Today: $focus',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Text(
-                      'DAY $dayInChapter OF ${chapter.days}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                        letterSpacing: 1.4,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${(progressPct * 100).round()}%',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: progressPct,
-                    minHeight: 6,
-                    backgroundColor: theme.colorScheme.surfaceContainerHigh,
-                    valueColor:
-                        AlwaysStoppedAnimation(theme.colorScheme.brandOchre),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  statusLine,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: playedToday
-                      ? OutlinedButton(
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            // Open the review of today's completed run — NOT
-                            // /round, which sees phase==done and bounces
-                            // straight back home (the "nothing happens" loop).
-                            // push (not go) so Back returns to home.
-                            final id = reviewRunId;
-                            context.push(
-                              id != null
-                                  ? '/round/review?runId=$id'
-                                  : '/round/review',
-                            );
-                          },
-                          child: const Text('REVIEW TODAY'),
-                        )
-                      : FilledButton.icon(
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            context.go('/round');
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                          label: const Text("PLAY TODAY'S ROUND"),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
-                        ),
-                ),
-              ],
+            ],
+          ),
+          const SizedBox(height: PfSpace.sm),
+          Text(chapter.title, style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 6),
+          Text(
+            chapter.subtitle,
+            style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
+          ),
+          const SizedBox(height: PfSpace.sm),
+          Text(
+            'Today: $focus',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: c.ink,
+              fontWeight: FontWeight.w700,
             ),
           ),
+          const SizedBox(height: PfSpace.lg),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Day $dayInChapter of ${chapter.days}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: c.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Text(
+                '${(progressPct * 100).round()}%',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(child: PfProgressBar(value: progressPct)),
+          const SizedBox(height: PfSpace.md),
+          Text(statusLine, style: theme.textTheme.bodySmall),
+          const SizedBox(height: PfSpace.lg),
+          if (playedToday)
+            PfButton(
+              label: 'Review today',
+              kind: PfButtonKind.outline,
+              onPressed: () {
+                PfHaptics.tap();
+                // Open the review of today's completed run — NOT
+                // /round, which sees phase==done and bounces
+                // straight back home (the "nothing happens" loop).
+                // push (not go) so Back returns to home.
+                final id = reviewRunId;
+                context.push(
+                  id != null ? '/round/review?runId=$id' : '/round/review',
+                );
+              },
+            )
+          else
+            PfButton(
+              label: "Play today's round",
+              icon: Icons.play_arrow_rounded,
+              onPressed: () {
+                PfHaptics.tap();
+                context.go('/round');
+              },
+            ),
         ],
       ),
     );
@@ -272,45 +215,24 @@ class _SeasonCompleteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: const BorderRadius.all(Radius.circular(6)),
-      ),
+    return PfPanel(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(height: 4, color: theme.colorScheme.brandGreen),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'SEASON COMPLETE',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.brandGreen,
-                    letterSpacing: 1.8,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  "You've walked the season.",
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'New chapters land soon, your streak is safe until then.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+          const PfPill(
+            label: 'Season complete',
+            icon: Icons.flag_rounded,
+            tone: PfTone.pass,
+          ),
+          const SizedBox(height: PfSpace.md),
+          Text(
+            "You've walked the season.",
+            style: theme.textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'New chapters land soon, your streak is safe until then.',
+            style: theme.textTheme.bodySmall,
           ),
         ],
       ),
@@ -318,36 +240,22 @@ class _SeasonCompleteCard extends StatelessWidget {
   }
 }
 
-// ── Loading placeholder (matches card geometry to avoid layout jump) ───────
+// ── Loading placeholder (roughly the card's height, to soften the jump) ─────
 
 class _PlaceholderCard extends StatelessWidget {
   const _PlaceholderCard();
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      height: 220,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: const BorderRadius.all(Radius.circular(6)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(height: 4, color: theme.colorScheme.outlineVariant),
-          const Expanded(
-            child: Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
+  Widget build(BuildContext context) => PfPanel(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 180),
+          child: const Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }

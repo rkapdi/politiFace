@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../curriculum/domain/curriculum.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../domain/round_state.dart';
 
 /// Briefing phase of the daily round: today's lessons as swipeable readable
-/// pages — the teach step that precedes the cards. No grading, no timer.
-/// The last page's CTA advances to the cards phase via
-/// [DailyRoundController.completeBriefing].
+/// pages, each on its own panel. The teach step that precedes the cards. No
+/// grading, no timer. The last page's button advances to the cards phase
+/// via [DailyRoundController.completeBriefing].
 class RoundBriefingPhase extends ConsumerStatefulWidget {
   const RoundBriefingPhase({required this.state, super.key});
   final DailyRoundState state;
@@ -33,9 +33,13 @@ class _RoundBriefingPhaseState extends ConsumerState<RoundBriefingPhase> {
   }
 
   Future<void> _advance() async {
-    HapticFeedback.lightImpact();
+    PfHaptics.tap();
     if (_onLastPage) {
       await ref.read(dailyRoundControllerProvider.notifier).completeBriefing();
+      return;
+    }
+    if (MediaQuery.of(context).disableAnimations) {
+      _pageController.jumpToPage(_page + 1);
       return;
     }
     await _pageController.nextPage(
@@ -47,64 +51,70 @@ class _RoundBriefingPhaseState extends ConsumerState<RoundBriefingPhase> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'READ FIRST · ${_page + 1} OF ${_lessons.length}',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              letterSpacing: 1.6,
-              fontWeight: FontWeight.w700,
+    final c = context.pf;
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PfSpace.page),
+          child: Text(
+            'Read first · ${_page + 1} of ${_lessons.length}',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: _lessons.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) => _LessonPage(lesson: _lessons[i]),
-            ),
+        ),
+        const SizedBox(height: PfSpace.md),
+        Expanded(
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: _lessons.length,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemBuilder: (context, i) => _LessonPage(lesson: _lessons[i]),
           ),
-          const SizedBox(height: 12),
-          Row(
+        ),
+        const SizedBox(height: PfSpace.md),
+        // The page count above says where you are; the dots only echo it.
+        ExcludeSemantics(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (var i = 0; i < _lessons.length; i++) ...[
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: i == _page ? 18 : 6,
-                  height: 6,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
+                  width: i == _page ? 20 : 8,
+                  height: 8,
                   decoration: BoxDecoration(
-                    color: i == _page
-                        ? EditorialPalette.ochre
-                        : theme.colorScheme.outlineVariant,
-                    borderRadius: BorderRadius.circular(3),
+                    color: i == _page ? c.ink : c.lineStrong,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
                 if (i != _lessons.length - 1) const SizedBox(width: 6),
               ],
             ],
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _advance,
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+        const SizedBox(height: PfSpace.lg),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PfSpace.page,
+              0,
+              PfSpace.page,
+              PfSpace.md,
             ),
-            child: Text(
-              _onLastPage ? 'START CARDS' : 'NEXT',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-              ),
+            child: PfButton(
+              label: _onLastPage ? 'Start cards' : 'Next',
+              trailingIcon: Icons.arrow_forward_rounded,
+              onPressed: _advance,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -116,51 +126,45 @@ class _LessonPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            decoration: BoxDecoration(
-              color: EditorialPalette.ochre,
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: Text(
-              'LESSON',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: EditorialPalette.ink,
-                letterSpacing: 1.8,
-                fontWeight: FontWeight.w800,
+    final c = context.pf;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: PfSpace.page),
+      // Top-aligned so a short lesson is a short panel; a long one fills
+      // the page and scrolls inside it.
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: double.infinity,
+          child: PfPanel(
+            padding: EdgeInsets.zero,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(PfSpace.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const PfPill(
+                    label: 'Lesson',
+                    icon: Icons.menu_book_outlined,
+                  ),
+                  const SizedBox(height: PfSpace.lg),
+                  Text(lesson.title, style: theme.textTheme.headlineMedium),
+                  const SizedBox(height: PfSpace.md),
+                  Text(
+                    lesson.body,
+                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.55),
+                  ),
+                  if (lesson.source != null) ...[
+                    const SizedBox(height: PfSpace.lg),
+                    Text(
+                      'Source: ${Uri.tryParse(lesson.source!)?.host ?? lesson.source!}',
+                      style: theme.textTheme.labelMedium?.copyWith(color: c.ink2),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          Text(
-            lesson.title,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              height: 1.15,
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            lesson.body,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              height: 1.55,
-            ),
-          ),
-          if (lesson.source != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              'Source: ${Uri.tryParse(lesson.source!)?.host ?? lesson.source!}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

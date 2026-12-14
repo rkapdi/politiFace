@@ -4,12 +4,16 @@
 // surface that needs an account, the Settings account row, the class
 // leaderboard, the keep-your-progress nudge, can open the same flow in
 // place instead of sending the user on a trip through Settings.
+//
+// As a bottom sheet it sits on the panel colour with the theme's sheet
+// shape; onboarding also hosts the same form full screen.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
+import '../../features/shared/widgets/pf/pf_kit.dart';
 import '../ops/ops_log.dart';
 import 'auth_service.dart';
 
@@ -21,8 +25,9 @@ Future<void> showSignInSheet(BuildContext context, AuthService auth) =>
       context: context,
       isScrollControlled: true,
       // Scrolling the form must never drag the sheet away mid-flow; a
-      // dismissal between SEND CODE and VERIFY resets to the email step
-      // and strands the emailed code. Barrier tap still dismisses.
+      // dismissal between sending the code and verifying it resets to the
+      // email step and strands the emailed code. Barrier tap still
+      // dismisses.
       enableDrag: false,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
@@ -99,22 +104,28 @@ class _SignInSheetState extends State<SignInSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        // 24, not the page gutter: onboarding hosts this form under a
+        // heading that sits on the same 24 point line.
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, PfSpace.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(widget.title, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
+            Semantics(
+              header: true,
+              child: Text(widget.title, style: theme.textTheme.titleLarge),
+            ),
+            const SizedBox(height: PfSpace.xs),
             Text(
               _codeSent
                   ? 'Enter the 6-digit code we emailed you.'
                   : widget.intro,
-              style: theme.textTheme.bodyMedium,
+              style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: PfSpace.lg),
             if (!_codeSent)
               TextField(
                 controller: _email,
@@ -122,10 +133,7 @@ class _SignInSheetState extends State<SignInSheet> {
                 autocorrect: false,
                 autofocus: true,
                 scrollPadding: const EdgeInsets.only(bottom: 140),
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'Email'),
               )
             else
               TextField(
@@ -136,20 +144,46 @@ class _SignInSheetState extends State<SignInSheet> {
                 scrollPadding: const EdgeInsets.only(bottom: 140),
                 decoration: const InputDecoration(
                   labelText: 'Code',
-                  border: OutlineInputBorder(),
                   counterText: '',
                 ),
               ),
             if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.error),
+              const SizedBox(height: PfSpace.sm),
+              // An icon and words, in ink: the failure never depends on a
+              // warning colour.
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: ExcludeSemantics(
+                        child: Icon(
+                          Icons.error_outline_rounded,
+                          size: 16,
+                          color: c.risk,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _error!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: c.risk,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: PfSpace.lg),
+            PfButton(
+              label: _codeSent ? 'Verify' : 'Send code',
+              loading: _busy,
               onPressed: _busy
                   ? null
                   : () async {
@@ -175,17 +209,11 @@ class _SignInSheetState extends State<SignInSheet> {
                         });
                       }
                     },
-              child: _busy
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_codeSent ? 'VERIFY' : 'SEND CODE'),
             ),
             // A mistyped email must never strand the student on the code
             // step (onboarding's account step has no other way back).
-            if (_codeSent)
+            if (_codeSent) ...[
+              const SizedBox(height: PfSpace.xs),
               TextButton(
                 onPressed: _busy
                     ? null
@@ -194,9 +222,10 @@ class _SignInSheetState extends State<SignInSheet> {
                           _code.clear();
                           _error = null;
                         }),
-                child: const Text('USE A DIFFERENT EMAIL'),
+                child: const Text('Use a different email'),
               ),
-            const SizedBox(height: 8),
+            ],
+            const SizedBox(height: PfSpace.sm),
           ],
         ),
       ),

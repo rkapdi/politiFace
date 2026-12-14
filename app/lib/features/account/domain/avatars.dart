@@ -3,8 +3,8 @@
 // Pure Dart avatar system: no assets, no network, no uploaded photos. Each
 // avatar_id (0..47, see profiles.avatar_id in supabase/migrations/
 // 20260724000500_account_management.sql) maps deterministically to a
-// background color drawn from the Editorial Campaign brand palette and a
-// civic-flavored icon glyph. This keeps the "make it mine" feel of a
+// background color from a fixed, non-partisan set and a civic-flavored
+// icon glyph. This keeps the "make it mine" feel of a
 // picture without any moderation surface, storage, or PII, which is why
 // the account_management migration chose a preset id over an upload.
 //
@@ -14,7 +14,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../../../app/editorial_theme.dart';
+import '../../../app/theme/pf_tokens.dart';
 
 /// Number of distinct avatars, matching the `avatar_id between 0 and 47`
 /// check constraint on profiles.
@@ -32,10 +32,10 @@ class AvatarSpec {
 //
 // FIXED literals, deliberately decoupled from the theme: avatar_id is a
 // persisted user choice, so the mark a student picked must never change
-// under a retheme (the DESIGN.md retheme collapsed several theme
-// constants and briefly made two avatar backgrounds identical). Hues
-// follow the design system's non-partisan family: yellows, mints,
-// oranges, violets, plus two neutrals. No red, no blue.
+// under a retheme (an earlier retheme collapsed several theme constants
+// and briefly made two avatar backgrounds identical). Hues follow the
+// design system's non-partisan family: yellows, mints, oranges, violets,
+// plus two neutrals. No red, no blue.
 const _avatarColors = <Color>[
   Color(0xFFFFD400), // signal yellow
   Color(0xFFB89800), // dark yellow
@@ -88,14 +88,15 @@ class PolitifaceAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final spec = avatarSpecFor(avatarId);
     // Glyph ink is chosen from the background's actual luminance rather
-    // than hardcoded per color: most brand colors here are dark (want a
-    // white glyph), but ochreDark is a light gold (wants a dark glyph).
-    // This keeps every combination readable without a lookup table.
+    // than hardcoded per color: the deeper backgrounds want a light
+    // glyph, the yellows and mint want a dark one. Both inks are fixed in
+    // both themes, like the backgrounds, so an avatar looks the same
+    // everywhere.
     final iconColor =
         ThemeData.estimateBrightnessForColor(spec.backgroundColor) ==
                 Brightness.dark
-            ? Colors.white
-            : EditorialPalette.ink;
+            ? PfColors.light.panel
+            : PfColors.light.ink;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: spec.backgroundColor,

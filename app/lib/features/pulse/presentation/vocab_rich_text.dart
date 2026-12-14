@@ -4,13 +4,17 @@
 // term opens a bottom sheet with the existing cited definition; no new
 // content is authored here. Matching is whole-word, case-insensitive,
 // longest term first, first occurrence per term only.
+//
+// A linked term is heavier and has a dotted underline, so it reads as
+// tappable without a second colour.
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/haptics/pf_haptics.dart';
 import '../../atlas/data/atlas_reference_loader.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 class VocabRichText extends StatefulWidget {
   const VocabRichText({
@@ -74,53 +78,59 @@ class _VocabRichTextState extends State<VocabRichText> {
   }
 
   void _showTerm(CivicTerm term) {
-    HapticFeedback.selectionClick();
+    PfHaptics.select();
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       builder: (context) {
         final theme = Theme.of(context);
+        final c = context.pf;
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+            padding: const EdgeInsets.fromLTRB(
+              PfSpace.page,
+              PfSpace.xs,
+              PfSpace.page,
+              PfSpace.xl,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  term.term,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                Semantics(
+                  header: true,
+                  child: Text(term.term, style: theme.textTheme.titleLarge),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  term.definition,
-                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () => launchUrl(
-                    Uri.parse(term.citation),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.link,
-                        size: 16,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Source: ${Uri.parse(term.citation).host}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
+                const SizedBox(height: PfSpace.sm),
+                Text(term.definition, style: theme.textTheme.bodyLarge),
+                const SizedBox(height: PfSpace.sm),
+                Semantics(
+                  link: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(PfRadius.sm),
+                    onTap: () => launchUrl(
+                      Uri.parse(term.citation),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Row(
+                        children: [
+                          Icon(Icons.link_rounded, size: 16, color: c.ink2),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Source: ${Uri.parse(term.citation).host}',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: c.ink,
+                                decoration: TextDecoration.underline,
+                                decorationColor: c.fieldLine,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -135,8 +145,8 @@ class _VocabRichTextState extends State<VocabRichText> {
   Widget build(BuildContext context) {
     _disposeRecognizers();
     final theme = Theme.of(context);
-    final style =
-        widget.style ?? theme.textTheme.bodyMedium?.copyWith(height: 1.45);
+    final c = context.pf;
+    final style = widget.style ?? theme.textTheme.bodyLarge;
     final matches = _matches();
 
     final spans = <TextSpan>[];
@@ -152,10 +162,11 @@ class _VocabRichTextState extends State<VocabRichText> {
         TextSpan(
           text: widget.text.substring(m.start, m.end),
           style: (style ?? const TextStyle()).copyWith(
-            color: theme.colorScheme.primary,
+            color: c.ink,
             fontWeight: FontWeight.w700,
             decoration: TextDecoration.underline,
             decorationStyle: TextDecorationStyle.dotted,
+            decorationColor: c.ink,
           ),
           recognizer: recognizer,
           semanticsLabel: '${m.term.term}, tap for definition',

@@ -11,6 +11,8 @@ import 'app/politiface_app.dart';
 import 'app/providers.dart';
 import 'app/router.dart';
 import 'core/database/drift/app_database.dart';
+import 'core/haptics/pf_haptic_stream.dart';
+import 'core/haptics/pf_haptics.dart';
 import 'core/ops/ops_log.dart';
 import 'core/ops/presence.dart';
 import 'core/sync/restore_service.dart';
@@ -58,6 +60,9 @@ void washingtonWatchCallbackDispatcher() {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Ask once whether this device can play haptics that last (the thinking
+  // pulse, count-up ticks). Until it answers they fall back to plain taps.
+  unawaited(PfHapticStream.warmUp());
   final db = AppDatabase();
 
   // Backend config follows the Sentry DSN pattern: builds without the
@@ -234,6 +239,7 @@ Future<void> _bootstrap(AppDatabase db) async {
           // unaffected either way.
           final ctx = rootNavigatorKey.currentContext;
           if (ctx != null) {
+            PfHaptics.error();
             ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(
               const SnackBar(
                 duration: Duration(seconds: 6),

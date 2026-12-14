@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:politiface/features/fcle/domain/readiness_projection.dart';
 import 'package:politiface/features/home/application/home_providers.dart';
 import 'package:politiface/features/home/presentation/home_screen.dart';
-import 'package:politiface/features/shared/widgets/neo/neo_kit.dart';
+import 'package:politiface/features/shared/widgets/pf/pf_kit.dart';
 
 void main() {
   group('projectScore', () {

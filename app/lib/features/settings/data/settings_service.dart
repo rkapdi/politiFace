@@ -11,6 +11,7 @@ class SettingsService {
   static const _kReminders = 'settings.daily_reminder';
   static const _kThemeMode = 'settings.theme_mode';
   static const _kSoundEffects = 'settings.sound_effects';
+  static const _kHaptics = 'settings.haptics';
 
   /// Key is read directly in main.dart before Sentry init — keep in sync.
   static const kCrashReports = 'settings.crash_reports';
@@ -81,6 +82,13 @@ class SettingsService {
 
   Future<void> setSoundEffectsEnabled(bool value) =>
       _db.metaDao.set(_kSoundEffects, value ? '1' : '0');
+
+  /// Default ON: any value other than the explicit '0' means enabled.
+  Future<bool> hapticsEnabled() async =>
+      (await _db.metaDao.get(_kHaptics)) != '0';
+
+  Future<void> setHapticsEnabled(bool value) =>
+      _db.metaDao.set(_kHaptics, value ? '1' : '0');
 
   /// Persisted ThemeMode. Defaults to system when unset so first-launch
   /// users get whatever their phone is on.

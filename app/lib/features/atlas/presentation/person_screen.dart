@@ -1,8 +1,9 @@
 // lib/features/atlas/presentation/person_screen.dart
 //
-// The IMDb-style person page: everything renders instantly from the local
-// people table. Header, facts, full career timeline, committees with
-// leadership badges, and primary-source links. No runtime fetches.
+// The person page: everything renders instantly from the local people
+// table. Header, facts, leadership posts, committees, the full career
+// timeline, and primary-source links. No runtime fetches. Names, roles
+// and party come from the data; party is shown as a word, never a colour.
 
 import 'dart:convert';
 
@@ -13,9 +14,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/content/us_states.dart';
 import '../../../core/database/drift/app_database.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../decks/application/deck_providers.dart';
 import '../../decks/presentation/deck_browser_screen.dart';
 import '../../shared/widgets/card_avatar.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/people_providers.dart';
 
 class PersonScreen extends ConsumerWidget {
@@ -56,6 +59,7 @@ class _PersonView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final terms = _decodeList(person.terms);
     final committees = _decodeList(person.committees);
     final citations = (json.decode(person.citations) as List?)
@@ -75,187 +79,194 @@ class _PersonView extends StatelessWidget {
     final firstTermStart =
         terms.isEmpty ? null : terms.first['start']?.toString();
 
+    final facts = <(String, String)>[
+      for (final (label, value) in [
+        ('Born', person.birthday),
+        ('In Congress since', firstTermStart),
+        ('Current term ends', person.termEnd),
+        if (sponsored != null) ('Bills sponsored', '$sponsored'),
+        if (cosponsored != null) ('Bills cosponsored', '$cosponsored'),
+      ])
+        if (value != null && value.isNotEmpty) (label, value),
+    ];
+    final sources = [
+      ...citations,
+      if (person.officialUrl != null) person.officialUrl!,
+    ];
+
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.sm,
+        PfSpace.page,
+        PfSpace.xxl,
+      ),
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CardAvatar(
-              name: person.name,
-              radius: 40,
-              photoUrl: person.portraitAsset,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    person.name,
-                    style: theme.textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800, height: 1.15),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    person.currentRole,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      height: 1.3,
+        PfPanel(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CardAvatar(
+                name: person.name,
+                radius: 40,
+                photoUrl: person.portraitAsset,
+              ),
+              const SizedBox(width: PfSpace.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        person.name,
+                        style: theme.textTheme.headlineSmall,
+                      ),
                     ),
-                  ),
-                  if (person.party != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: PfSpace.xs),
                     Text(
-                      person.party!,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      person.currentRole,
+                      style:
+                          theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
                     ),
+                    // Party is a word on a neutral pill, never a colour.
+                    if (person.party != null) ...[
+                      const SizedBox(height: PfSpace.sm),
+                      PfPill(label: person.party!),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 20),
-        _FactRow(label: 'Born', value: person.birthday),
-        _FactRow(label: 'In Congress since', value: firstTermStart),
-        _FactRow(label: 'Current term ends', value: person.termEnd),
-        if (sponsored != null)
-          _FactRow(label: 'Bills sponsored', value: '$sponsored'),
-        if (cosponsored != null)
-          _FactRow(label: 'Bills cosponsored', value: '$cosponsored'),
-        if (person.state != null) ...[
-          const SizedBox(height: 8),
-          _DelegationCta(stateCode: person.state!),
-        ],
-        const SizedBox(height: 20),
-        if (leadership.isNotEmpty) ...[
-          _SectionLabel(text: 'LEADERSHIP', theme: theme),
-          const SizedBox(height: 8),
-          for (final l in leadership)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.star_outline,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l['congress'] == null
-                          ? (l['type']?.toString() ?? '')
-                          : '${l['type']} (${l['congress']}th Congress)',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        height: 1.3,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 14),
-        ],
-        if (committees.isNotEmpty) ...[
-          _SectionLabel(text: 'COMMITTEES', theme: theme),
-          const SizedBox(height: 8),
-          for (final c in committees)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.groups_outlined,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      c['title'] == null
-                          ? (c['name']?.toString() ?? '')
-                          : '${c['name']} (${c['title']})',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        height: 1.3,
-                        fontWeight: c['title'] == null ? null : FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 14),
-        ],
-        _SectionLabel(text: 'CAREER', theme: theme),
-        const SizedBox(height: 8),
-        for (final t in terms.reversed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        if (facts.isNotEmpty) ...[
+          const SizedBox(height: PfSpace.md),
+          PfPanel(
+            child: Column(
               children: [
-                SizedBox(
-                  width: 96,
-                  child: Text(
-                    '${_year(t['start'])} to ${_year(t['end'])}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    _termLine(t),
-                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.3),
-                  ),
-                ),
+                for (final (i, fact) in facts.indexed) ...[
+                  if (i > 0) const SizedBox(height: PfSpace.sm),
+                  _FactRow(label: fact.$1, value: fact.$2),
+                ],
               ],
             ),
           ),
-        const SizedBox(height: 14),
-        _SectionLabel(text: 'SOURCES', theme: theme),
-        const SizedBox(height: 8),
-        for (final url in [
-          ...citations,
-          if (person.officialUrl != null) person.officialUrl!,
-        ])
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: InkWell(
-              onTap: () => launchUrl(
-                Uri.parse(url),
-                mode: LaunchMode.externalApplication,
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.link, size: 16, color: theme.colorScheme.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      Uri.parse(url).host,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
+        ],
+        if (person.state != null) ...[
+          const SizedBox(height: PfSpace.md),
+          _DelegationCta(stateCode: person.state!),
+        ],
+        if (leadership.isNotEmpty) ...[
+          const SizedBox(height: PfSpace.xxl),
+          const PfSectionTitle('Leadership'),
+          const SizedBox(height: PfSpace.md),
+          PfPanel(
+            child: Column(
+              children: [
+                for (final (i, l) in leadership.indexed) ...[
+                  if (i > 0) const SizedBox(height: PfSpace.md),
+                  _IconLine(
+                    icon: Icons.star_outline_rounded,
+                    text: l['congress'] == null
+                        ? (l['type']?.toString() ?? '')
+                        : '${l['type']} (${l['congress']}th Congress)',
+                    bold: true,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (committees.isNotEmpty) ...[
+          const SizedBox(height: PfSpace.xxl),
+          const PfSectionTitle('Committees'),
+          const SizedBox(height: PfSpace.md),
+          PfPanel(
+            child: Column(
+              children: [
+                for (final (i, cm) in committees.indexed) ...[
+                  if (i > 0) const SizedBox(height: PfSpace.md),
+                  _IconLine(
+                    icon: Icons.groups_outlined,
+                    text: cm['title'] == null
+                        ? (cm['name']?.toString() ?? '')
+                        : '${cm['name']} (${cm['title']})',
+                    bold: cm['title'] != null,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: PfSpace.xxl),
+        const PfSectionTitle('Career'),
+        const SizedBox(height: PfSpace.md),
+        if (terms.isNotEmpty)
+          PfPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, t) in terms.reversed.indexed) ...[
+                  if (i > 0) const SizedBox(height: PfSpace.md),
+                  PfEyebrow('${_year(t['start'])} to ${_year(t['end'])}'),
+                  const SizedBox(height: 2),
+                  Text(_termLine(t), style: theme.textTheme.bodyMedium),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: PfSpace.xxl),
+        const PfSectionTitle('Sources'),
+        const SizedBox(height: PfSpace.md),
+        if (sources.isNotEmpty)
+          PfPanel(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PfSpace.xl,
+              vertical: PfSpace.sm,
+            ),
+            child: Column(
+              children: [
+                for (final url in sources)
+                  Semantics(
+                    link: true,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(PfRadius.sm),
+                      onTap: () => launchUrl(
+                        Uri.parse(url),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        child: Row(
+                          children: [
+                            Icon(Icons.link_rounded, size: 16, color: c.ink2),
+                            const SizedBox(width: PfSpace.sm),
+                            Expanded(
+                              child: Text(
+                                Uri.parse(url).host,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: c.ink,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: c.fieldLine,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
           ),
-        const SizedBox(height: 8),
-        Text(
-          'Data: unitedstates/congress-legislators (public domain) and '
-          'official congressional photos.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        const SizedBox(height: PfSpace.md),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Data: unitedstates/congress-legislators (public domain) and '
+            'official congressional photos.',
+            style: theme.textTheme.bodySmall?.copyWith(color: c.ink3),
           ),
         ),
       ],
@@ -289,85 +300,52 @@ class _DelegationCta extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final deck =
         ref.watch(delegationDeckForStateProvider(stateCode)).valueOrNull;
     if (deck == null) return const SizedBox.shrink();
 
     if (!deck.isSubscribed) {
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: OutlinedButton.icon(
-          icon: const Icon(Icons.style_outlined, size: 18),
-          label: Text('Practice the ${usStateName(stateCode)} delegation'),
-          onPressed: () async {
-            await setDeckSubscribed(ref, deckId: deck.id, subscribed: true);
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(kDeckAddedSnackBar),
-                duration: Duration(seconds: 3),
-              ),
-            );
-          },
-        ),
+      return PfButton(
+        kind: PfButtonKind.outline,
+        icon: Icons.style_outlined,
+        label: 'Practice the ${usStateName(stateCode)} delegation',
+        onPressed: () async {
+          await setDeckSubscribed(ref, deckId: deck.id, subscribed: true);
+          if (!context.mounted) return;
+          PfHaptics.notice();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(kDeckAddedSnackBar),
+              duration: Duration(seconds: 3),
+            ),
+          );
+        },
       );
     }
 
-    return Row(
-      children: [
-        Icon(
-          Icons.check_circle_outline,
-          size: 16,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: 6),
-        Text(
-          'In your daily rotation',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const Spacer(),
-        TextButton(
-          onPressed: () => context.push('/decks'),
-          child: const Text('Manage decks'),
-        ),
-      ],
-    );
-  }
-}
-
-class _FactRow extends StatelessWidget {
-  const _FactRow({required this.label, required this.value});
-
-  final String label;
-  final String? value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (value == null || value!.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+    // Done: a filled check and the words, then the way to change it.
+    return PfPanel(
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.xl,
+        PfSpace.sm,
+        PfSpace.sm,
+        PfSpace.sm,
+      ),
       child: Row(
         children: [
-          SizedBox(
-            width: 150,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
+          Icon(Icons.check_circle_rounded, size: 20, color: c.pass),
+          const SizedBox(width: PfSpace.sm),
           Expanded(
             child: Text(
-              value!,
+              'In your daily rotation',
               style: theme.textTheme.bodyMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
+          ),
+          TextButton(
+            onPressed: () => context.push('/decks'),
+            child: const Text('Manage decks'),
           ),
         ],
       ),
@@ -375,19 +353,72 @@ class _FactRow extends StatelessWidget {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.text, required this.theme});
+/// One fact: a quiet label and its value, side by side. Both wrap, so
+/// neither is cut off at large text sizes.
+class _FactRow extends StatelessWidget {
+  const _FactRow({required this.label, required this.value});
 
-  final String text;
-  final ThemeData theme;
+  final String label;
+  final String value;
 
   @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.6,
-          color: theme.colorScheme.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 5,
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(color: context.pf.ink3),
+          ),
         ),
-      );
+        const SizedBox(width: PfSpace.md),
+        Expanded(
+          flex: 6,
+          child: Text(
+            value,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A line of text led by a small quiet icon (a leadership post, a
+/// committee seat).
+class _IconLine extends StatelessWidget {
+  const _IconLine({required this.icon, required this.text, this.bold = false});
+
+  final IconData icon;
+  final String text;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: ExcludeSemantics(
+            child: Icon(icon, size: 18, color: context.pf.ink3),
+          ),
+        ),
+        const SizedBox(width: PfSpace.sm),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: bold ? FontWeight.w700 : null,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
-/// A short-lived "+N XP" label that floats up + fades out. Mount as a Stack
-/// child positioned above the grade buttons.
+import '../../shared/widgets/pf/pf_kit.dart';
+
+/// A short-lived "+N XP" pill that floats up and fades out. Mount as a
+/// Stack child positioned above the grade buttons. It sits on the strong
+/// fill so it reads over whatever it drifts across.
 class FloatingXp extends StatefulWidget {
-  const FloatingXp({
-    required this.amount, required this.color, super.key,
-  });
+  const FloatingXp({required this.amount, super.key});
 
   final int amount;
-  final Color color;
 
   @override
   State<FloatingXp> createState() => _FloatingXpState();
@@ -19,19 +19,17 @@ class _FloatingXpState extends State<FloatingXp> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     return IgnorePointer(
-      child: Text(
-        '+${widget.amount} XP',
-        style: theme.textTheme.titleLarge?.copyWith(
-          color: widget.color,
-          fontWeight: FontWeight.w800,
-          shadows: [
-            Shadow(
-              color: Colors.black.withOpacity(0.25),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: ShapeDecoration(
+          color: c.strong,
+          shape: const StadiumBorder(),
+        ),
+        child: Text(
+          '+${widget.amount} XP',
+          style: theme.textTheme.titleLarge?.copyWith(color: c.onStrong),
         ),
       )
           .animate()

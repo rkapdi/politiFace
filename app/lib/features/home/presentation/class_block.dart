@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../leaderboard/application/leaderboard_providers.dart';
-import '../../shared/widgets/neo/neo_kit.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 /// The classroom on Home (Move 9). Cohort members get the MY CLASS card.
 /// Everyone else gets one slim "Joining a class?" row instead of class
@@ -16,18 +15,21 @@ class ClassBlock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final async = ref.watch(myCohortsProvider);
     // No flash of the join row while membership is still loading.
     if (!async.hasValue) return const SizedBox.shrink();
     final cohorts = async.value ?? const [];
     if (cohorts.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: _ClassRow(
-          label: 'Joining a class? Enter your class code',
-          onTap: () => context.push('/leaderboard'),
-        ),
+      return PfGroup(
+        children: [
+          PfListRow(
+            icon: Icons.groups_2_outlined,
+            title: 'Joining a class?',
+            subtitle: 'Enter your class code',
+            chevron: true,
+            onTap: () => context.go('/leaderboard'),
+          ),
+        ],
       );
     }
     // Honor the class picked on the leaderboard; newest-joined otherwise.
@@ -37,71 +39,44 @@ class ClassBlock extends ConsumerWidget {
       orElse: () => cohorts.first,
     );
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-        decoration: BoxDecoration(
-          color: neoCardBg(context),
-          border: Border.all(color: neoLine(context), width: 4),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'MY CLASS · ${cohort.name.toUpperCase()}',
-              style: theme.textTheme.labelSmall,
+    return PfPanel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const PfEyebrow('My class'),
+                const SizedBox(height: 2),
+                Text(
+                  cohort.name,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            _ClassRow(
-              label: 'Class messages',
-              onTap: () => context.push('/class'),
-            ),
-            _ClassRow(
-              label: 'Leaderboard and live games',
-              onTap: () => context.push('/leaderboard'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ClassRow extends StatelessWidget {
-  const _ClassRow({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 44),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: neoLineDim(context)),
           ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(label, style: theme.textTheme.bodyMedium),
-            ),
-            Text(
-              '→',
-              style: theme.textTheme.labelLarge
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
+          PfListRow(
+            icon: Icons.mail_outline_rounded,
+            title: 'Class messages',
+            chevron: true,
+            onTap: () => context.push('/class'),
+          ),
+          Divider(
+            height: 1,
+            indent: 18,
+            endIndent: 18,
+            color: context.pf.line,
+          ),
+          PfListRow(
+            icon: Icons.leaderboard_outlined,
+            title: 'Leaderboard and live games',
+            chevron: true,
+            onTap: () => context.go('/leaderboard'),
+          ),
+        ],
       ),
     );
   }

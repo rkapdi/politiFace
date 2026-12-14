@@ -52,9 +52,12 @@ void main() {
       'complete chime', (tester) async {
     final sound = FakeSoundService();
     await tester.pumpWidget(_host(_result(passed: false), sound));
-    for (var f = 0; f < 3; f++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    // Nothing yet: the chime lands with the score, not before it.
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(sound.played, isEmpty);
+    // Past the 700 ms count-up, and the safety-net timer behind it.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(seconds: 1));
 
     final burst = tester.widget<CelebrationBurst>(
       find.byType(CelebrationBurst),

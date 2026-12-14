@@ -1,3 +1,4 @@
+import CoreHaptics
 import Flutter
 import UIKit
 import UserNotifications
@@ -23,6 +24,16 @@ import workmanager
   // arrive only through launchOptions, so they are stashed here for Dart
   // to collect during startup.
   private var pendingLaunchRoute: String?
+
+  // Haptics bridge (see lib/core/haptics/pf_haptic_stream.dart): the soft
+  // "thinking" pulse and the light ticks that follow a number counting up.
+  // Flutter's own HapticFeedback has a handful of fixed taps and no
+  // intensity control, so these go to Core Haptics directly. Hand-rolled
+  // like the push bridge: the packages that wrap Core Haptics either need
+  // a newer Flutter than the pinned one or are Swift Package Manager only.
+  private static let hapticsChannelName = "app.politiface/haptics"
+  private var hapticsChannel: FlutterMethodChannel?
+  private let hapticEngine = PfHapticEngine()
 
   override func application(
     _ application: UIApplication,
@@ -70,6 +81,59 @@ import workmanager
         }
       }
       pushChannel = channel
+
+      let haptics = FlutterMethodChannel(
+        name: AppDelegate.hapticsChannelName,
+        binaryMessenger: controller.binaryMessenger
+      )
+      haptics.setMethodCallHandler { [weak self] call, result in
+        guard let engine = self?.hapticEngine else {
+          result(false)
+          return
+        }
+        let args = call.arguments as? [String: Any] ?? [:]
+        func number(_ key: String, _ fallback: Double) -> Double {
+          (args[key] as? NSNumber)?.doubleValue ?? fallback
+        }
+        // Every call answers true when the haptic was handed to the
+        // engine and false when it could not be (no haptic hardware, or
+        // the engine would not start), so Dart can fall back to a plain
+        // tap. Nothing here ever throws to Dart.
+        switch call.method {
+        case "isSupported":
+          result(engine.isSupported)
+        case "startThinking":
+          result(engine.startThinking(
+            intensity: Float(number("intensity", 0.45)),
+            period: number("period", 0.9),
+            hold: number("hold", 2.5),
+            fade: number("fade", 1.5)
+          ))
+        case "stopThinking":
+          engine.stopThinking()
+          result(true)
+        case "tick":
+          result(engine.tick(
+            intensity: Float(number("intensity", 0.4)),
+            sharpness: Float(number("sharpness", 0.5))
+          ))
+        case "playPattern":
+          let events = args["events"] as? [[String: Any]] ?? []
+          result(engine.playPattern(events.map { event in
+            (
+              time: (event["t"] as? NSNumber)?.doubleValue ?? 0,
+              intensity: (event["i"] as? NSNumber)?.floatValue ?? 0.4,
+              sharpness: (event["s"] as? NSNumber)?.floatValue ?? 0.5
+            )
+          }))
+        case "stopPattern":
+          engine.stopPattern()
+          result(true)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+      hapticsChannel = haptics
     }
 
     // Washington Watch: register the BGAppRefresh handler for the task id
@@ -139,6 +203,172 @@ import workmanager
       } else {
         completionHandler(.noData)
       }
+    }
+  }
+}
+
+/// Core Haptics behind the "app.politiface/haptics" channel.
+///
+/// Three things the fixed system taps cannot do: a soft pulse that rises
+/// and falls while the app is working something out, single ticks with a
+/// chosen intensity and sharpness, and a short run of ticks scheduled in
+/// one go so they stay in step with an animation.
+///
+/// The engine is created on first use. It stops whenever the app goes to
+/// the background, audio is interrupted, or it has been idle for a while,
+/// and after a server reset; each of those marks it as needing a start,
+/// and the next haptic starts it again. All calls arrive on the main
+/// thread (the platform channel) and the handlers hop back to it, so the
+/// state below needs no lock.
+final class PfHapticEngine {
+  private var engine: CHHapticEngine?
+  private var needsStart = true
+  private var thinkingPlayer: CHHapticAdvancedPatternPlayer?
+  private var patternPlayer: CHHapticPatternPlayer?
+
+  /// False on hardware with no Taptic Engine (iPad, the Simulator).
+  var isSupported: Bool {
+    CHHapticEngine.capabilitiesForHardware().supportsHaptics
+  }
+
+  private func ready() -> CHHapticEngine? {
+    guard isSupported else { return nil }
+    if engine == nil {
+      guard let made = try? CHHapticEngine() else { return nil }
+      // Haptics only: never touch the audio session the sound effects
+      // (and the student's own music) are using.
+      made.playsHapticsOnly = true
+      made.isAutoShutdownEnabled = true
+      made.stoppedHandler = { [weak self] _ in
+        DispatchQueue.main.async { self?.markStopped() }
+      }
+      made.resetHandler = { [weak self] in
+        DispatchQueue.main.async { self?.markStopped() }
+      }
+      engine = made
+      needsStart = true
+    }
+    if needsStart {
+      do {
+        try engine?.start()
+        needsStart = false
+      } catch {
+        return nil
+      }
+    }
+    return engine
+  }
+
+  private func markStopped() {
+    needsStart = true
+    // Players made before a stop or reset are no longer valid.
+    thinkingPlayer = nil
+    patternPlayer = nil
+  }
+
+  /// A soft pulse that rises and falls every [period] seconds, holds for
+  /// [hold] seconds and then fades to nothing over [fade] seconds, so a
+  /// slow network never buzzes for long. Scheduled as one event, so it
+  /// ends on its own even if nobody calls [stopThinking].
+  func startThinking(
+    intensity: Float, period: Double, hold: Double, fade: Double
+  ) -> Bool {
+    stopThinking()
+    guard let engine = ready() else { return false }
+    let total = max(0.2, hold + fade)
+    let event = CHHapticEvent(
+      eventType: .hapticContinuous,
+      parameters: [
+        CHHapticEventParameter(
+          parameterID: .hapticIntensity, value: min(max(intensity, 0), 1)),
+        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.1),
+      ],
+      relativeTime: 0,
+      duration: total
+    )
+    // The pulse: intensity control swings between a peak and a trough
+    // every half period, under an envelope that is flat for [hold] and
+    // then falls to zero. A curve holds at most 16 points, so the step is
+    // widened if the pulse would need more.
+    var step = max(0.1, period / 2)
+    while total / step > 14 { step *= 2 }
+    var points: [CHHapticParameterCurve.ControlPoint] = []
+    var time = 0.0
+    var peak = false
+    while time < total {
+      let envelope = time <= hold ? 1.0 : max(0, 1 - (time - hold) / max(fade, 0.01))
+      points.append(.init(
+        relativeTime: time, value: Float((peak ? 1.0 : 0.3) * envelope)))
+      peak.toggle()
+      time += step
+    }
+    points.append(.init(relativeTime: total, value: 0))
+    let curve = CHHapticParameterCurve(
+      parameterID: .hapticIntensityControl,
+      controlPoints: points,
+      relativeTime: 0
+    )
+    do {
+      let pattern = try CHHapticPattern(events: [event], parameterCurves: [curve])
+      let player = try engine.makeAdvancedPlayer(with: pattern)
+      try player.start(atTime: CHHapticTimeImmediate)
+      thinkingPlayer = player
+      return true
+    } catch {
+      needsStart = true
+      return false
+    }
+  }
+
+  func stopThinking() {
+    try? thinkingPlayer?.stop(atTime: CHHapticTimeImmediate)
+    thinkingPlayer = nil
+  }
+
+  /// One tick, now.
+  func tick(intensity: Float, sharpness: Float) -> Bool {
+    play([(time: 0, intensity: intensity, sharpness: sharpness)], keep: false)
+  }
+
+  /// A run of ticks at fixed offsets (seconds from now), handed to the
+  /// engine in one go so they keep exact time with an animation.
+  func playPattern(
+    _ ticks: [(time: Double, intensity: Float, sharpness: Float)]
+  ) -> Bool {
+    stopPattern()
+    return play(ticks, keep: true)
+  }
+
+  func stopPattern() {
+    try? patternPlayer?.stop(atTime: CHHapticTimeImmediate)
+    patternPlayer = nil
+  }
+
+  private func play(
+    _ ticks: [(time: Double, intensity: Float, sharpness: Float)], keep: Bool
+  ) -> Bool {
+    guard !ticks.isEmpty, let engine = ready() else { return false }
+    let events = ticks.map { tick in
+      CHHapticEvent(
+        eventType: .hapticTransient,
+        parameters: [
+          CHHapticEventParameter(
+            parameterID: .hapticIntensity, value: min(max(tick.intensity, 0), 1)),
+          CHHapticEventParameter(
+            parameterID: .hapticSharpness, value: min(max(tick.sharpness, 0), 1)),
+        ],
+        relativeTime: max(0, tick.time)
+      )
+    }
+    do {
+      let player = try engine.makePlayer(
+        with: CHHapticPattern(events: events, parameters: []))
+      try player.start(atTime: CHHapticTimeImmediate)
+      if keep { patternPlayer = player }
+      return true
+    } catch {
+      needsStart = true
+      return false
     }
   }
 }

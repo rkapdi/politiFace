@@ -89,7 +89,7 @@ void main() {
     await tester.pumpWidget(host());
     expect(find.text('Could you pass the FCLE right now?'), findsOneWidget);
     expect(find.textContaining('Sign in'), findsNothing);
-    expect(find.text('START THE DIAGNOSTIC'), findsOneWidget);
+    expect(find.text('Start the diagnostic'), findsOneWidget);
     expect(find.textContaining('5 quick questions'), findsOneWidget);
     expect(find.textContaining('NO ACCOUNT NEEDED'), findsNothing);
   });
@@ -101,12 +101,12 @@ void main() {
     expect(find.textContaining('Explore on my own'), findsNothing);
     expect(find.textContaining('EXPLORE ON MY OWN'), findsNothing);
 
-    await tester.tap(find.text('START THE DIAGNOSTIC'));
+    await tester.tap(find.text('Start the diagnostic'));
     for (var f = 0; f < 6; f++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('THE DIAGNOSTIC'), findsOneWidget);
-    expect(find.text('1 / 5'), findsOneWidget);
+    expect(find.text('The diagnostic'), findsOneWidget);
+    expect(find.text('1 of 5'), findsOneWidget);
     expect(find.text('SKIP'), findsNothing);
     // A real database round trip flushes the work the screen queued, so
     // teardown can close the database (same as the test below).
@@ -119,11 +119,11 @@ void main() {
       'starting the diagnostic shows a question; answering logs it '
       'and reveals the citation', (tester) async {
     await tester.pumpWidget(host());
-    await tester.tap(find.text('START THE DIAGNOSTIC'));
+    await tester.tap(find.text('Start the diagnostic'));
     for (var f = 0; f < 6; f++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('THE DIAGNOSTIC'), findsOneWidget);
+    expect(find.text('The diagnostic'), findsOneWidget);
     expect(find.byKey(const Key('diag-opt-0')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('diag-opt-0')));
@@ -134,8 +134,8 @@ void main() {
     for (var f = 0; f < 4; f++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('NEXT'), findsOneWidget);
-    expect(find.textContaining('SOURCE'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.textContaining('Source:'), findsOneWidget);
 
     // The diagnostic feeds the same local log that powers readiness.
     final counts = await tester.runAsync(() async {
@@ -157,7 +157,7 @@ void main() {
       (tester) async {
     final sound = FakeSoundService();
     await tester.pumpWidget(host(sound: sound));
-    await tester.tap(find.text('START THE DIAGNOSTIC'));
+    await tester.tap(find.text('Start the diagnostic'));
     for (var f = 0; f < 6; f++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -177,7 +177,7 @@ void main() {
   });
 
   Future<void> finishDiagnostic(WidgetTester tester) async {
-    await tester.tap(find.text('START THE DIAGNOSTIC'));
+    await tester.tap(find.text('Start the diagnostic'));
     for (var f = 0; f < 6; f++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -189,7 +189,7 @@ void main() {
       for (var f = 0; f < 3; f++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      await tester.tap(find.text(i == 4 ? 'SEE YOUR RESULT' : 'NEXT'));
+      await tester.tap(find.text(i == 4 ? 'See your result' : 'Next'));
       // The last tap lands on the result view, whose score is a
       // CountUpText (700ms default); pump past that so the final text is
       // on screen before assertions run.
@@ -209,10 +209,10 @@ void main() {
     // 5 answers are below the projection threshold: progress, not a range.
     expect(find.textContaining('3 more questions'), findsOneWidget);
     expect(find.textContaining('Projected on the real exam'), findsNothing);
-    expect(find.text('START STUDYING'), findsNothing);
-    expect(find.text('I HAVE A CLASS CODE'), findsNothing);
+    expect(find.text('Start studying'), findsNothing);
+    expect(find.text('I have a class code'), findsNothing);
 
-    await tester.tap(find.text('CREATE YOUR ACCOUNT'));
+    await tester.tap(find.text('Create your account'));
     for (var f = 0; f < 3; f++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -230,8 +230,8 @@ void main() {
     await tester.pumpWidget(host());
     await finishDiagnostic(tester);
     expect(find.text('5 of 5'), findsOneWidget);
-    expect(find.text('START STUDYING'), findsOneWidget);
-    expect(find.text('CREATE YOUR ACCOUNT'), findsNothing);
+    expect(find.text('Start studying'), findsOneWidget);
+    expect(find.text('Create your account'), findsNothing);
     await tester.runAsync(
       () => db.metaDao.get(OnboardingScreen.doneFlagKey),
     );

@@ -37,14 +37,14 @@ void main() {
     await tester.pumpWidget(_host(_result(score: 56, passed: true)));
     expect(tester.takeException(), isNull);
     expect(find.textContaining('56', findRichText: true), findsOneWidget);
-    expect(find.text('ABOVE THE PASSING BAR'), findsOneWidget);
+    expect(find.text('Above the passing bar'), findsOneWidget);
     expect(find.text('politiface.app'), findsOneWidget);
   });
 
   testWidgets('renders a failing card without overflow', (tester) async {
     await tester.pumpWidget(_host(_result(score: 31, passed: false)));
     expect(tester.takeException(), isNull);
-    expect(find.text('BELOW THE BAR, FOR NOW'), findsOneWidget);
+    expect(find.text('Below the bar, for now'), findsOneWidget);
     expect(find.text('Passing is 48 of 80.'), findsOneWidget);
   });
 

@@ -7,12 +7,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/database/drift/app_database.dart';
 import '../../government/application/gov_map_data.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 /// Post-session "fly-to" view: zooms the gov map from the full system down
 /// to whichever node(s) the user just touched, so every session ends with
 /// concrete territorial progress visible. If the reviewed cards don't map to
 /// any node (e.g. unattached deck), the widget renders nothing and the
 /// summary degrades gracefully.
+///
+/// The map is drawn in the theme's roles: the nodes just studied are
+/// filled with the accent and carry their name and a mastery chip; every
+/// other node is a quiet outline. Nothing depends on a per-branch colour.
 class SessionMapSummary extends ConsumerStatefulWidget {
   const SessionMapSummary({required this.reviewedCardIds, super.key});
 
@@ -43,7 +48,7 @@ class _SessionMapSummaryState extends ConsumerState<SessionMapSummary>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     )..repeat(reverse: true);
-    // The fiery spark trail that flows from each affected node to its
+    // The spark trail that flows from each affected node to its
     // downstream children. Fires once after the zoom settles so the user's
     // eye lands first, then watches the energy flow outward. Slow enough
     // that the eye can actually track it — sub-second is too fast.
@@ -154,24 +159,16 @@ class _MapCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+    final c = context.pf;
+    final labelStyle = theme.textTheme.labelSmall ?? const TextStyle();
+    return PfPanel(
+      padding: EdgeInsets.zero,
       child: AspectRatio(
         aspectRatio: 16 / 10,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [Color(0xFF11161F), Color(0xFF1A2230)]
-                  : const [Color(0xFFF1F4F9), Color(0xFFE3E9F2)],
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned.fill(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ExcludeSemantics(
                 child: AnimatedBuilder(
                   animation: Listenable.merge([zoom, pulse, trail]),
                   builder: (context, _) => CustomPaint(
@@ -180,64 +177,38 @@ class _MapCard extends StatelessWidget {
                       zoom: zoom.value,
                       pulse: pulse.value,
                       trail: trail.value,
-                      isDark: isDark,
+                      colors: c,
+                      labelStyle: labelStyle,
                     ),
                   ),
                 ),
               ),
-              Positioned(
-                left: 12,
-                top: 10,
-                child: _LabelChip(
-                  text: 'YOUR PROGRESS',
-                  color: theme.colorScheme.primary,
-                ),
+            ),
+            const Positioned(
+              left: PfSpace.md,
+              top: PfSpace.md,
+              child: PfPill(label: 'Your progress'),
+            ),
+            Positioned(
+              left: PfSpace.md,
+              right: PfSpace.md,
+              bottom: PfSpace.md,
+              child: AnimatedBuilder(
+                animation: zoom,
+                builder: (context, _) {
+                  final fade = ((zoom.value - 0.6) / 0.4).clamp(0.0, 1.0);
+                  return Opacity(
+                    opacity: fade,
+                    child: _Footer(data: data),
+                  );
+                },
               ),
-              Positioned(
-                left: 12,
-                right: 12,
-                bottom: 10,
-                child: AnimatedBuilder(
-                  animation: zoom,
-                  builder: (context, _) {
-                    final fade = ((zoom.value - 0.6) / 0.4).clamp(0.0, 1.0);
-                    return Opacity(
-                      opacity: fade,
-                      child: _Footer(data: data),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
-}
-
-class _LabelChip extends StatelessWidget {
-  const _LabelChip({required this.text, required this.color});
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.18),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1,
-        ),
-      ),
-    );
 }
 
 class _Footer extends StatelessWidget {
@@ -247,7 +218,7 @@ class _Footer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final c = context.pf;
     final count = data.affectedNodeIds.length;
     final names = data.affectedNodeIds
         .map((id) => data.nodes.firstWhere((n) => n.id == id))
@@ -257,14 +228,17 @@ class _Footer extends StatelessWidget {
         ? 'Strengthened ${names.first}'
         : 'Strengthened $count areas';
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: PfSpace.md,
+        vertical: PfSpace.sm,
+      ),
       decoration: BoxDecoration(
-        color: (isDark ? Colors.black : Colors.white).withOpacity(0.55),
-        borderRadius: BorderRadius.circular(10),
+        color: c.raised,
+        borderRadius: BorderRadius.circular(PfRadius.md),
       ),
       child: Text(
         summary,
-        maxLines: 1,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
         style: theme.textTheme.bodyMedium?.copyWith(
@@ -312,14 +286,20 @@ class _SessionMapPainter extends CustomPainter {
     required this.zoom,
     required this.pulse,
     required this.trail,
-    required this.isDark,
+    required this.colors,
+    required this.labelStyle,
   });
 
   final _SessionMapData data;
-  final double zoom;  // eased 0..1
+  final double zoom; // eased 0..1
   final double pulse; // 0..1, reverses
   final double trail; // eased 0..1, one-shot; drives the spark position
-  final bool isDark;
+
+  /// The theme's colour roles; the painter names no colour of its own.
+  final PfColors colors;
+
+  /// The theme's small label role, resized to fit each node and chip.
+  final TextStyle labelStyle;
 
   /// Normalized-space viewport (in mapX/mapY coords) we're currently
   /// projecting onto the canvas. Lerps from full map → affected bounding box.
@@ -441,32 +421,20 @@ class _SessionMapPainter extends CustomPainter {
     data.downstreamByParent.forEach((parentId, children) {
       final parentRect = rects[parentId];
       if (parentRect == null) return;
-      final parentNode =
-          data.nodes.firstWhere((n) => n.id == parentId, orElse: () => data.nodes.first);
-      final color = _parseHex(parentNode.mapColor) ?? const Color(0xFFFFA500);
       for (final childId in children) {
         final childRect = rects[childId];
         if (childRect == null) continue;
-        _drawSparkAlong(
-          canvas,
-          parentRect.center,
-          childRect.center,
-          color,
-        );
+        _drawSparkAlong(canvas, parentRect.center, childRect.center);
       }
     });
   }
 
-  void _drawSparkAlong(
-    Canvas canvas,
-    Offset from,
-    Offset to,
-    Color color,
-  ) {
+  void _drawSparkAlong(Canvas canvas, Offset from, Offset to) {
+    final color = colors.accent;
     final t = trail.clamp(0.0, 1.0);
     final lit = Offset.lerp(from, to, t)!;
 
-    // 1. Ignited edge segment — thick, branch-color, with a soft glow that
+    // 1. Ignited edge segment — thick, in the accent, with a soft glow that
     // makes the line look like a fuse burning toward the next node.
     canvas.drawLine(
       from,
@@ -510,8 +478,8 @@ class _SessionMapPainter extends CustomPainter {
       );
     }
 
-    // 3. Leading orb — fireball. Outer blur burst, mid halo, branch-color
-    // core, hot white center.
+    // 3. Leading orb. Outer blur burst, mid halo, accent core, and a soft
+    // accent centre.
     canvas.drawCircle(
       lit,
       28,
@@ -527,11 +495,7 @@ class _SessionMapPainter extends CustomPainter {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
     canvas.drawCircle(lit, 8, Paint()..color = color);
-    canvas.drawCircle(
-      lit,
-      3.5,
-      Paint()..color = Colors.white,
-    );
+    canvas.drawCircle(lit, 3.5, Paint()..color = colors.accentSoft);
 
     // 4. Arrival burst — fires when the orb reaches the child node. Bigger,
     // brighter, longer-lived than the in-flight orb so the eye locks onto
@@ -550,7 +514,7 @@ class _SessionMapPainter extends CustomPainter {
         to,
         6 + ease * 18,
         Paint()
-          ..color = Colors.white.withOpacity(0.90 * (1 - ease))
+          ..color = colors.ink.withOpacity(0.90 * (1 - ease))
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.4,
       );
@@ -564,8 +528,8 @@ class _SessionMapPainter extends CustomPainter {
 
   void _drawEdge(Canvas canvas, Rect from, Rect to) {
     final paint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.20)
-      ..strokeWidth = 1.0
+      ..color = colors.lineStrong
+      ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(from.center, to.center, paint);
   }
@@ -576,7 +540,6 @@ class _SessionMapPainter extends CustomPainter {
     GovNode n, {
     required bool affected,
   }) {
-    final base = _parseHex(n.mapColor) ?? const Color(0xFF555555);
     final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(8));
 
     if (affected) {
@@ -589,27 +552,26 @@ class _SessionMapPainter extends CustomPainter {
           const Radius.circular(14),
         ),
         Paint()
-          ..color = base.withOpacity(haloAlpha)
+          ..color = colors.accent.withOpacity(haloAlpha)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
       );
 
-      canvas.drawRRect(rrect, Paint()..color = base);
+      // Studied: a solid accent fill with an ink outline and its name.
+      canvas.drawRRect(rrect, Paint()..color = colors.accent);
       canvas.drawRRect(
         rrect,
         Paint()
-          ..color = Colors.white.withOpacity(0.85)
+          ..color = colors.ink
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6,
       );
     } else {
-      canvas.drawRRect(
-        rrect,
-        Paint()..color = base.withOpacity(0.22),
-      );
+      // Context only: a quiet fill with a hairline outline, no name.
+      canvas.drawRRect(rrect, Paint()..color = colors.control);
       canvas.drawRRect(
         rrect,
         Paint()
-          ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.10)
+          ..color = colors.lineStrong
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.8,
       );
@@ -620,15 +582,15 @@ class _SessionMapPainter extends CustomPainter {
     if (affected) {
       final label =
           (n.shortName?.isNotEmpty ?? false) ? n.shortName! : n.name;
-      final fontSize = math.max<double>(10, rect.height * 0.28).clamp(10.0, 16.0);
+      final fontSize =
+          math.max<double>(10, rect.height * 0.28).clamp(10.0, 16.0);
       final tp = TextPainter(
         text: TextSpan(
           text: label,
-          style: TextStyle(
-            color: Colors.white,
+          style: labelStyle.copyWith(
+            color: colors.onAccent,
             fontSize: fontSize,
             fontWeight: FontWeight.w800,
-            letterSpacing: 0.2,
           ),
         ),
         textAlign: TextAlign.center,
@@ -658,16 +620,17 @@ class _SessionMapPainter extends CustomPainter {
     // milestones which can take weeks of reviews to hit.
     final pct = (m.masteryFraction * 100).round();
     final isMastered = m.isFullyMastered;
-    final text = isMastered ? '★ MASTERED' : '$pct% mastered';
+    // The words carry the state; the chip is the same strong fill either
+    // way.
+    final text = isMastered ? '★ Mastered' : '$pct% mastered';
 
     final tp = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(
-          color: Colors.white.withOpacity(fade),
+        style: labelStyle.copyWith(
+          color: colors.onStrong.withOpacity(fade),
           fontSize: 10,
           fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
         ),
       ),
       textDirection: ui.TextDirection.ltr,
@@ -684,25 +647,11 @@ class _SessionMapPainter extends CustomPainter {
     chipLeft = chipLeft.clamp(4.0, canvasSize.width - chipWidth - 4);
 
     final chipRect = Rect.fromLTWH(chipLeft, chipTop, chipWidth, chipHeight);
-    final chipColor = isMastered
-        ? const Color(0xFFFFC107).withOpacity(fade * 0.95)
-        : Colors.black.withOpacity(fade * 0.65);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(chipRect, const Radius.circular(6)),
-      Paint()..color = chipColor,
+      RRect.fromRectAndRadius(chipRect, Radius.circular(chipHeight / 2)),
+      Paint()..color = colors.strong.withOpacity(fade * 0.95),
     );
     tp.paint(canvas, Offset(chipLeft + 7, chipTop + 3));
-  }
-
-  static Color? _parseHex(String? hex) {
-    if (hex == null) return null;
-    var s = hex.trim();
-    if (s.startsWith('#')) s = s.substring(1);
-    if (s.length == 6) s = 'FF$s';
-    if (s.length != 8) return null;
-    final value = int.tryParse(s, radix: 16);
-    if (value == null) return null;
-    return Color(value);
   }
 
   @override
@@ -711,5 +660,6 @@ class _SessionMapPainter extends CustomPainter {
       old.pulse != pulse ||
       old.trail != trail ||
       old.data != data ||
-      old.isDark != isDark;
+      old.colors != colors ||
+      old.labelStyle != labelStyle;
 }

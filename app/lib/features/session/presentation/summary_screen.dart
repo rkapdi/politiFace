@@ -7,11 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/audio/sound_service.dart';
+import '../../../core/feedback/pf_feedback.dart';
 import '../../government/application/gov_map_data.dart';
 import '../../government/application/node_detail_data.dart';
 import '../../settings/presentation/account_nudge_card.dart';
 import '../../shared/widgets/feedback_motion.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/session_controller.dart';
 import 'session_map_summary.dart';
 
@@ -34,16 +35,25 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
     // sometimes hang at the top instead of raining down.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // Screen-appear sound: skipped under VoiceOver so the chime never
-      // lands on top of the screen announcement.
-      final a11y = MediaQuery.maybeOf(context)?.accessibleNavigation ?? false;
-      if (!a11y) {
-        ref.read(soundServiceProvider).play(SoundEffect.complete);
-      }
+      // The "complete" moment lands when the accuracy has finished
+      // counting up (see _onCounted). This is the safety net if the count
+      // never runs.
+      Future.delayed(const Duration(milliseconds: 1200), _onCounted);
       Future.delayed(const Duration(milliseconds: 250), () {
         if (mounted) _confetti.play();
       });
     });
+  }
+
+  bool _completePlayed = false;
+
+  /// The session is done and its number has landed. PfFeedback keeps the
+  /// sound off under VoiceOver so it never lands on top of the screen
+  /// announcement.
+  void _onCounted() {
+    if (_completePlayed || !mounted) return;
+    _completePlayed = true;
+    ref.read(feedbackProvider).play(PfMoment.complete);
   }
 
   @override
@@ -55,6 +65,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final async = ref.watch(sessionControllerProvider);
     final state = async.value;
     final profile = ref.watch(profileProvider).valueOrNull;
@@ -79,7 +90,12 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                    padding: const EdgeInsets.fromLTRB(
+                      PfSpace.page,
+                      PfSpace.sm,
+                      PfSpace.page,
+                      0,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -92,54 +108,53 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                               duration: 420.ms,
                               curve: Curves.easeOutCubic,
                             ),
-                        const SizedBox(height: 20),
-                        Text(
-                          isPerfect ? 'Flawless!' : 'Nice work',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
+                        const SizedBox(height: PfSpace.xl),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            isPerfect ? 'Flawless!' : 'Nice work',
+                            style: theme.textTheme.headlineMedium,
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
                         ).animate().fade(duration: 380.ms, delay: 1400.ms),
-                        const SizedBox(height: 16),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              children: [
-                                Center(
-                                  child: _AccuracyRing(
-                                    percent: accuracyPct.toDouble(),
-                                  ),
+                        const SizedBox(height: PfSpace.lg),
+                        PfPanel(
+                          child: Column(
+                            children: [
+                              Center(
+                                child: _AccuracyRing(
+                                  percent: accuracyPct.toDouble(),
+                                  onCounted: _onCounted,
                                 ),
-                                const SizedBox(height: 20),
+                              ),
+                              const SizedBox(height: PfSpace.xl),
+                              _Row(
+                                label: 'Cards reviewed',
+                                value: '$completed',
+                              ),
+                              const SizedBox(height: PfSpace.md),
+                              _Row(label: 'Correct', value: '$correct'),
+                              const SizedBox(height: PfSpace.md),
+                              _Row(label: 'Again', value: '$again'),
+                              if (profile != null) ...[
+                                Divider(height: 28, color: c.line),
                                 _Row(
-                                  label: 'Cards reviewed',
-                                  value: '$completed',
+                                  label: 'Streak',
+                                  value:
+                                      '${profile.streakDays} day${profile.streakDays == 1 ? "" : "s"}',
                                 ),
-                                const SizedBox(height: 12),
-                                _Row(label: 'Correct', value: '$correct'),
-                                const SizedBox(height: 12),
-                                _Row(label: 'Again', value: '$again'),
-                                if (profile != null) ...[
-                                  const Divider(height: 28),
-                                  _Row(
-                                    label: 'Streak',
-                                    value:
-                                        '${profile.streakDays} day${profile.streakDays == 1 ? "" : "s"}',
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _Row(
-                                    label: 'XP',
-                                    value: '${profile.xpTotal}',
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _Row(
-                                    label: 'Level',
-                                    value: '${profile.level}',
-                                  ),
-                                ],
+                                const SizedBox(height: PfSpace.md),
+                                _Row(
+                                  label: 'XP',
+                                  value: '${profile.xpTotal}',
+                                ),
+                                const SizedBox(height: PfSpace.md),
+                                _Row(
+                                  label: 'Level',
+                                  value: '${profile.level}',
+                                ),
                               ],
-                            ),
+                            ],
                           ),
                         )
                             .animate()
@@ -151,7 +166,7 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                               duration: 380.ms,
                               curve: Curves.easeOutCubic,
                             ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: PfSpace.lg),
                         // Optional-account nudge: renders only when a
                         // backend is configured, the user is signed out,
                         // and it was never dismissed.
@@ -163,25 +178,24 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () {
-                        ref.read(activeSessionDeckIdProvider.notifier).state =
-                            null;
-                        ref.read(activeSessionCardIdsProvider.notifier).state =
-                            null;
-                        ref.read(sessionControllerProvider.notifier).reset();
-                        ref.invalidate(govMapDataProvider);
-                        ref.invalidate(nodeDetailProvider);
-                        context.go('/');
-                      },
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: const Text('Done'),
-                    ),
+                  padding: const EdgeInsets.fromLTRB(
+                    PfSpace.page,
+                    PfSpace.sm,
+                    PfSpace.page,
+                    PfSpace.md,
+                  ),
+                  child: PfButton(
+                    label: 'Done',
+                    onPressed: () {
+                      ref.read(activeSessionDeckIdProvider.notifier).state =
+                          null;
+                      ref.read(activeSessionCardIdsProvider.notifier).state =
+                          null;
+                      ref.read(sessionControllerProvider.notifier).reset();
+                      ref.invalidate(govMapDataProvider);
+                      ref.invalidate(nodeDetailProvider);
+                      context.go('/');
+                    },
                   ),
                 ),
               ],
@@ -204,12 +218,12 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
                 emissionFrequency: 0.04,
                 numberOfParticles: isPerfect ? 30 : 15,
                 gravity: 0.25,
-                colors: const [
-                  Color(0xFFC0392B),
-                  Color(0xFF1A3A5C),
-                  Color(0xFFF1C40F),
-                  Color(0xFF27AE60),
-                  Color(0xFFE67E22),
+                colors: [
+                  c.accent,
+                  c.accentTrack,
+                  c.accentSoft,
+                  c.pass,
+                  c.borderline,
                 ],
               ),
             ),
@@ -220,31 +234,40 @@ class _SummaryScreenState extends ConsumerState<SummaryScreen> {
   }
 }
 
+/// The session's accuracy as a ring that fills while the number counts up.
+/// The ring is one colour at every score: the number carries the result.
 class _AccuracyRing extends StatelessWidget {
-  const _AccuracyRing({required this.percent});
+  const _AccuracyRing({required this.percent, required this.onCounted});
   final double percent; // 0..100
+  final VoidCallback onCounted;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
+    // The ring grows with the text size so a large number still fits
+    // inside it.
+    final size =
+        MediaQuery.textScalerOf(context).scale(140).clamp(140.0, 220.0);
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: percent.clamp(0, 100)),
       duration: const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
       builder: (context, value, _) => SizedBox(
-        width: 140,
-        height: 140,
+        width: size,
+        height: size,
         child: Stack(
           alignment: Alignment.center,
           children: [
             SizedBox(
-              width: 140,
-              height: 140,
+              width: size,
+              height: size,
               child: CircularProgressIndicator(
                 value: value / 100,
                 strokeWidth: 10,
-                backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                valueColor: AlwaysStoppedAnimation(_ringColor(value, theme)),
+                strokeCap: StrokeCap.round,
+                backgroundColor: c.control,
+                valueColor: AlwaysStoppedAnimation(c.progress),
               ),
             ),
             Column(
@@ -253,29 +276,22 @@ class _AccuracyRing extends StatelessWidget {
                 CountUpText(
                   value: percent.clamp(0, 100).round(),
                   format: (n) => '$n%',
+                  // Felt as it counts up; the "complete" moment is the
+                  // last beat.
+                  hapticTicks: true,
+                  finalBeat: false,
+                  onCounted: onCounted,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  'accuracy',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                Text('accuracy', style: theme.textTheme.labelSmall),
               ],
             ),
           ],
         ),
       ),
     );
-  }
-
-  Color _ringColor(double v, ThemeData theme) {
-    if (v >= 90) return Colors.green.shade400;
-    if (v >= 70) return theme.colorScheme.primary;
-    if (v >= 50) return Colors.orange.shade400;
-    return Colors.red.shade400;
   }
 }
 
@@ -287,12 +303,26 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: theme.textTheme.bodyLarge),
-        Text(value, style: theme.textTheme.titleLarge),
-      ],
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: context.pf.ink2,
+              ),
+            ),
+          ),
+          const SizedBox(width: PfSpace.md),
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

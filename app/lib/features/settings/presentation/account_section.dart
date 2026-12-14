@@ -11,11 +11,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../../core/sync/restore_service.dart';
 import '../../../core/sync/sign_in_sheet.dart';
 import '../../account/application/account_providers.dart';
 import '../../account/domain/avatars.dart';
 import '../../decks/application/deck_providers.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 final profileHandleProvider = FutureProvider<String?>((ref) async {
   ref.watch(authStateProvider);
@@ -71,11 +73,11 @@ Future<void> completeAccountSignIn(BuildContext context, WidgetRef ref) async {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('CANCEL'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('CONTINUE'),
+            child: const Text('Continue'),
           ),
         ],
       ),
@@ -98,6 +100,7 @@ Future<void> completeAccountSignIn(BuildContext context, WidgetRef ref) async {
   ref.read(sessionTickProvider.notifier).state++;
   ref.read(deckSubscriptionTickProvider.notifier).state++;
   if (summary.cardsRestored > 0) {
+    PfHaptics.notice();
     messenger?.showSnackBar(
       SnackBar(
         content: Text('Progress restored: ${summary.cardsRestored} cards.'),
@@ -115,16 +118,25 @@ class AccountSection extends ConsumerWidget {
     final auth = ref.watch(authServiceProvider);
     if (auth == null) return const SizedBox.shrink();
 
+    // Both faces are one row of the Settings account group, so they use
+    // the same list tile as the rows around them.
     if (!auth.isSignedIn) {
       return ListTile(
-        leading: const Icon(Icons.person_outline),
+        leading: const Icon(Icons.person_outline_rounded),
         title: const Text('Sign in'),
         subtitle: const Text(
           'Optional. Keeps your progress on all your devices and unlocks '
           'class leaderboards.',
         ),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => showAccountSignInSheet(context, ref),
+        trailing: Icon(
+          Icons.chevron_right_rounded,
+          size: 22,
+          color: context.pf.ink3,
+        ),
+        onTap: () {
+          PfHaptics.select();
+          showAccountSignInSheet(context, ref);
+        },
       );
     }
 
@@ -138,13 +150,17 @@ class AccountSection extends ConsumerWidget {
       ),
       trailing: TextButton(
         onPressed: () async {
+          PfHaptics.tap();
           await auth.signOut();
           ref.invalidate(profileHandleProvider);
           ref.invalidate(myAccountProvider);
         },
-        child: const Text('SIGN OUT'),
+        child: const Text('Sign out'),
       ),
-      onTap: () => context.push('/account'),
+      onTap: () {
+        PfHaptics.select();
+        context.push('/account');
+      },
     );
   }
 }

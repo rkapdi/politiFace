@@ -2,13 +2,43 @@
 // Kept apart from index.ts so it can be tested with `deno test` (see
 // logic_test.ts) without credentials.
 
+/// One thing the poller observed and may announce: a White House action,
+/// or a people event (a confirmation, a withdrawal, an impeachment vote).
 export type WhAction = {
   guid: string;
   title: string;
   url: string;
   published_at: string;
   kind: string;
+  /// False for an entry that is recorded and shown in the feed but is not
+  /// worth a notification (a district judge confirmed, an impeachment
+  /// resolution that was only introduced). Absent means it is.
+  major?: boolean;
 };
+
+/// People events older than this are recorded but never announced. The
+/// first poll after this lane ships would otherwise announce every
+/// confirmation of the last few days at once.
+export const PEOPLE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+const PEOPLE_KINDS = new Set([
+  "confirmed",
+  "rejected",
+  "withdrawn",
+  "impeached",
+  "impeachment_tabled",
+  "impeachment_introduced",
+  // Published by an editor at the breaking desk.
+  "removed",
+  "resigned",
+  "appointed",
+  "died",
+  "other",
+]);
+
+export function isPeopleKind(kind: string): boolean {
+  return PEOPLE_KINDS.has(kind);
+}
 
 /// What to send for one poll.
 ///   alert  a visible notification about White House action(s)
@@ -42,6 +72,23 @@ export function kindLabel(kind: string): string {
       return "New proclamation";
     case "memorandum":
       return "New presidential memorandum";
+    case "nomination":
+      return "Nominations sent to the Senate";
+    case "confirmed":
+      return "Senate confirmation";
+    case "rejected":
+      return "Senate vote";
+    case "withdrawn":
+      return "Nomination withdrawn";
+    case "impeached":
+      return "Impeachment vote";
+    // The breaking desk: the headline says what happened.
+    case "removed":
+    case "resigned":
+    case "appointed":
+    case "died":
+    case "other":
+      return "Breaking";
     default:
       return "New presidential action";
   }
@@ -118,23 +165,40 @@ export function parseWhNew(raw: unknown): WhAction[] {
       url: typeof o.url === "string" ? o.url : "",
       published_at: typeof o.published_at === "string" ? o.published_at : "",
       kind: typeof o.kind === "string" ? o.kind : "presidential_action",
+      // Only an explicit false silences an entry.
+      ...(o.major === false ? { major: false } : {}),
     });
   }
   return out;
 }
 
+/// The entries worth a notification, out of everything that is new on
+/// this poll: not marked minor, and (for people events) not older than
+/// [PEOPLE_MAX_AGE_MS]. A people event with no readable time is treated
+/// as old, since it cannot be shown to be news.
+export function alertable(whNew: WhAction[], now: Date): WhAction[] {
+  return whNew.filter((a) => {
+    if (a.major === false) return false;
+    if (!isPeopleKind(a.kind)) return true;
+    const at = Date.parse(a.published_at);
+    return Number.isFinite(at) && now.getTime() - at <= PEOPLE_MAX_AGE_MS;
+  });
+}
+
 /// Decides what one poll sends.
-///   * New White House action(s): ONE visible alert. A single action is
-///     named and opens its own page; several at once are counted, named by
-///     the newest, and open The Pulse.
-///   * Otherwise, if a congress.gov / Federal Register watermark moved (or
-///     the caller forced a send): the silent wake.
+///   * New entries worth a notification (see [alertable]): ONE visible
+///     alert. A single entry is named and opens its own page; several at
+///     once are counted, named by the newest, and open the Washington feed.
+///   * Otherwise, if a congress.gov / Federal Register watermark moved,
+///     a minor entry is new, or the caller forced a send: the silent wake.
 ///   * Otherwise nothing.
 export async function planPush(
-  whNew: WhAction[],
+  observed: WhAction[],
   changed: boolean,
   force: boolean,
+  now: Date = new Date(),
 ): Promise<PushPlan> {
+  const whNew = alertable(observed, now);
   if (whNew.length === 1) {
     const a = whNew[0];
     return {
@@ -149,10 +213,15 @@ export async function planPush(
   if (whNew.length > 1) {
     const newest = whNew[0];
     const others = whNew.length - 1;
+    // "Presidential actions" only when that is all they are.
+    const allActions = whNew.every((a) => !isPeopleKind(a.kind));
     return {
       kind: "alert",
-      title: `${whNew.length} new presidential actions`,
-      body: `${newest.title}, and ${others} more.`,
+      title: allActions
+        ? `${whNew.length} new presidential actions`
+        : `${whNew.length} updates from Washington`,
+      // A people headline is already a sentence.
+      body: `${newest.title.replace(/\.$/, "")}, and ${others} more.`,
       route: "/pulse",
       collapseId: await collapseIdFor(whNew.map((a) => a.guid)),
       logTitle: `${whNew.length} actions: ${newest.title}`,

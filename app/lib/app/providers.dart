@@ -122,15 +122,15 @@ final pendingSessionStoreProvider = Provider<PendingSessionStore>(
 /// Initial route, set in main() based on the onboarding flag.
 final initialRouteProvider = Provider<String>((ref) => '/');
 
-/// Controls MaterialApp.themeMode. The student app is a dark-surface
-/// product (DESIGN.md section 1): dark is the default. The Settings screen
-/// can still flip it and persist the choice via SettingsService.
+/// Controls MaterialApp.themeMode. With no saved choice the app follows
+/// the phone's light or dark setting; the Settings screen can pin it to
+/// either and persists the choice.
 final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
   (ref) => ThemeModeNotifier(ref.read(databaseProvider)),
 );
 
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
-  ThemeModeNotifier(this._db) : super(ThemeMode.dark) {
+  ThemeModeNotifier(this._db) : super(ThemeMode.system) {
     _load();
   }
 
@@ -141,10 +141,11 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
     switch (raw) {
       case 'light':
         state = ThemeMode.light;
-      case 'system':
-        state = ThemeMode.system;
-      default:
+      case 'dark':
         state = ThemeMode.dark;
+      default:
+        // Nothing saved, or "system": follow the phone.
+        state = ThemeMode.system;
     }
   }
 

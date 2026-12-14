@@ -9,13 +9,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
-import '../../shared/widgets/neo/neo_kit.dart';
+import '../../../core/haptics/pf_haptics.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 /// Settings flips this to true and navigates home; Home listens and
 /// starts the tour on its next frame.
@@ -31,8 +30,9 @@ class GuidedTour {
   // Spotlight anchors, attached by the toured screens via KeyedSubtree.
   static final readinessKey = GlobalKey(debugLabel: 'tour-readiness');
   static final buttonKey = GlobalKey(debugLabel: 'tour-button');
-  static final verbsKey = GlobalKey(debugLabel: 'tour-verbs');
+  static final washingtonKey = GlobalKey(debugLabel: 'tour-washington');
   static final atlasKey = GlobalKey(debugLabel: 'tour-atlas');
+  static final prepKey = GlobalKey(debugLabel: 'tour-prep');
   static final memoryKey = GlobalKey(debugLabel: 'tour-memory');
 
   /// First-frame check: shows the tour for installs that have never seen
@@ -108,57 +108,55 @@ class _TourOverlayState extends State<_TourOverlay>
   // Instance getter, deliberately not static: statics survive hot
   // reload, which made copy edits invisible mid-session.
   List<_TourStep> get _steps => <_TourStep>[
-    _TourStep(
-      kicker: 'FCLE READINESS',
-      title: 'This band is the whole game',
-      body: 'It projects your FCLE score from everything you answer, '
-          'anywhere in the app. The goal: get the band past the pass '
-          'line of 48 before your exam date.',
-      targetKey: GuidedTour.readinessKey,
-      route: '/',
-    ),
-    _TourStep(
-      kicker: 'THREE DOORS',
-      title: 'Pick a door when you have a mood',
-      body: 'Study picks up the season where you left off. FCLE is the '
-          'exam lane: practice and mock tests. Play is the arcade, '
-          'zero stakes, never burns your streak.',
-      targetKey: GuidedTour.verbsKey,
-    ),
-    _TourStep(
-      kicker: 'THE ONE BUTTON',
-      title: 'When in doubt, press the yellow',
-      body: 'It always holds your highest-impact next step: cards about '
-          'to fade, your weakest exam domain, or today’s round. '
-          'One tap, no decisions.',
-      targetKey: GuidedTour.buttonKey,
-    ),
-    _TourStep(
-      kicker: 'THE ATLAS',
-      title: 'Look anything up',
-      body: 'This tab is the reference: every politician by branch, '
-          'executive orders, new laws, and civic vocabulary, all cited '
-          'to primary sources. Search from here reaches all of it.',
-      targetKey: GuidedTour.atlasKey,
-      route: '/map',
-    ),
-    _TourStep(
-      kicker: 'YOUR MEMORY',
-      title: 'Watch knowledge stick',
-      body: 'Everything you review lands here: what is strong, what is '
-          'fading, and when the app will resurface it, right before '
-          'you would forget.',
-      targetKey: GuidedTour.memoryKey,
-      route: '/memory',
-    ),
-    const _TourStep(
-      kicker: 'THAT IS THE APP',
-      title: 'Band, doors, button, tabs',
-      body: 'Check the band, pick a door, press the yellow when in '
-          'doubt. Replay this tour any time from Settings.',
-      route: '/',
-    ),
-  ];
+        _TourStep(
+          kicker: 'The main card',
+          title: 'Start here each day',
+          body: 'It always holds your highest-impact next step: cards about '
+              'to fade, your weakest exam area, or today’s round. '
+              'One tap, no decisions.',
+          targetKey: GuidedTour.buttonKey,
+          route: '/',
+        ),
+        _TourStep(
+          kicker: 'Today in Washington',
+          title: 'One story a day',
+          body: 'The newest thing Congress or the President did. Tap it '
+              'for the details and the official record.',
+          targetKey: GuidedTour.washingtonKey,
+        ),
+        _TourStep(
+          kicker: 'Exam readiness',
+          title: 'Know where you stand',
+          body: 'This projects your FCLE score from everything you answer, '
+              'anywhere in the app. The goal: get past the pass line of 48 '
+              'before your exam date.',
+          targetKey: GuidedTour.readinessKey,
+        ),
+        _TourStep(
+          kicker: 'Prep',
+          title: 'Practice for the exam',
+          body: 'Your projected score, mock exams and practice by area '
+              'all live on this tab.',
+          targetKey: GuidedTour.prepKey,
+          route: '/fcle',
+        ),
+        _TourStep(
+          kicker: 'Learn',
+          title: 'Look anything up',
+          body: 'This tab is the reference: every politician by branch, '
+              'executive orders, new laws, and civic vocabulary, all cited '
+              'to primary sources. Washington and your memory are here too.',
+          targetKey: GuidedTour.atlasKey,
+          route: '/map',
+        ),
+        const _TourStep(
+          kicker: 'That is the app',
+          title: 'Card, story, readiness, tabs',
+          body: 'Press the main card when in doubt. Replay this tour any '
+              'time from Settings.',
+          route: '/',
+        ),
+      ];
 
   @override
   void initState() {
@@ -176,9 +174,8 @@ class _TourOverlayState extends State<_TourOverlay>
   /// Re-reads the current step's anchor; repaints only when it moved.
   void _track() {
     if (!_tracking || !mounted) return;
-    final box =
-        _steps[_step].targetKey?.currentContext?.findRenderObject()
-            as RenderBox?;
+    final box = _steps[_step].targetKey?.currentContext?.findRenderObject()
+        as RenderBox?;
     if (box == null || !box.attached || !box.hasSize) return;
     final next = (box.localToGlobal(Offset.zero) & box.size).inflate(6);
     final now = _target;
@@ -229,7 +226,7 @@ class _TourOverlayState extends State<_TourOverlay>
   }
 
   void _advance() {
-    HapticFeedback.lightImpact();
+    PfHaptics.tap();
     if (_step + 1 >= _steps.length) {
       Navigator.of(context).pop();
       return;
@@ -263,57 +260,57 @@ class _TourOverlayState extends State<_TourOverlay>
     return Material(
       type: MaterialType.transparency,
       child: Stack(
-      children: [
-        // Hard-edged scrim with a cutout over the explained widget.
-        Positioned.fill(
-          child: CustomPaint(
-            key: const Key('tour-spotlight'),
-            painter: _SpotlightPainter(
-              target: _target,
-              // Lighter when there is no cutout: those steps show a
-              // whole screen, and the user should see it.
-              scrim: Colors.black.withOpacity(_target == null ? 0.5 : 0.78),
-              borderColor: EditorialPalette.signal,
-            ),
-          ),
-        ),
-        Positioned(
-          left: 20,
-          right: 20,
-          top: target != null && fitsBelow ? target.bottom + 14 : null,
-          bottom: target == null || fitsBelow
-              ? null
-              : fitsAbove
-                  ? screen.height - target.top + 14
-                  : 16,
-          child: _target == null
-              ? const SizedBox.shrink()
-              : SafeArea(
-                  child: _CoachCard(
-                    step: step,
-                    index: _step,
-                    total: _steps.length,
-                    onNext: _advance,
-                    onSkip: () => Navigator.of(context).pop(),
-                    theme: theme,
-                  ),
-                ),
-        ),
-        if (_target == null)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _CoachCard(
-                step: step,
-                index: _step,
-                total: _steps.length,
-                onNext: _advance,
-                onSkip: () => Navigator.of(context).pop(),
-                theme: theme,
+        children: [
+          // Scrim with a rounded cutout over the explained widget.
+          Positioned.fill(
+            child: CustomPaint(
+              key: const Key('tour-spotlight'),
+              painter: _SpotlightPainter(
+                target: _target,
+                // Lighter when there is no cutout: those steps show a
+                // whole screen, and the user should see it.
+                scrim: Colors.black.withOpacity(_target == null ? 0.5 : 0.78),
+                borderColor: context.pf.accent,
               ),
             ),
           ),
-      ],
+          Positioned(
+            left: 20,
+            right: 20,
+            top: target != null && fitsBelow ? target.bottom + 14 : null,
+            bottom: target == null || fitsBelow
+                ? null
+                : fitsAbove
+                    ? screen.height - target.top + 14
+                    : 16,
+            child: _target == null
+                ? const SizedBox.shrink()
+                : SafeArea(
+                    child: _CoachCard(
+                      step: step,
+                      index: _step,
+                      total: _steps.length,
+                      onNext: _advance,
+                      onSkip: () => Navigator.of(context).pop(),
+                      theme: theme,
+                    ),
+                  ),
+          ),
+          if (_target == null)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _CoachCard(
+                  step: step,
+                  index: _step,
+                  total: _steps.length,
+                  onNext: _advance,
+                  onSkip: () => Navigator.of(context).pop(),
+                  theme: theme,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -339,13 +336,10 @@ class _CoachCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final last = index == total - 1;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: BoxDecoration(
-        color: neoCardBg(context),
-        border: Border.all(color: neoLine(context), width: 4),
-        boxShadow: [neoShadow(context)],
-      ),
+    final c = context.pf;
+    return PfPanel(
+      color: c.raised,
+      padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,68 +348,52 @@ class _CoachCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${step.kicker} · ${index + 1} OF $total',
-                  style: theme.textTheme.labelSmall,
+                  '${step.kicker} · ${index + 1} of $total',
+                  style: theme.textTheme.labelMedium?.copyWith(color: c.ink3),
                 ),
               ),
-              InkWell(
-                onTap: onSkip,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Text(
-                    'SKIP',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
+              TextButton(onPressed: onSkip, child: const Text('Skip')),
             ],
           ),
+          const SizedBox(height: 2),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Text(step.title, style: theme.textTheme.titleLarge),
+          ),
           const SizedBox(height: 6),
-          Text(step.title, style: theme.textTheme.titleLarge),
-          const SizedBox(height: 6),
-          Text(
-            step.body,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              height: 1.45,
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Text(
+              step.body,
+              style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: [
-              // Step dots: square, like everything else here.
-              for (var i = 0; i < total; i++) ...[
-                Container(
-                  width: i == index ? 14 : 6,
-                  height: 6,
-                  color: i == index
-                      ? EditorialPalette.signal
-                      : neoLineDim(context),
+              ExcludeSemantics(
+                child: Row(
+                  children: [
+                    for (var i = 0; i < total; i++) ...[
+                      Container(
+                        width: i == index ? 18 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: i == index ? c.ink : c.lineStrong,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: 4),
-              ],
+              ),
               const Spacer(),
-              InkWell(
-                onTap: onNext,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: EditorialPalette.signal,
-                    border: Border.all(width: 2),
-                  ),
-                  child: Text(
-                    last ? 'GOT IT' : 'NEXT →',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: EditorialPalette.ink,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
+              PfButton(
+                label: last ? 'Got it' : 'Next',
+                trailingIcon: last ? null : Icons.arrow_forward_rounded,
+                expand: false,
+                onPressed: onNext,
               ),
             ],
           ),
@@ -443,18 +421,19 @@ class _SpotlightPainter extends CustomPainter {
       canvas.drawRect(full, Paint()..color = scrim);
       return;
     }
+    final hole = RRect.fromRectAndRadius(target!, const Radius.circular(24));
     final cutout = Path()
       ..addRect(full)
-      ..addRect(target!)
+      ..addRRect(hole)
       ..fillType = PathFillType.evenOdd;
     canvas.drawPath(cutout, Paint()..color = scrim);
-    // Hard signal frame around the spotlighted widget.
-    canvas.drawRect(
-      target!,
+    // Accent frame around the spotlighted widget.
+    canvas.drawRRect(
+      hole,
       Paint()
         ..color = borderColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
+        ..strokeWidth = 2,
     );
   }
 

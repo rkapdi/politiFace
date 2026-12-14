@@ -6,6 +6,7 @@ import 'package:politiface/features/fcle/application/fcle_providers.dart';
 import 'package:politiface/features/fcle/data/question_bank_loader.dart';
 import 'package:politiface/features/fcle/domain/fcle_question.dart';
 import 'package:politiface/features/fcle/presentation/fcle_hub_screen.dart';
+import 'package:politiface/features/home/application/home_providers.dart';
 
 // Empty bank: enough to render the hub without needing bundled assets.
 const _emptyBank = QuestionBank(<FcleDomain, List<FcleQuestion>>{});
@@ -40,6 +41,9 @@ Widget _app(Map<FcleDomain, DomainReadiness> readiness) {
       lockedQuestionIdsProvider.overrideWith((ref) => <String>{}),
       readinessProvider.overrideWith((ref) => readiness),
       weakestDomainProvider.overrideWith((ref) => null),
+      // The readiness panel at the top of the tab: no signal, no database.
+      readinessSummaryProvider.overrideWith((ref) => null),
+      recentFcleAnswerCountProvider.overrideWith((ref) => 0),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -55,6 +59,10 @@ void main() {
       for (final d in FcleDomain.values)
         d: DomainReadiness(domain: d, accuracy: 0.599, answerCount: 10),
     };
+    // Tall enough that the domain list below the readiness panel is built.
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(_app(readiness));
     await tester.pump();
 

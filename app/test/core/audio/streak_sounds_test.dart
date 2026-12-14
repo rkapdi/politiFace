@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:politiface/core/audio/sound_service.dart';
 import 'package:politiface/core/audio/streak_sounds.dart';
 
 void main() {
@@ -9,13 +8,6 @@ void main() {
         if (isInARowMilestone(n)) n,
     ];
     expect(hits, [5, 10, 20, 30, 40, 50]);
-  });
-
-  test('answer sound: wrong, plain right, or the streak', () {
-    expect(answerSound(correct: false, inARowAfter: 0), SoundEffect.incorrect);
-    expect(answerSound(correct: true, inARowAfter: 4), SoundEffect.correct);
-    expect(answerSound(correct: true, inARowAfter: 5), SoundEffect.streak);
-    expect(answerSound(correct: true, inARowAfter: 11), SoundEffect.correct);
   });
 
   test('day milestones', () {

@@ -168,7 +168,7 @@ void main() {
         location: pulseAlertRoute(_digestId),
       );
 
-      expect(find.text('WHAT IT COVERED'), findsOneWidget);
+      expect(find.text('What it covered'), findsOneWidget);
       // The digest title also sits in the pinned list behind the sheet.
       expect(find.text('5 updates from Washington'), findsWidgets);
       expect(find.text('An Order About Widgets'), findsOneWidget);
@@ -257,12 +257,12 @@ void main() {
         log: [single(), digest()],
         location: '/pulse',
       );
-      expect(find.text('WHAT IT COVERED'), findsNothing);
+      expect(find.text('What it covered'), findsNothing);
 
       router.go(pulseAlertRoute(_digestId));
       await settle(tester);
 
-      expect(find.text('WHAT IT COVERED'), findsOneWidget);
+      expect(find.text('What it covered'), findsOneWidget);
       expect(find.text('HR 8121: Passed Senate'), findsOneWidget);
     } finally {
       await flush(tester, db);
@@ -273,12 +273,12 @@ void main() {
       (tester) async {
     try {
       await pumpPulse(tester, log: [digest()], location: '/pulse');
-      expect(find.text('FROM YOUR NOTIFICATIONS'), findsOneWidget);
+      expect(find.text('From your notifications'), findsOneWidget);
 
       await tester.tap(find.textContaining('5 updates from Washington'));
       await settle(tester);
 
-      expect(find.text('WHAT IT COVERED'), findsOneWidget);
+      expect(find.text('What it covered'), findsOneWidget);
       expect(find.text('HR 8121: Passed House'), findsOneWidget);
       expect(find.text('HR 8121: Passed Senate'), findsOneWidget);
     } finally {
@@ -293,8 +293,8 @@ void main() {
         log: [digest()],
         location: pulseAlertRoute('wash:summary:1999-01-01'),
       );
-      expect(find.text('The Pulse'), findsOneWidget);
-      expect(find.text('WHAT IT COVERED'), findsNothing);
+      expect(find.text('Washington'), findsOneWidget);
+      expect(find.text('What it covered'), findsNothing);
     } finally {
       await flush(tester, db);
     }
@@ -317,7 +317,7 @@ void main() {
 
       // No stored items and nothing in the feed: the sheet still shows what
       // the notification said rather than failing.
-      expect(find.textContaining('DELIVERED'), findsOneWidget);
+      expect(find.textContaining('Delivered'), findsOneWidget);
     } finally {
       await flush(tester, db);
     }

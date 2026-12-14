@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/haptics/pf_haptics.dart';
 import '../features/account/presentation/account_screen.dart';
 import '../features/atlas/presentation/atlas_screen.dart';
 import '../features/atlas/presentation/congress_directory_screen.dart';
@@ -10,6 +11,8 @@ import '../features/atlas/presentation/politician_detail_screen.dart';
 import '../features/atlas/presentation/recent_laws_screen.dart';
 import '../features/atlas/presentation/vocabulary_screen.dart';
 import '../features/class_inbox/presentation/class_inbox_screen.dart';
+import '../features/daily_five/presentation/daily_five_result_screen.dart';
+import '../features/daily_five/presentation/daily_five_screen.dart';
 import '../features/decks/presentation/deck_browser_screen.dart';
 import '../features/endless/presentation/endless_result_screen.dart';
 import '../features/endless/presentation/endless_review_screen.dart';
@@ -31,16 +34,15 @@ import '../features/memory/presentation/memory_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/pulse/presentation/action_detail_screen.dart';
 import '../features/pulse/presentation/bill_detail_screen.dart';
+import '../features/pulse/presentation/order_reader_screen.dart';
 import '../features/pulse/presentation/pulse_screen.dart';
 import '../features/round/presentation/daily_round_screen.dart';
 import '../features/round/presentation/round_review_screen.dart';
 import '../features/session/presentation/session_screen.dart';
 import '../features/session/presentation/summary_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
-import '../features/trivia/presentation/trivia_result_screen.dart';
-import '../features/trivia/presentation/trivia_review_screen.dart';
-import '../features/trivia/presentation/trivia_screen.dart';
 import 'shell_scaffold.dart';
+import 'tab_scroll_to_top.dart';
 
 /// Lets code outside the widget tree (a notification tap) navigate through
 /// the app's single GoRouter instance — see NotificationService.onSelectRoute
@@ -74,6 +76,8 @@ GoRoute argsRoute<T extends Object>({
 GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
       navigatorKey: rootNavigatorKey,
       initialLocation: initialLocation,
+      // A light tick when a new screen has arrived (see PfHaptics.screen).
+      observers: [PfHapticRouteObserver()],
       routes: [
         GoRoute(
           path: '/onboarding',
@@ -84,42 +88,61 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
               ShellScaffold(navigationShell: navigationShell),
           branches: [
             StatefulShellBranch(
+              observers: [PfHapticRouteObserver()],
               routes: [
                 GoRoute(
                   path: '/',
-                  builder: (context, state) => const HomeScreen(),
+                  builder: (context, state) =>
+                      const TabScrollToTop(tab: 0, child: HomeScreen()),
                 ),
               ],
             ),
             StatefulShellBranch(
+              observers: [PfHapticRouteObserver()],
+              routes: [
+                GoRoute(
+                  path: '/fcle',
+                  builder: (context, state) =>
+                      const TabScrollToTop(tab: 1, child: FcleHubScreen()),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              observers: [PfHapticRouteObserver()],
               routes: [
                 GoRoute(
                   path: '/map',
-                  builder: (context, state) => const AtlasScreen(),
+                  builder: (context, state) =>
+                      const TabScrollToTop(tab: 2, child: AtlasScreen()),
                 ),
               ],
             ),
             StatefulShellBranch(
+              observers: [PfHapticRouteObserver()],
               routes: [
                 GoRoute(
-                  path: '/memory',
-                  builder: (context, state) => const MemoryScreen(),
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: '/pulse',
-                  // A Washington notification opens '/pulse?alert=<id>'
-                  // so the screen can go straight to that alert.
-                  builder: (context, state) => PulseScreen(
-                    alertId: state.uri.queryParameters['alert'],
+                  path: '/leaderboard',
+                  builder: (context, state) => const TabScrollToTop(
+                    tab: 3,
+                    child: LeaderboardScreen(),
                   ),
                 ),
               ],
             ),
           ],
+        ),
+        // Washington and Memory open over the tabs, from Today and Learn.
+        GoRoute(
+          path: '/memory',
+          builder: (context, state) => const MemoryScreen(),
+        ),
+        GoRoute(
+          path: '/pulse',
+          // A Washington notification opens '/pulse?alert=<id>' so the
+          // screen can go straight to that alert.
+          builder: (context, state) => PulseScreen(
+            alertId: state.uri.queryParameters['alert'],
+          ),
         ),
         // Full-screen routes — render without the bottom navigation bar.
         GoRoute(
@@ -140,6 +163,16 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
           path: '/round',
           builder: (context, state) => const DailyRoundScreen(),
         ),
+        // Today's 5: the same five questions for everyone, one try a day.
+        GoRoute(
+          path: '/five',
+          builder: (context, state) => const DailyFiveScreen(),
+        ),
+        argsRoute<DailyFiveResultArgs>(
+          path: '/five/result',
+          fallback: '/',
+          builder: (args) => DailyFiveResultScreen(args: args),
+        ),
         GoRoute(
           path: '/summary',
           builder: (context, state) => const SummaryScreen(),
@@ -159,20 +192,6 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(
           path: '/endless',
           builder: (context, state) => const EndlessScreen(),
-        ),
-        GoRoute(
-          path: '/trivia',
-          builder: (context, state) => const TriviaScreen(),
-        ),
-        GoRoute(
-          path: '/trivia/result',
-          builder: (context, state) => const TriviaResultScreen(),
-        ),
-        GoRoute(
-          path: '/trivia/review',
-          builder: (context, state) => TriviaReviewScreen(
-            runId: state.uri.queryParameters['runId'],
-          ),
         ),
         GoRoute(
           path: '/round/review',
@@ -220,6 +239,11 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
           fallback: '/pulse',
           builder: (args) => BillDetailScreen(args: args),
         ),
+        argsRoute<OrderReaderArgs>(
+          path: '/pulse/order',
+          fallback: '/pulse',
+          builder: (args) => OrderReaderScreen(args: args),
+        ),
         // In-app taps pass extra; notification deep links carry query
         // parameters, so both shapes must build the screen.
         GoRoute(
@@ -229,10 +253,6 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
                 ActionDetailArgs.fromQuery(state.uri.queryParameters),
           ),
         ),
-        GoRoute(
-          path: '/leaderboard',
-          builder: (context, state) => const LeaderboardScreen(),
-        ),
         argsRoute<LiveSessionArgs>(
           path: '/live',
           fallback: '/',
@@ -241,10 +261,6 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(
           path: '/class',
           builder: (context, state) => const ClassInboxScreen(),
-        ),
-        GoRoute(
-          path: '/fcle',
-          builder: (context, state) => const FcleHubScreen(),
         ),
         GoRoute(
           path: '/fcle/mock',

@@ -10,10 +10,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../atlas/data/atlas_reference_loader.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../data/pulse_live_service.dart';
 import 'vocab_rich_text.dart';
+
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "Oct 22, 2026" from an ISO date; the raw text when it is not one.
+String _readableDay(String iso) {
+  final d = DateTime.tryParse(iso);
+  return d == null ? iso : '${_months[d.month - 1]} ${d.day}, ${d.year}';
+}
 
 /// Typed navigation payload for `/pulse/bill`, passed via GoRouter
 /// `state.extra` (the same pattern as `/fcle/result` with `MockResult`).
@@ -101,31 +112,14 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     setState(() => _liveSummary = _fetchLiveSummary());
   }
 
-  Widget _sectionLabel(BuildContext context, String label) {
-    final theme = Theme.of(context);
-    return Text(
-      label,
-      style: theme.textTheme.labelSmall?.copyWith(
-        fontWeight: FontWeight.w900,
-        letterSpacing: 1.1,
-        color: theme.colorScheme.brandNavy,
-      ),
-    );
-  }
-
   Widget _attribution(BuildContext context, String? version, String? date) {
-    final theme = Theme.of(context);
     var copy = 'Summary by the Congressional Research Service, the '
         'nonpartisan research arm of the Library of Congress.';
     if (version != null && version.isNotEmpty) {
-      copy += ' Version: $version, $date.';
+      final day = date == null || date.isEmpty ? '' : ', ${_readableDay(date)}';
+      copy += ' Version: $version$day.';
     }
-    return Text(
-      copy,
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
-    );
+    return Text(copy, style: Theme.of(context).textTheme.bodySmall);
   }
 
   Widget _summaryBody(
@@ -133,57 +127,50 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     List<CivicTerm> terms,
     String text,
     bool truncated,
-  ) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        VocabRichText(text: text, terms: terms),
-        if (truncated)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              _truncatedCopy,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+  ) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          VocabRichText(text: text, terms: terms),
+          if (truncated)
+            Padding(
+              padding: const EdgeInsets.only(top: PfSpace.md),
+              child: Text(
+                _truncatedCopy,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          ),
-      ],
-    );
-  }
+        ],
+      );
 
-  Widget _noSummary(BuildContext context) {
-    final theme = Theme.of(context);
-    return Text(
-      _noSummaryCopy,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        height: 1.45,
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
-    );
-  }
+  Widget _noSummary(BuildContext context) => Text(
+        _noSummaryCopy,
+        style: Theme.of(context)
+            .textTheme
+            .bodyMedium
+            ?.copyWith(color: context.pf.ink2),
+      );
 
-  Widget _failedSummary(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          _failedSummaryCopy,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            height: 1.45,
-            color: theme.colorScheme.onSurfaceVariant,
+  Widget _failedSummary(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _failedSummaryCopy,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: context.pf.ink2),
           ),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton(
-          onPressed: _retryLiveSummary,
-          child: const Text('TRY AGAIN'),
-        ),
-      ],
-    );
-  }
+          const SizedBox(height: PfSpace.md),
+          PfButton(
+            label: 'Try again',
+            kind: PfButtonKind.quiet,
+            icon: Icons.refresh_rounded,
+            expand: false,
+            onPressed: _retryLiveSummary,
+          ),
+        ],
+      );
 
   Widget _summarySection(BuildContext context, List<CivicTerm> terms) {
     final args = widget.args;
@@ -192,7 +179,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _attribution(context, args.summaryVersion, args.summaryDate),
-          const SizedBox(height: 10),
+          const SizedBox(height: PfSpace.md),
           _summaryBody(context, terms, args.summary!, args.summaryTruncated),
         ],
       );
@@ -203,7 +190,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+              padding: EdgeInsets.symmetric(vertical: PfSpace.lg),
               child: Center(child: CircularProgressIndicator()),
             );
           }
@@ -214,7 +201,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _attribution(context, live.version, live.date),
-              const SizedBox(height: 10),
+              const SizedBox(height: PfSpace.md),
               _summaryBody(context, terms, live.text, live.truncated),
             ],
           );
@@ -227,6 +214,7 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final args = widget.args;
     final terms =
         ref.watch(atlasReferenceProvider).value?.terms ?? const <CivicTerm>[];
@@ -234,60 +222,69 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(args.bill)),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(
+          PfSpace.page,
+          PfSpace.sm,
+          PfSpace.page,
+          PfSpace.xxl,
+        ),
         children: [
-          Text(
-            args.title,
-            style: theme.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+          Semantics(
+            header: true,
+            child: Text(args.title, style: theme.textTheme.headlineSmall),
           ),
           if (args.originDetail != null)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.only(top: PfSpace.sm),
               child: Text(
                 args.originDetail!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.labelLarge?.copyWith(color: c.ink2),
               ),
             ),
-          const SizedBox(height: 20),
-          _sectionLabel(context, 'WHAT THIS BILL DOES'),
-          const SizedBox(height: 8),
-          _summarySection(context, terms),
-          if (args.action.trim().isNotEmpty) ...[
-            const SizedBox(height: 24),
-            _sectionLabel(context, 'LATEST ACTION'),
-            const SizedBox(height: 8),
-            Text(
-              args.actionDate,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 4),
-            VocabRichText(text: args.action, terms: terms),
-          ],
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () => launchUrl(
-                Uri.parse(args.url),
-                mode: LaunchMode.externalApplication,
-              ),
-              child: const Text('View the official record on congress.gov'),
+          const SizedBox(height: PfSpace.xl),
+          PfPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const PfEyebrow('What this bill does'),
+                const SizedBox(height: PfSpace.sm),
+                _summarySection(context, terms),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
+          if (args.action.trim().isNotEmpty) ...[
+            const SizedBox(height: PfSpace.md),
+            PfPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const PfEyebrow('Latest action'),
+                  const SizedBox(height: PfSpace.sm),
+                  Text(
+                    _readableDay(args.actionDate),
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: PfSpace.xs),
+                  VocabRichText(text: args.action, terms: terms),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: PfSpace.xl),
+          PfButton(
+            label: 'View the official record on congress.gov',
+            kind: PfButtonKind.outline,
+            trailingIcon: Icons.open_in_new_rounded,
+            onPressed: () => launchUrl(
+              Uri.parse(args.url),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+          const SizedBox(height: PfSpace.lg),
           Text(
             'From congress.gov, the official record of Congress. '
             'Politiface adds no commentary.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodySmall,
           ),
         ],
       ),

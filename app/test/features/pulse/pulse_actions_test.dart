@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:politiface/features/atlas/data/atlas_reference_loader.dart';
 import 'package:politiface/features/pulse/data/pulse_live_service.dart';
+import 'package:politiface/features/pulse/domain/order_document.dart';
 import 'package:politiface/features/pulse/presentation/action_detail_screen.dart';
+import 'package:politiface/features/pulse/presentation/order_reader_screen.dart';
+import 'package:politiface/features/today/application/today_providers.dart';
 
 void main() {
   group('parseWhActions', () {
@@ -34,7 +39,7 @@ void main() {
 
     test('handles a missing or empty payload', () {
       expect(parseWhActions({}), isEmpty);
-      expect(parseWhActions({'actions': []}), isEmpty);
+      expect(parseWhActions({'actions': <Object?>[]}), isEmpty);
     });
   });
 
@@ -86,40 +91,71 @@ void main() {
           ActionDetailArgs.fromQuery(Uri.parse(route).queryParameters);
       expect(args.title, 'Renaming Lake Ontario as Lake America');
       expect(args.kind, 'executive_order');
-      expect(args.kindLabel, 'EXECUTIVE ORDER');
+      expect(args.kindLabel, 'Executive order');
       expect(args.date, startsWith('2026-08-27'));
     });
   });
 
-  testWidgets('ActionDetailScreen renders the action with provenance',
-      (tester) async {
+  testWidgets('ActionDetailScreen shows the action in the reader, with '
+      'provenance', (tester) async {
+    const url = 'https://www.whitehouse.gov/presidential-actions/2026/08/'
+        'establishing-the-united-states-space-academy/';
     await tester.pumpWidget(
-      const MaterialApp(
-        home: ActionDetailScreen(
-          args: ActionDetailArgs(
-            title: 'Establishing the United States Space Academy',
-            url: 'https://www.whitehouse.gov/presidential-actions/x/',
-            kind: 'proclamation',
-            date: '2026-08-28T17:20:24.000Z',
+      ProviderScope(
+        overrides: [
+          officialTextProvider.overrideWith(
+            (ref, u) async => const OrderDocument(
+              blocks: [
+                OrderBlock(
+                  OrderBlockKind.paragraph,
+                  'The Academy shall open within one year.',
+                ),
+              ],
+              signedLine: 'Pat Example.',
+            ),
+          ),
+          atlasReferenceProvider.overrideWith(
+            (ref) async => const AtlasReference(
+              orders: [],
+              terms: [],
+              laws: [],
+              bills: [],
+              ordersUpdated: '',
+              lawsCongress: 0,
+            ),
+          ),
+          portraitIndexProvider
+              .overrideWith((ref) async => PortraitIndex.empty),
+        ],
+        child: const MaterialApp(
+          home: ActionDetailScreen(
+            args: ActionDetailArgs(
+              title: 'Establishing the United States Space Academy',
+              url: url,
+              kind: 'proclamation',
+              date: '2026-08-28T17:20:24.000Z',
+            ),
           ),
         ),
       ),
     );
-    expect(find.text('PROCLAMATION'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Proclamation'), findsOneWidget);
     expect(
       find.text('Establishing the United States Space Academy'),
       findsOneWidget,
     );
-    expect(find.textContaining('Announced 2026-08-28'), findsOneWidget);
+    expect(find.text('Announced Aug 28, 2026'), findsOneWidget);
     expect(
       find.textContaining('Federal Register publishes'),
       findsOneWidget,
     );
-    expect(find.text('Read the full text at whitehouse.gov'), findsOneWidget);
-    // FilledButton.icon builds a private subtype; match by predicate.
+    // The text is read here; the official page is one tap away.
     expect(
-      find.byWidgetPredicate((w) => w is FilledButton),
-      findsOneWidget,
+      find.textContaining('The Academy shall open', findRichText: true),
+      findsWidgets,
     );
+    expect(find.text('In short'), findsOneWidget);
+    expect(find.byTooltip('Open the official page'), findsOneWidget);
   });
 }

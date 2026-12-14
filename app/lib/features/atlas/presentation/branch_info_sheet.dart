@@ -1,32 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
 import '../../curriculum/domain/curriculum.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../data/atlas_data_provider.dart';
 import '../data/branch_info_loader.dart';
+
+/// The round badge that identifies a branch: its icon in ink on the soft
+/// accent wash. The same for every branch, so the icon does the telling.
+class BranchBadge extends StatelessWidget {
+  const BranchBadge({required this.icon, this.size = 44, super.key});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pf;
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: Icon(icon, size: size * 0.5, color: c.ink),
+      ),
+    );
+  }
+}
 
 /// Library-style detail sheet for a branch. Opens when the user taps the
 /// branch header in the Atlas. Read-only, scannable, links into the
 /// chapters of the round where the branch shows up.
 class BranchInfoSheet extends ConsumerWidget {
   const BranchInfoSheet({
-    required this.branch, super.key,
+    required this.branch,
+    super.key,
     this.scrollController,
   });
 
   final AtlasBranch branch;
   final ScrollController? scrollController;
 
-  static Future<void> show(BuildContext context, AtlasBranch branch) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-      ),
-      builder: (ctx) => DraggableScrollableSheet(
+  // Surface colour and corner radius come from the theme's sheet style.
+  static Future<void> show(BuildContext context, AtlasBranch branch) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => DraggableScrollableSheet(
           initialChildSize: 0.7,
           minChildSize: 0.4,
           maxChildSize: 0.95,
@@ -36,11 +58,11 @@ class BranchInfoSheet extends ConsumerWidget {
             scrollController: controller,
           ),
         ),
-    );
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final c = context.pf;
     final infoAsync = ref.watch(branchInfoLibraryProvider);
     final curriculumAsync = ref.watch(curriculumProvider);
 
@@ -54,22 +76,21 @@ class BranchInfoSheet extends ConsumerWidget {
         Container(
           width: 36,
           height: 4,
-          margin: const EdgeInsets.only(top: 10, bottom: 4),
+          margin: const EdgeInsets.only(top: PfSpace.md, bottom: PfSpace.xs),
           decoration: BoxDecoration(
-            color: theme.colorScheme.outlineVariant,
+            color: c.lineStrong,
             borderRadius: BorderRadius.circular(2),
           ),
-        ),
-        // Branch color strip — same accent the card uses.
-        Container(
-          height: 4,
-          color: branch.color,
-          margin: const EdgeInsets.symmetric(horizontal: 20),
         ),
         Expanded(
           child: SingleChildScrollView(
             controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            padding: const EdgeInsets.fromLTRB(
+              PfSpace.page,
+              PfSpace.lg,
+              PfSpace.page,
+              PfSpace.xxl,
+            ),
             child: info == null
                 ? _Loading(branch: branch)
                 : _Body(
@@ -95,13 +116,14 @@ class _Loading extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 40),
       child: Column(
         children: [
+          BranchBadge(icon: branch.icon),
+          const SizedBox(height: PfSpace.md),
           Text(
-            branch.title.toUpperCase(),
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
+            branch.title,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: PfSpace.lg),
           const CircularProgressIndicator(strokeWidth: 2),
         ],
       ),
@@ -123,6 +145,7 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final related = <Chapter>[];
     if (curriculum != null) {
       for (final id in info.relatedChapterIds) {
@@ -134,124 +157,75 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Eyebrow + title.
-        Text(
-          'THE BRANCH',
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            letterSpacing: 1.8,
-            fontWeight: FontWeight.w800,
-          ),
+        // The branch's badge, then eyebrow and title.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: BranchBadge(icon: branch.icon, size: 52),
         ),
-        const SizedBox(height: 4),
-        Text(
-          info.title,
-          style: theme.textTheme.displaySmall?.copyWith(
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.4,
-          ),
+        const SizedBox(height: PfSpace.md),
+        const PfEyebrow('The branch'),
+        const SizedBox(height: PfSpace.xs),
+        Semantics(
+          header: true,
+          child: Text(info.title, style: theme.textTheme.headlineMedium),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: PfSpace.xs),
         Text(
           info.short,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-          ),
+          style: theme.textTheme.titleMedium?.copyWith(color: c.ink2),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: PfSpace.lg),
         // Summary paragraph.
-        Text(
-          info.summary,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            height: 1.45,
-          ),
-        ),
-        const SizedBox(height: 24),
-        const _SectionHeader(label: 'QUICK FACTS'),
-        const SizedBox(height: 10),
+        Text(info.summary, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: PfSpace.xxl),
+        const _SectionHeader(label: 'Quick facts'),
+        const SizedBox(height: PfSpace.md),
         for (final fact in info.quickFacts)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: PfSpace.sm),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   margin: const EdgeInsets.only(top: 8, right: 10),
-                  width: 4,
-                  height: 4,
+                  width: 5,
+                  height: 5,
                   decoration: BoxDecoration(
-                    color: branch.color,
+                    color: c.ink3,
+                    shape: BoxShape.circle,
                   ),
                 ),
                 Expanded(
-                  child: Text(
-                    fact,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      height: 1.4,
-                    ),
-                  ),
+                  child: Text(fact, style: theme.textTheme.bodyMedium),
                 ),
               ],
             ),
           ),
         if (related.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          const _SectionHeader(label: 'IN THE ROUND'),
-          const SizedBox(height: 10),
+          const SizedBox(height: PfSpace.lg),
+          const _SectionHeader(label: 'In the round'),
+          const SizedBox(height: PfSpace.md),
           for (final ch in related)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: PfSpace.sm),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                padding: const EdgeInsets.all(PfSpace.lg),
                 decoration: BoxDecoration(
-                  border: Border.all(
-                    color: theme.colorScheme.outline,
-                    width: 1.5,
-                  ),
-                  borderRadius: const BorderRadius.all(Radius.circular(6)),
+                  color: c.raised,
+                  borderRadius: BorderRadius.circular(PfRadius.lg),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: EditorialPalette.ochre,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      child: Text(
-                        'CH ${ch.order}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: EditorialPalette.ink,
-                          letterSpacing: 1.2,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            ch.title,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            ch.subtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
+                    PfPill(label: 'Chapter ${ch.order}'),
+                    const SizedBox(height: PfSpace.sm),
+                    Text(ch.title, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      ch.subtitle,
+                      style: theme.textTheme.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -263,38 +237,14 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// A section heading inside the sheet.
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.label});
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 1,
-            color: theme.colorScheme.outlineVariant,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            letterSpacing: 1.6,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Container(
-            height: 1,
-            color: theme.colorScheme.outlineVariant,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+        header: true,
+        child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+      );
 }

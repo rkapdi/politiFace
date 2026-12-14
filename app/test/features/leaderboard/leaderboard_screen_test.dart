@@ -58,7 +58,7 @@ void main() {
       find.widgetWithText(TextField, 'Class code'),
       'ABC123',
     );
-    await tester.tap(find.text('JOIN CLASS'));
+    await tester.tap(find.text('Join class'));
     await tester.pump();
 
     // Client-side validation stops it before the network call, and no
@@ -73,7 +73,7 @@ void main() {
       find.widgetWithText(TextField, 'Your name (as your professor knows you)'),
       'A',
     );
-    await tester.tap(find.text('JOIN CLASS'));
+    await tester.tap(find.text('Join class'));
     await tester.pump();
     expect(api.joinCalls, isEmpty);
 
@@ -82,10 +82,14 @@ void main() {
       find.widgetWithText(TextField, 'Your name (as your professor knows you)'),
       'Jordan Rivera',
     );
-    await tester.tap(find.text('JOIN CLASS'));
+    await tester.tap(find.text('Join class'));
     await tester.pump();
 
     expect(api.joinCalls, [(code: 'ABC123', rosterName: 'Jordan Rivera')]);
     expect(joinedId, 'cohort-1');
+
+    // The "joined" haptic waits a beat behind the button's own tap tick;
+    // let it play before the test ends.
+    await tester.pump(const Duration(milliseconds: 100));
   });
 }

@@ -7,13 +7,14 @@
 // one, so a backgrounded or killed app loses nothing already given.
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/feedback/pf_feedback.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/mock_session_provider.dart';
-import '../domain/fcle_question.dart';
+import '../domain/mock_engine.dart';
 import '../domain/mock_session.dart';
 
 class MockExamScreen extends ConsumerStatefulWidget {
@@ -52,11 +53,20 @@ class _MockExamScreenState extends ConsumerState<MockExamScreen> {
       );
     } else {
       setState(() => _finishing = true);
+      // Scoring can take a moment on a weak connection: a soft pulse says
+      // the app is working on it. It fades by itself after a few seconds
+      // and stops the moment the score is ready.
+      final feedback = ref.read(feedbackProvider)..startThinking();
       _pending.add(
         session.submit(q, chosen).catchError((Object _) {}),
       );
-      await Future.wait(_pending);
-      final result = await session.finish();
+      final MockResult result;
+      try {
+        await Future.wait(_pending);
+        result = await session.finish();
+      } finally {
+        feedback.stopThinking();
+      }
 
       // Count completed mocks. The server counter (baseline decider) only
       // moves for server-backed attempts; local mocks never consume the
@@ -90,11 +100,11 @@ class _MockExamScreenState extends ConsumerState<MockExamScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('KEEP GOING'),
+            child: const Text('Keep going'),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('LEAVE'),
+            child: const Text('Leave'),
           ),
         ],
       ),
@@ -150,7 +160,7 @@ class _MockExamScreenState extends ConsumerState<MockExamScreen> {
           title: Text('Question ${_index + 1} of $total'),
           leading: IconButton(
             tooltip: 'Leave mock',
-            icon: const Icon(Icons.close),
+            icon: const CloseButtonIcon(),
             onPressed: () async {
               final router = GoRouter.of(context);
               if (await _confirmExit()) router.pop();
@@ -159,137 +169,70 @@ class _MockExamScreenState extends ConsumerState<MockExamScreen> {
         ),
         body: Column(
           children: [
-            LinearProgressIndicator(
-              value: (_index + 1) / total,
-              minHeight: 3,
+            Padding(
+              padding:
+                  const EdgeInsets.fromLTRB(PfSpace.page, 4, PfSpace.page, 0),
+              // The app bar title already says "Question 3 of 80".
+              child: ExcludeSemantics(
+                child: PfProgressBar(
+                  value: (_index + 1) / total,
+                  height: 8,
+                  onPanel: false,
+                ),
+              ),
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(
+                  PfSpace.page,
+                  PfSpace.xl,
+                  PfSpace.page,
+                  PfSpace.xl,
+                ),
                 children: [
-                  Text(
-                    q.domain.label.toUpperCase(),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.6,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    q.stem,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700, height: 1.35),
-                  ),
-                  const SizedBox(height: 20),
+                  PfEyebrow(q.domain.label),
+                  const SizedBox(height: PfSpace.sm),
+                  Text(q.stem, style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: PfSpace.xl),
+                  // No feedback until the end, so a tile is only ever idle
+                  // or selected.
                   for (final option in q.options)
-                    _OptionTile(
-                      option: option,
-                      selected: _selectedKey == option.key,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selectedKey = option.key);
-                      },
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: PfSpace.sm),
+                      child: MergeSemantics(
+                        child: PfOptionTile(
+                          letter: option.key,
+                          text: option.text,
+                          state: _selectedKey == option.key
+                              ? PfOptionState.selected
+                              : PfOptionState.idle,
+                          onTap: () =>
+                              setState(() => _selectedKey = option.key),
+                        ),
+                      ),
                     ),
                 ],
               ),
             ),
             SafeArea(
+              top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _selectedKey == null || _finishing
-                        ? null
-                        : () => _next(session),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(6)),
-                      ),
-                    ),
-                    child: _finishing
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            _index + 1 == total ? 'FINISH MOCK' : 'NEXT',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                  ),
+                padding: const EdgeInsets.fromLTRB(
+                  PfSpace.page,
+                  PfSpace.sm,
+                  PfSpace.page,
+                  PfSpace.md,
+                ),
+                child: PfButton(
+                  label: _index + 1 == total ? 'Finish mock' : 'Next',
+                  loading: _finishing,
+                  onPressed: _selectedKey == null || _finishing
+                      ? null
+                      : () => _next(session),
                 ),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionTile extends StatelessWidget {
-  const _OptionTile({
-    required this.option,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final FcleOption option;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final borderColor =
-        selected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: MergeSemantics(
-        child: Semantics(
-          button: true,
-          selected: selected,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(6),
-            onTap: onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                border: Border.all(color: borderColor, width: selected ? 2 : 1),
-                borderRadius: BorderRadius.circular(6),
-                color: selected
-                    ? theme.colorScheme.primary.withOpacity(0.06)
-                    : null,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    option.key.toUpperCase(),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: selected
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      option.text,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.3),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

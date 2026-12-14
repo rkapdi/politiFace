@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/haptics/pf_haptics.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import 'account_section.dart';
 
 /// Whether the nudge should render: configured build + signed out + never
@@ -42,51 +44,44 @@ class AccountNudgeCard extends ConsumerWidget {
     if (!visible) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Keep your progress',
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Sign in to save your streak and cards across devices.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+    return PfPanel(
+      padding: const EdgeInsets.all(PfSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Keep your progress', style: theme.textTheme.titleMedium),
+          const SizedBox(height: PfSpace.xs),
+          Text(
+            'Sign in to save your streak and cards across devices.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.pf.ink2,
+            ),
+          ),
+          const SizedBox(height: PfSpace.md),
+          // Quiet on purpose: the summary screen keeps its own primary
+          // action. A Wrap, so the pair stacks at large text sizes.
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: PfSpace.sm,
+            runSpacing: PfSpace.sm,
+            children: [
+              TextButton(
+                onPressed: () {
+                  PfHaptics.tap();
+                  _dismiss(ref);
+                },
+                child: const Text('Not now'),
               ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => _dismiss(ref),
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  child: const Text('NOT NOW'),
-                ),
-                TextButton(
-                  onPressed: () => showAccountSignInSheet(context, ref),
-                  child: const Text('SIGN IN'),
-                ),
-              ],
-            ),
-          ],
-        ),
+              PfButton(
+                label: 'Sign in',
+                kind: PfButtonKind.quiet,
+                expand: false,
+                onPressed: () => showAccountSignInSheet(context, ref),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

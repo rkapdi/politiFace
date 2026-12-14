@@ -1,20 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/haptics/pf_haptics.dart';
 import '../../shared/widgets/feedback_motion.dart';
-import '../../trivia/presentation/share_card_renderer.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/share_card_renderer.dart';
 import '../application/endless_controller.dart';
 import 'endless_share_card.dart';
 
-/// Post-run summary for an ended Endless session. Mirrors the structure of
-/// [TriviaResultScreen]: hero stats, share button, review CTA, dismiss.
+/// Post-run summary for an ended Endless session: the best streak on the
+/// screen's one accent panel, then share, review and done.
 class EndlessResultScreen extends ConsumerStatefulWidget {
   const EndlessResultScreen({super.key});
 
@@ -65,7 +66,6 @@ class _EndlessResultScreenState extends ConsumerState<EndlessResultScreen> {
 
   Future<void> _onShare() async {
     if (_isSharing) return;
-    HapticFeedback.lightImpact();
     final originRect = _shareOriginRect();
     setState(() => _isSharing = true);
     try {
@@ -84,6 +84,7 @@ class _EndlessResultScreenState extends ConsumerState<EndlessResultScreen> {
       debugPrint('[endless-share] render failed: $e\n$st');
       unawaited(Sentry.captureException(e, stackTrace: st));
       if (!mounted) return;
+      PfHaptics.error();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Image share unavailable.'),
@@ -97,11 +98,13 @@ class _EndlessResultScreenState extends ConsumerState<EndlessResultScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = context.pf;
     final state = ref.watch(endlessControllerProvider).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Run Complete'),
+        title: const Text('Run complete'),
         automaticallyImplyLeading: false,
       ),
       body: OverlayPortal(
@@ -134,102 +137,110 @@ class _EndlessResultScreenState extends ConsumerState<EndlessResultScreen> {
           );
         },
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Text(
-                  'BEST STREAK',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        letterSpacing: 2,
-                        fontWeight: FontWeight.w900,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                  textAlign: TextAlign.center,
+          // The panel sits in the middle when everything fits, and the
+          // screen scrolls when it does not (large text).
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                PfSpace.page,
+                PfSpace.lg,
+                PfSpace.page,
+                PfSpace.md,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (box.maxHeight - PfSpace.lg - PfSpace.md)
+                      .clamp(0.0, double.infinity),
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: CountUpText(
-                    value: state?.bestStreak ?? 0,
-                    format: (n) => '$n',
-                    style: const TextStyle(
-                      fontSize: 130,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFE67E22),
-                      height: 1,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ).animate().scale(
-                        begin: const Offset(0.6, 0.6),
-                        end: const Offset(1, 1),
-                        duration: 460.ms,
-                        curve: Curves.elasticOut,
-                      ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  state == null
-                      ? ''
-                      : '${state.totalCorrect}/${state.totalAnswered} correct',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                ).animate().fade(delay: 360.ms, duration: 320.ms),
-                const Spacer(),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    key: _shareButtonKey,
-                    onPressed: _isSharing ? null : _onShare,
-                    icon: _isSharing
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.ios_share_rounded, size: 18),
-                    label: Text(_isSharing ? 'Preparing…' : 'Share'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: TextButton.icon(
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          context.push('/endless/review');
-                        },
-                        icon: const Icon(Icons.fact_check_outlined, size: 16),
-                        label: const Text('View Run'),
+                    const SizedBox.shrink(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: PfSpace.xl),
+                      child: PfPanel(
+                        color: c.accent,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: PfSpace.xl,
+                          vertical: PfSpace.xxl,
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Best streak',
+                              style: theme.textTheme.labelLarge
+                                  ?.copyWith(color: c.onAccent),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: PfSpace.sm),
+                            Center(
+                              child: CountUpText(
+                                value: state?.bestStreak ?? 0,
+                                format: (n) => '$n',
+                                // The run's best streak is felt as it
+                                // counts up, with a firmer last beat when
+                                // it lands.
+                                hapticTicks: true,
+                                style: theme.textTheme.displayLarge
+                                    ?.copyWith(color: c.onAccent),
+                              ).animate().scale(
+                                    begin: const Offset(0.6, 0.6),
+                                    end: const Offset(1, 1),
+                                    duration: 460.ms,
+                                    curve: Curves.elasticOut,
+                                  ),
+                            ),
+                            const SizedBox(height: PfSpace.sm),
+                            Text(
+                              state == null
+                                  ? ''
+                                  : '${state.totalCorrect}/${state.totalAnswered} correct',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(color: c.onAccent),
+                            ).animate().fade(delay: 360.ms, duration: 320.ms),
+                          ],
+                        ),
                       ),
                     ),
-                    Expanded(
-                      child: TextButton.icon(
-                        onPressed: () {
-                          HapticFeedback.lightImpact();
-                          // Reset the controller so the next Endless launch
-                          // starts fresh — otherwise the user would re-enter
-                          // an ended run.
-                          ref.read(endlessControllerProvider.notifier).reset();
-                          context.go('/');
-                        },
-                        icon: const Icon(Icons.check_rounded, size: 16),
-                        label: const Text('Done'),
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PfButton(
+                          key: _shareButtonKey,
+                          label: _isSharing ? 'Preparing…' : 'Share',
+                          icon: Icons.ios_share_rounded,
+                          loading: _isSharing,
+                          onPressed: _isSharing ? null : _onShare,
+                        ),
+                        const SizedBox(height: PfSpace.sm),
+                        PfButton(
+                          kind: PfButtonKind.outline,
+                          label: 'View run',
+                          icon: Icons.fact_check_outlined,
+                          onPressed: () => context.push('/endless/review'),
+                        ),
+                        const SizedBox(height: PfSpace.sm),
+                        PfButton(
+                          kind: PfButtonKind.quiet,
+                          label: 'Done',
+                          icon: Icons.check_rounded,
+                          onPressed: () {
+                            // Reset the controller so the next Endless
+                            // launch starts fresh; otherwise the user
+                            // would re-enter an ended run.
+                            ref
+                                .read(endlessControllerProvider.notifier)
+                                .reset();
+                            context.go('/');
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

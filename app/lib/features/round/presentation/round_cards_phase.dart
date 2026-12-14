@@ -1,24 +1,24 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
-import '../../../core/audio/sound_service.dart';
+import '../../../core/feedback/pf_feedback.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../shared/widgets/card_avatar.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../domain/round_state.dart';
 
-/// Cards phase of the daily round. Renders the current ungraded card with
-/// a flip-to-answer interaction, then grade buttons. Advances via
-/// [DailyRoundController.gradeCard].
+/// Cards phase of the daily round. Renders the current ungraded card as a
+/// flash card on a panel with a flip-to-answer interaction, then the grade
+/// buttons. Advances via [DailyRoundController.gradeCard].
 ///
-/// Visually mirrors the existing free-explore SessionScreen card view so
-/// the gesture vocabulary (tap to reveal, grade button row) is consistent
-/// across the two flows. Phase 3 keeps things text-only for the chapter
-/// round; photo rendering comes back when the curriculum content layer
-/// catches up.
+/// Mirrors the free-explore SessionScreen card view so the gesture
+/// vocabulary (tap to reveal, grade button row) is the same across the two
+/// flows. The two sides of the card are told apart by a label ("Know
+/// this?" and "Answer"), and each grade by a word, an icon and its shape,
+/// never by colour.
 class RoundCardsPhase extends ConsumerStatefulWidget {
   const RoundCardsPhase({required this.state, super.key});
   final DailyRoundState state;
@@ -41,13 +41,18 @@ class _RoundCardsPhaseState extends ConsumerState<RoundCardsPhase> {
 
   void _reveal() {
     if (_revealed) return;
-    HapticFeedback.lightImpact();
-    ref.read(soundServiceProvider).play(SoundEffect.flip);
+    ref.read(feedbackProvider).play(PfMoment.cardFlip);
     setState(() => _revealedCardId = _card.cardId);
   }
 
   Future<void> _grade(int grade) async {
-    HapticFeedback.lightImpact();
+    // "Again" (grade 0) is the one grade that changes what happens next,
+    // so it gets a firmer pulse, the same as in a flashcard session.
+    if (grade == 0) {
+      PfHaptics.medium();
+    } else {
+      PfHaptics.tap();
+    }
     final idx = _index;
     await ref.read(dailyRoundControllerProvider.notifier).gradeCard(idx, grade);
   }
@@ -55,126 +60,117 @@ class _RoundCardsPhaseState extends ConsumerState<RoundCardsPhase> {
   Future<void> _gotIt() async {
     // Teach-first concept: a single acknowledge grades 'good' through the
     // normal pipeline (it's the card's first review, so FSRS schedules it).
-    HapticFeedback.lightImpact();
+    PfHaptics.tap();
     await ref.read(dailyRoundControllerProvider.notifier).gradeCard(_index, 2);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final total = widget.state.cards.length;
     final completed = widget.state.cards.where((c) => c.grade != null).length;
     final progress = total == 0 ? 0.0 : completed / total;
+    final progressLabel = 'Card ${completed + 1} of $total';
 
     if (_card.teachFirst && _card.grade == null) {
       return _TeachCard(
         key: ValueKey('teach-${_card.cardId}'),
         card: _card,
-        progressLabel: 'CARD ${completed + 1} OF $total',
+        progressLabel: progressLabel,
         progress: progress,
         onGotIt: _gotIt,
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Progress strip — magazine-style hairline.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 4,
-              backgroundColor: theme.colorScheme.surfaceContainerHigh,
-              valueColor: AlwaysStoppedAnimation(theme.colorScheme.brandOchre),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'CARD ${completed + 1} OF $total',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              letterSpacing: 1.6,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 28),
-          Expanded(
-            child: GestureDetector(
-              onTap: _reveal,
-              behavior: HitTestBehavior.opaque,
-              child: Center(
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: PfSpace.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PfSpace.page),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _RoundProgress(label: progressLabel, progress: progress),
+            const SizedBox(height: PfSpace.lg),
+            Expanded(
+              child: GestureDetector(
+                onTap: _reveal,
+                behavior: HitTestBehavior.opaque,
                 child: _FlipCard(
                   key: ValueKey(_card.cardId),
                   revealed: _revealed,
-                  front: _CardFront(card: _card),
-                  back: _CardBack(card: _card),
+                  front: _CardFace(child: _CardFront(card: _card)),
+                  back: _CardFace(child: _CardBack(card: _card)),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 56,
-            child: _revealed
-                ? Row(
-                    children: [
-                      Expanded(
-                        child: _gradeBtn(
-                          'AGAIN',
-                          0,
-                          EditorialPalette.actionRed,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _gradeBtn('HARD', 1, EditorialPalette.ochre),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _gradeBtn(
-                          'GOOD',
-                          2,
-                          EditorialPalette.civicGreen,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _gradeBtn('EASY', 3, EditorialPalette.civicNavy),
-                      ),
-                    ],
-                  )
-                : SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _reveal,
-                      child: const Text('REVEAL'),
+            const SizedBox(height: PfSpace.lg),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 64),
+              child: _revealed
+                  ? _GradeBar(onGrade: _grade)
+                  : Align(
+                      alignment: Alignment.bottomCenter,
+                      child: PfButton(label: 'Reveal', onPressed: _reveal),
                     ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget _gradeBtn(String label, int grade, Color color) => FilledButton(
-        onPressed: () => _grade(grade),
-        style: FilledButton.styleFrom(
-          backgroundColor: color,
-          // White fails AA on the ochre fill (2.4:1); ink passes (7.15:1).
-          foregroundColor: color == EditorialPalette.ochre
-              ? EditorialPalette.ink
-              : Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1,
-            fontSize: 12,
+/// The thin progress bar and "Card 2 of 5" count above the card.
+class _RoundProgress extends StatelessWidget {
+  const _RoundProgress({required this.label, required this.progress});
+  final String label;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: ExcludeSemantics(
+              child: PfProgressBar(
+                value: progress.clamp(0.0, 1.0),
+                height: 8,
+                onPanel: false,
+              ),
+            ),
+          ),
+          const SizedBox(width: PfSpace.md),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      );
+}
+
+/// One side of the flash card: a panel that fills the space it is given,
+/// with its content centred, and scrolls when the text is larger than the
+/// card.
+class _CardFace extends StatelessWidget {
+  const _CardFace({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PfPanel(
+        padding: EdgeInsets.zero,
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.all(PfSpace.xl),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: math.max(0, box.maxWidth - PfSpace.xl * 2),
+                minHeight: math.max(0, box.maxHeight - PfSpace.xl * 2),
+              ),
+              child: Center(child: child),
+            ),
           ),
         ),
-        child: Text(label),
       );
 }
 
@@ -185,39 +181,30 @@ class _CardFront extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          decoration: BoxDecoration(
-            color: EditorialPalette.ochre,
-            borderRadius: BorderRadius.circular(2),
-          ),
-          child: Text(
-            'KNOW THIS?',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: EditorialPalette.ink,
-              letterSpacing: 1.8,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const SizedBox(height: 28),
+        const PfPill(label: 'Know this?', icon: Icons.help_outline_rounded),
+        const SizedBox(height: PfSpace.xl),
         Text(
           card.prompt,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            height: 1.2,
-          ),
+          style: theme.textTheme.headlineMedium,
         ),
-        const SizedBox(height: 24),
-        Text(
-          'Tap to reveal',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+        const SizedBox(height: PfSpace.xl),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.touch_app_outlined, size: 16, color: c.ink3),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Tap to reveal',
+                style: theme.textTheme.bodySmall?.copyWith(color: c.ink3),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -231,54 +218,52 @@ class _CardBack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final showAvatar = card.politicianName != null;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (showAvatar) ...[
-            ResponsiveCardAvatar(
-              name: card.politicianName!,
-              photoUrl: card.photoUrl,
-              factor: 0.26,
-              minRadius: 64,
-              maxRadius: 96,
-            ),
-            const SizedBox(height: 14),
-          ],
-          Text(
-            card.prompt,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
-            ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const PfPill(label: 'Answer', tone: PfTone.strong),
+        const SizedBox(height: PfSpace.lg),
+        if (showAvatar) ...[
+          ResponsiveCardAvatar(
+            name: card.politicianName!,
+            photoUrl: card.photoUrl,
+            factor: 0.26,
+            minRadius: 64,
+            maxRadius: 96,
           ),
-          const SizedBox(height: 12),
-          Container(
-            height: 1.5,
-            width: 40,
-            color: EditorialPalette.rule,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            card.answer,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              height: 1.25,
-            ),
-          ),
+          const SizedBox(height: PfSpace.lg),
         ],
-      ),
+        Text(
+          card.prompt,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(color: c.ink2),
+        ),
+        const SizedBox(height: PfSpace.md),
+        Container(
+          height: 2,
+          width: 40,
+          decoration: BoxDecoration(
+            color: c.lineStrong,
+            borderRadius: BorderRadius.circular(1),
+          ),
+        ),
+        const SizedBox(height: PfSpace.lg),
+        Text(
+          card.answer,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall,
+        ),
+      ],
     );
   }
 }
 
-/// 3D Y-axis flip between [front] and [back]. Same shape as the existing
-/// session screen's flip card — copied (not extracted) for now so we
-/// don't have to widen the session module's public API for one consumer.
+/// 3D Y-axis flip between [front] and [back]. Same shape as the session
+/// screen's flip card, copied (not extracted) so the session module's
+/// public API does not widen for one consumer. Under Reduce Motion the
+/// card swaps sides without turning.
 class _FlipCard extends StatelessWidget {
   const _FlipCard({
     required this.revealed,
@@ -299,7 +284,9 @@ class _FlipCard extends StatelessWidget {
           begin: revealed ? 1.0 : 0.0,
           end: revealed ? 1.0 : 0.0,
         ),
-        duration: const Duration(milliseconds: 480),
+        duration: MediaQuery.of(context).disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 480),
         curve: Curves.easeInOutCubic,
         builder: (context, value, _) {
           final showingFront = value < 0.5;
@@ -321,9 +308,139 @@ class _FlipCard extends StatelessWidget {
       );
 }
 
+/// How a grade button is drawn. The shape carries the meaning alongside
+/// the word and the icon: "Again" is hollow, "Hard" is a quiet fill, and
+/// the two recalled grades are filled.
+enum _GradeLook { hollow, quiet, filled }
+
+/// The four grade buttons, shown once the answer is revealed. Grades run
+/// 0 (Again) to 3 (Easy).
+class _GradeBar extends StatelessWidget {
+  const _GradeBar({required this.onGrade});
+  final void Function(int grade) onGrade;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: _GradeButton(
+              label: 'Again',
+              icon: Icons.replay_rounded,
+              look: _GradeLook.hollow,
+              onPressed: () => onGrade(0),
+            ),
+          ),
+          const SizedBox(width: PfSpace.sm),
+          Expanded(
+            child: _GradeButton(
+              label: 'Hard',
+              icon: Icons.hourglass_bottom_rounded,
+              look: _GradeLook.quiet,
+              onPressed: () => onGrade(1),
+            ),
+          ),
+          const SizedBox(width: PfSpace.sm),
+          Expanded(
+            child: _GradeButton(
+              label: 'Good',
+              icon: Icons.check_rounded,
+              look: _GradeLook.filled,
+              onPressed: () => onGrade(2),
+            ),
+          ),
+          const SizedBox(width: PfSpace.sm),
+          Expanded(
+            child: _GradeButton(
+              label: 'Easy',
+              icon: Icons.done_all_rounded,
+              look: _GradeLook.filled,
+              onPressed: () => onGrade(3),
+            ),
+          ),
+        ],
+      );
+}
+
+/// One grade: an icon over a word on a rounded tile. It fires no haptic of
+/// its own, because the grade handler chooses the pulse (a firmer one for
+/// "Again").
+class _GradeButton extends StatelessWidget {
+  const _GradeButton({
+    required this.label,
+    required this.icon,
+    required this.look,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final _GradeLook look;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = context.pf;
+    final (bg, fg, side) = switch (look) {
+      _GradeLook.hollow => (
+          Colors.transparent,
+          c.ink,
+          BorderSide(color: c.ink, width: 2),
+        ),
+      _GradeLook.quiet => (c.control, c.ink, BorderSide.none),
+      _GradeLook.filled => (
+          c.passSoft,
+          c.onPassSoft,
+          BorderSide(color: c.pass, width: 1.5),
+        ),
+    };
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PfRadius.lg),
+          side: side,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              child: ExcludeSemantics(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 20, color: fg),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontSize: 14,
+                          color: fg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// First encounter with a concept card: a lesson presentation, not a quiz.
-/// One button — GOT IT — which grades 'good' and schedules the first
-/// FSRS review. Recall encounters use the normal flip card instead.
+/// One button, "Got it", which grades 'good' and schedules the first FSRS
+/// review. Recall encounters use the normal flip card instead.
 class _TeachCard extends StatelessWidget {
   const _TeachCard({
     required this.card,
@@ -341,84 +458,60 @@ class _TeachCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 4,
-              backgroundColor: theme.colorScheme.surfaceContainerHigh,
-              valueColor: AlwaysStoppedAnimation(theme.colorScheme.brandOchre),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            progressLabel,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              letterSpacing: 1.6,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 28),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: EditorialPalette.civicGreen,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: Text(
-                      'NEW CONCEPT',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: Colors.white,
-                        letterSpacing: 1.8,
-                        fontWeight: FontWeight.w800,
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: PfSpace.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PfSpace.page),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _RoundProgress(label: progressLabel, progress: progress),
+            const SizedBox(height: PfSpace.lg),
+            Expanded(
+              // Top-aligned so a short concept is a short panel; a long
+              // one fills the space and scrolls inside it.
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: PfPanel(
+                    padding: EdgeInsets.zero,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(PfSpace.xl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const PfPill(
+                            label: 'New concept',
+                            icon: Icons.lightbulb_outline_rounded,
+                          ),
+                          const SizedBox(height: PfSpace.lg),
+                          Text(
+                            card.prompt,
+                            style: theme.textTheme.headlineMedium,
+                          ),
+                          const SizedBox(height: PfSpace.md),
+                          Text(
+                            card.body ?? card.answer,
+                            style: theme.textTheme.bodyLarge
+                                ?.copyWith(height: 1.55),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    card.answer == card.body ? card.prompt : card.prompt,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      height: 1.15,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    card.body ?? card.answer,
-                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.55),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: onGotIt,
-            style: FilledButton.styleFrom(
-              backgroundColor: EditorialPalette.civicGreen,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+            const SizedBox(height: PfSpace.lg),
+            PfButton(
+              label: 'Got it',
+              icon: Icons.check_rounded,
+              onPressed: onGotIt,
             ),
-            child: const Text(
-              'GOT IT',
-              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

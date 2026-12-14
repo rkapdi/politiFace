@@ -130,11 +130,11 @@ void main() {
       await tester.pumpWidget(_app(api, initial: initial));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('JOIN A CLASS'),
+        find.text('Join a class'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('JOIN A CLASS'), findsOneWidget);
+      expect(find.text('Join a class'), findsOneWidget);
     });
 
     testWidgets('saving a new handle calls update_my_profile and confirms',
@@ -147,7 +147,7 @@ void main() {
         find.widgetWithText(TextField, 'Handle'),
         'newhandle',
       );
-      await tester.tap(find.text('SAVE').first);
+      await tester.tap(find.text('Save').first);
       await tester.pumpAndSettle();
 
       expect(api.calls, hasLength(1));
@@ -165,7 +165,7 @@ void main() {
         find.widgetWithText(TextField, 'Handle'),
         'taken_handle',
       );
-      await tester.tap(find.text('SAVE').first);
+      await tester.tap(find.text('Save').first);
       await tester.pumpAndSettle();
 
       expect(find.text('That handle is taken.'), findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
         _app(api, initial: initial, onDeleted: () => deletedCalls++),
       );
 
-      await tester.tap(find.text('DELETE ACCOUNT'));
+      await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
 
       // The confirm dialog is up, but delete_my_account has not fired yet.
@@ -245,15 +245,15 @@ void main() {
       );
 
       // Cancelling never calls delete.
-      await tester.tap(find.text('CANCEL'));
+      await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(api.deleteCalls, 0);
       expect(deletedCalls, 0);
 
       // Confirming does, and the onDeleted callback fires afterward.
-      await tester.tap(find.text('DELETE ACCOUNT'));
+      await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('DELETE'));
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
       expect(api.deleteCalls, 1);
       expect(deletedCalls, 1);
@@ -283,9 +283,9 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('DELETE ACCOUNT'));
+      await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('DELETE'));
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
       expect(

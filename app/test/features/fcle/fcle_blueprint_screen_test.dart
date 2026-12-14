@@ -107,9 +107,9 @@ void main() {
     await tester.pump();
 
     expect(find.text('1 of 2 objectives practiced'), findsOneWidget);
-    await reveal(tester, find.text('SOLID'));
+    await reveal(tester, find.text('Solid'));
     expect(find.text('Recent practice accuracy 100%'), findsOneWidget);
     expect(find.text('4 attempts'), findsOneWidget);
-    expect(find.text('SOLID'), findsOneWidget);
+    expect(find.text('Solid'), findsOneWidget);
   });
 }

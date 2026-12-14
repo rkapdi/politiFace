@@ -83,7 +83,7 @@ void main() {
     expect(_reactionWithKind(AnswerReactionKind.wrong), findsNothing);
 
     // Move to the second question and answer it incorrectly.
-    await tester.tap(find.text('NEXT'));
+    await tester.tap(find.text('Next'));
     for (var f = 0; f < 3; f++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

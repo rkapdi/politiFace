@@ -1,17 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../../shared/widgets/state_views.dart';
 import '../application/daily_round_controller.dart';
 import '../domain/round_state.dart';
 import 'round_briefing_phase.dart';
 import 'round_cards_phase.dart';
 import 'round_reveal_phase.dart';
-import 'round_trivia_phase.dart';
 
 /// Top-level screen for the chapter-aware daily round. Switches between
 /// phase widgets based on [DailyRoundState.phase].
@@ -38,7 +36,8 @@ class _DailyRoundScreenState extends ConsumerState<DailyRoundScreen> {
         final wasDone = prev?.value?.phase == RoundPhase.done;
         final isDone = next.value?.phase == RoundPhase.done;
         if (!wasDone && isDone) {
-          HapticFeedback.heavyImpact();
+          // No feedback here: the button that finished the round already
+          // marked the moment (PfMoment.complete in RoundRevealPhase).
           // Defer one frame so the listener doesn't fire during build.
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) context.go('/');
@@ -49,10 +48,10 @@ class _DailyRoundScreenState extends ConsumerState<DailyRoundScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Today's Round"),
+        title: const Text("Today's round"),
         leading: IconButton(
           tooltip: 'Close',
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded),
           onPressed: () => context.go('/'),
         ),
       ),
@@ -74,7 +73,7 @@ class _RoundBody extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _ChapterHeader(state: state),
-          const SizedBox(height: 12),
+          const SizedBox(height: PfSpace.md),
           Expanded(child: _phaseBody(context, ref)),
         ],
       );
@@ -92,17 +91,7 @@ class _RoundBody extends ConsumerWidget {
         }
         return RoundBriefingPhase(state: state);
       case RoundPhase.cards:
-        if (state.cards.isEmpty) {
-          // Sparse chapter content + no fallback — should not happen with
-          // current sampler, but defensive.
-          return _SkipToTriviaView();
-        }
         return RoundCardsPhase(state: state);
-      case RoundPhase.trivia:
-        if (state.trivia.isEmpty) {
-          return _NoTriviaView(state: state);
-        }
-        return RoundTriviaPhase(state: state);
       case RoundPhase.reveal:
         return RoundRevealPhase(
           state: state,
@@ -115,7 +104,7 @@ class _RoundBody extends ConsumerWidget {
       case RoundPhase.done:
         // The parent's listener bounces home on the cards→done transition,
         // but if the user opens /round when the round is *already* done
-        // (e.g. tapping "REVIEW TODAY" after completing the round), the
+        // (e.g. tapping "Review today" after completing the round), the
         // listener never fires because there's no transition. Schedule the
         // bounce from here so the user doesn't get stuck on the saving
         // loader. Once Wave 3's history screen ships this becomes the
@@ -129,8 +118,9 @@ class _RoundBody extends ConsumerWidget {
   }
 }
 
-/// Magazine-style header that tells the player exactly where they are
-/// inside the chapter and the round. Always visible across all phases.
+/// Tells the player where they are inside the chapter and the round: the
+/// chapter title, then the current phase as a pill beside the day. Always
+/// visible across all phases.
 class _ChapterHeader extends StatelessWidget {
   const _ChapterHeader({required this.state});
   final DailyRoundState state;
@@ -138,15 +128,13 @@ class _ChapterHeader extends StatelessWidget {
   String get _phaseLabel {
     switch (state.phase) {
       case RoundPhase.briefing:
-        return 'BRIEFING';
+        return 'Briefing';
       case RoundPhase.cards:
-        return 'CARDS';
-      case RoundPhase.trivia:
-        return 'TRIVIA';
+        return 'Cards';
       case RoundPhase.reveal:
-        return 'REVEAL';
+        return 'Complete';
       case RoundPhase.done:
-        return 'DONE';
+        return 'Done';
     }
   }
 
@@ -154,54 +142,36 @@ class _ChapterHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.xs,
+        PfSpace.page,
+        0,
+      ),
+      // The title gets the full width and the phase pill sits under it, so
+      // a long chapter name or large text never squeezes into a narrow
+      // column beside the pill.
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(height: 3, color: EditorialPalette.ochre),
-          const SizedBox(height: 10),
-          Row(
+          Semantics(
+            header: true,
+            child: Text(
+              state.chapterTitle,
+              style: theme.textTheme.titleLarge,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: PfSpace.sm,
+            runSpacing: PfSpace.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      state.chapterTitle.toUpperCase(),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'DAY ${state.dayInChapter} OF ${state.daysInChapter}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        letterSpacing: 1.6,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: theme.colorScheme.outline,
-                    width: 1.5,
-                  ),
-                ),
-                child: Text(
-                  _phaseLabel,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w800,
-                  ),
+              PfPill(label: _phaseLabel, onPanel: false),
+              Text(
+                'Day ${state.dayInChapter} of ${state.daysInChapter}',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -225,9 +195,10 @@ class _RoundErrorView extends StatelessWidget {
         title: 'Season complete',
         body: "You've walked through every chapter we have. New content's "
             'on the way, your streak is safe until then.',
-        action: FilledButton(
+        action: PfButton(
+          label: 'Home',
+          expand: false,
           onPressed: () => context.go('/'),
-          child: const Text('Home'),
         ),
       );
     }
@@ -237,9 +208,10 @@ class _RoundErrorView extends StatelessWidget {
         title: "Today's chapter is loading",
         body: "Today's chapter doesn't have playable cards yet; the content's "
             'being authored. Check back tomorrow.',
-        action: FilledButton(
+        action: PfButton(
+          label: 'Home',
+          expand: false,
           onPressed: () => context.go('/'),
-          child: const Text('Home'),
         ),
       );
     }
@@ -249,29 +221,4 @@ class _RoundErrorView extends StatelessWidget {
       onRetry: () => ref.invalidate(dailyRoundControllerProvider),
     );
   }
-}
-
-class _NoTriviaView extends StatelessWidget {
-  const _NoTriviaView({required this.state});
-  final DailyRoundState state;
-
-  @override
-  Widget build(BuildContext context) => AppEmptyView(
-        icon: Icons.quiz_outlined,
-        title: 'No trivia today',
-        body: 'Cards done. Trivia for Chapter ${state.chapterTitle} '
-            'is still being authored, your day still counts.',
-        action: FilledButton(
-          onPressed: () => context.go('/'),
-          child: const Text('Home'),
-        ),
-      );
-}
-
-class _SkipToTriviaView extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const AppEmptyView(
-        icon: Icons.arrow_forward_rounded,
-        title: 'Skipping to trivia…',
-      );
 }

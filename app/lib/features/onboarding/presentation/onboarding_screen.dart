@@ -15,13 +15,11 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
-import '../../../core/audio/sound_service.dart';
+import '../../../core/feedback/pf_feedback.dart';
 import '../../../core/sync/sign_in_sheet.dart';
 import '../../fcle/application/fcle_providers.dart';
 import '../../fcle/data/question_bank_loader.dart';
@@ -31,7 +29,7 @@ import '../../home/application/home_providers.dart';
 import '../../home/presentation/home_screen.dart';
 import '../../settings/presentation/account_section.dart';
 import '../../shared/widgets/feedback_motion.dart';
-import '../../shared/widgets/neo/neo_kit.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -64,6 +62,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _correct = 0;
   String? _chosenKey; // answered state for the current question
   DateTime? _examDate;
+  bool _starting = false;
 
   Future<void> _finish(String route) async {
     final db = ref.read(databaseProvider);
@@ -83,7 +82,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _startDiagnostic() async {
     // Chokepoint bank: a brand-new user is unlikely to have hold-outs, but
     // a re-onboarding student in a cohort must not see reserved items.
+    if (_starting) return;
+    setState(() => _starting = true);
     final bank = await ref.read(practiceBankProvider.future);
+    if (!mounted) return;
     if (bank.all.isEmpty) {
       // Bank not shipped in this build: never promise a test we cannot
       // give (DEF-02). Fall through to the app itself.
@@ -104,10 +106,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (_chosenKey != null) return;
     final q = _questions[_index];
     final correct = q.isCorrect(key);
-    HapticFeedback.lightImpact();
-    ref.read(soundServiceProvider).play(
-          correct ? SoundEffect.correct : SoundEffect.incorrect,
-        );
+    ref.read(feedbackProvider).answer(correct: correct);
     setState(() {
       _chosenKey = key;
       if (correct) _correct++;
@@ -133,7 +132,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: switch (_phase) {
-            _Phase.invite => _InviteView(onStart: _startDiagnostic),
+            _Phase.invite => _InviteView(
+                onStart: _startDiagnostic,
+                starting: _starting,
+              ),
             _Phase.quiz => _QuizView(
                 question: _questions[_index],
                 index: _index,
@@ -179,39 +181,52 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 }
 
 class _InviteView extends StatelessWidget {
-  const _InviteView({required this.onStart});
+  const _InviteView({required this.onStart, required this.starting});
 
   final VoidCallback onStart;
+  final bool starting;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'Politiface',
+            style: theme.textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
           const Spacer(),
-          Text('POLITIFACE', style: theme.textTheme.labelSmall),
-          const SizedBox(height: 10),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: PfPill(
+              label: 'FCLE diagnostic',
+              icon: Icons.fact_check_outlined,
+              onPanel: false,
+            ),
+          ),
+          const SizedBox(height: PfSpace.lg),
           Text(
             'Could you pass the FCLE right now?',
             style: theme.textTheme.displaySmall,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: PfSpace.lg),
           Text(
             'Florida requires the Civic Literacy Exam to graduate. '
             '5 quick questions, about a minute, and you will know where '
             'you stand. Every question is cited to a primary source. '
             'Nothing partisan. Free.',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodyLarge?.copyWith(color: c.ink2),
           ),
           const Spacer(flex: 2),
-          BrutalButton(
+          PfButton(
             label: 'Start the diagnostic',
-            subtitle: '5 questions · about a minute',
+            caption: '5 questions · about a minute',
+            loading: starting,
             onPressed: onStart,
           ),
         ],
@@ -244,7 +259,7 @@ class _QuizView extends StatelessWidget {
     final wasCorrect = answered && question.isCorrect(chosenKey!);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -252,57 +267,53 @@ class _QuizView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'THE DIAGNOSTIC',
-                  style: theme.textTheme.labelSmall,
+                  'The diagnostic',
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
               Text(
-                '${index + 1} / $total',
+                '${index + 1} of $total',
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          // Progress: hard-edged, signal fill.
-          Container(
-            height: 8,
-            decoration: BoxDecoration(
-              border: Border.all(color: EditorialPalette.line, width: 2),
-            ),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: (index + (answered ? 1 : 0)) / total,
-              child: const ColoredBox(color: EditorialPalette.signal),
+          const SizedBox(height: PfSpace.sm),
+          ExcludeSemantics(
+            child: PfProgressBar(
+              value: (index + (answered ? 1 : 0)) / total,
+              height: 8,
+              onPanel: false,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: PfSpace.lg),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    question.domain.label.toUpperCase(),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: PfPill(
+                      label: question.domain.label,
+                      onPanel: false,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: PfSpace.md),
                   Text(question.stem, style: theme.textTheme.headlineSmall),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: PfSpace.xl),
                   for (final (i, opt) in question.options.indexed) ...[
                     _OptionRow(
                       key: Key('diag-opt-$i'),
                       option: opt,
                       state: !answered
-                          ? _OptState.idle
+                          ? PfOptionState.idle
                           : opt.key == question.answerKey
-                              ? _OptState.correct
+                              ? PfOptionState.correct
                               : opt.key == chosenKey
-                                  ? _OptState.notYet
-                                  : _OptState.dimmed,
+                                  ? PfOptionState.wrong
+                                  : PfOptionState.dimmed,
                       // Only the chosen tile reacts; every other tile stays
                       // none so the pop/shake never fires on an option the
                       // student did not pick.
@@ -313,40 +324,23 @@ class _QuizView extends StatelessWidget {
                           : AnswerReactionKind.none,
                       onTap: answered ? null : () => onChoose(opt.key),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: PfSpace.sm),
                   ],
                   if (answered) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      wasCorrect ? 'Correct.' : 'Not yet.',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: wasCorrect
-                            ? theme.colorScheme.correctState
-                            : theme.colorScheme.notyetState,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      question.explanation,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'SOURCE · ${question.citation}'.toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    const SizedBox(height: PfSpace.xs),
+                    PfAnswerExplanation(
+                      correct: wasCorrect,
+                      explanation: question.explanation,
+                      sourceHost: pfSourceHost(question.citation),
                     ),
                   ],
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: PfSpace.md),
           if (answered)
-            BrutalButton(
+            PfButton(
               label: index + 1 >= total ? 'See your result' : 'Next',
               onPressed: onNext,
             ),
@@ -355,8 +349,6 @@ class _QuizView extends StatelessWidget {
     );
   }
 }
-
-enum _OptState { idle, correct, notYet, dimmed }
 
 class _OptionRow extends StatelessWidget {
   const _OptionRow({
@@ -368,85 +360,20 @@ class _OptionRow extends StatelessWidget {
   });
 
   final FcleOption option;
-  final _OptState state;
+  final PfOptionState state;
   final AnswerReactionKind reactionKind;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final (bg, border, fg, suffix) = switch (state) {
-      _OptState.idle => (
-          dark ? EditorialPalette.slate2 : EditorialPalette.cardLt,
-          dark ? EditorialPalette.mutedBorder : const Color(0xFF000000),
-          theme.colorScheme.onSurface,
-          '',
+  Widget build(BuildContext context) => AnswerReaction(
+        kind: reactionKind,
+        child: PfOptionTile(
+          letter: option.key,
+          text: option.text,
+          state: state,
+          onTap: onTap,
         ),
-      _OptState.correct => (
-          EditorialPalette.correct,
-          EditorialPalette.correct,
-          EditorialPalette.inkInverted,
-          '  ✓',
-        ),
-      _OptState.notYet => (
-          Colors.transparent,
-          theme.colorScheme.notyetState,
-          theme.colorScheme.notyetState,
-          '  ○',
-        ),
-      _OptState.dimmed => (
-          Colors.transparent,
-          neoLineDim(context),
-          theme.colorScheme.onSurfaceVariant,
-          '',
-        ),
-    };
-
-    return AnswerReaction(
-      kind: reactionKind,
-      child: InkWell(
-        onTap: onTap == null
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                onTap!();
-              },
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            color: bg,
-            border: Border.all(color: border, width: 3),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration:
-                    BoxDecoration(border: Border.all(color: fg, width: 2)),
-                child: Text(
-                  option.key.toUpperCase(),
-                  style: theme.textTheme.labelSmall?.copyWith(color: fg),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  '${option.text}$suffix',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: fg,
-                    fontWeight:
-                        state == _OptState.correct ? FontWeight.w500 : null,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+      );
 }
 
 class _ResultView extends ConsumerStatefulWidget {
@@ -481,21 +408,18 @@ class _ResultViewState extends ConsumerState<_ResultView> {
   @override
   void initState() {
     super.initState();
-    // Screen-appear sound, once: skipped under VoiceOver so the chime
-    // never lands on top of the screen announcement (same guard as the
-    // mock result chime and the session summary chime).
+    // The diagnostic is done, once. PfFeedback keeps the sound off under
+    // VoiceOver so it never lands on top of the screen announcement.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final a11y = MediaQuery.maybeOf(context)?.accessibleNavigation ?? false;
-      if (!a11y) {
-        ref.read(soundServiceProvider).play(SoundEffect.complete);
-      }
+      ref.read(feedbackProvider).play(PfMoment.complete);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     // The diagnostic just wrote its answers, so the shared readiness
     // provider reflects them. Below the projection threshold there is no
     // honest range yet (5 answers < 8): show progress toward it instead.
@@ -516,59 +440,61 @@ class _ResultViewState extends ConsumerState<_ResultView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Spacer(),
-              Text('YOUR STARTING POINT', style: theme.textTheme.labelSmall),
-              const SizedBox(height: 12),
+              const PfEyebrow('Your starting point'),
+              const SizedBox(height: PfSpace.sm),
               CountUpText(
                 value: correct,
                 format: (n) => '$n of $total',
-                style: theme.textTheme.displayMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: theme.textTheme.displayLarge,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: PfSpace.md),
               if (summary == null)
                 Text(
                   'Answer $remaining more questions to unlock your projected '
                   'exam score. The pass line is 48 of 80; the daily loop is '
                   'built to get you there.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodyLarge?.copyWith(color: c.ink2),
                 )
               else ...[
                 Text(
                   'Projected on the real exam: about '
                   '${summary.low} to ${summary.high} of 80. The pass line is 48.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodyLarge?.copyWith(color: c.ink2),
                 ),
-                const SizedBox(height: 16),
-                PowerlineBar(active: ReadinessHero.stageFor(summary)),
+                const SizedBox(height: PfSpace.xl),
+                PfPanel(
+                  radius: PfRadius.lg,
+                  padding: const EdgeInsets.all(PfSpace.lg),
+                  child: PfStageTrack(active: ReadinessHero.stageFor(summary)),
+                ),
               ],
               const Spacer(),
               if (needsAccount)
-                BrutalButton(
+                PfButton(
                   label: 'Create your account',
-                  subtitle: 'keep your plan · about a minute',
+                  caption: 'Keep your plan · about a minute',
                   onPressed: widget.onCreateAccount,
                 )
               else ...[
-                BrutalButton.quiet(
+                PfButton(
+                  kind: PfButtonKind.outline,
+                  icon: Icons.event_outlined,
                   label: examDate == null
                       ? 'When is your exam? Pick a date'
                       : 'Exam date · ${examDate.toIso8601String().substring(0, 10)}',
                   onPressed: widget.onPickDate,
                 ),
-                const SizedBox(height: 10),
-                BrutalButton.quiet(
+                const SizedBox(height: PfSpace.sm),
+                PfButton(
+                  kind: PfButtonKind.outline,
+                  icon: Icons.groups_2_outlined,
                   label: 'I have a class code',
                   onPressed: widget.onClassCode,
                 ),
-                const SizedBox(height: 10),
-                BrutalButton(
+                const SizedBox(height: PfSpace.md),
+                PfButton(
                   label: 'Start studying',
-                  subtitle: 'your plan is ready',
+                  caption: 'Your plan is ready',
                   onPressed: widget.onDone,
                 ),
               ],
@@ -600,9 +526,9 @@ class _AccountView extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text('ONE LAST STEP', style: theme.textTheme.labelSmall),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24),
+            child: PfEyebrow('One last step'),
           ),
           if (auth != null)
             Expanded(

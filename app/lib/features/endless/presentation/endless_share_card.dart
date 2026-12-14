@@ -1,11 +1,49 @@
+// lib/features/endless/presentation/endless_share_card.dart
+//
+// The Endless share artifact: the run's best streak, with correct/total
+// and accuracy under it. Off-screen 360x640 logical-pt canvas captured to
+// PNG (1080x1920 at pixelRatio 3.0), sibling to FcleShareCard.
+//
+// A share card is one fixed design, not a themed screen: it always uses
+// the light colour roles and the bundled typefaces, whatever theme the
+// app is in, and every text style is complete (nothing inherited from the
+// host). It leaves the app, so it carries no names of people, schools or
+// partner organisations.
+
 import 'package:flutter/material.dart';
 
-import '../../../app/editorial_theme.dart';
+import '../../../app/theme/pf_tokens.dart';
 
-/// Off-screen 360x640 logical-pt canvas captured to PNG (1080x1920 at
-/// pixelRatio 3.0) for the Endless share artifact. Mirrors the shape of
-/// [TriviaShareCard] so the two share cards feel like siblings — but
-/// surfaces streak + correct/total since Endless has no archetype.
+const _c = PfColors.light;
+
+/// Headings and numbers: the heavy heading face.
+TextStyle _heading(double size, {Color? color, double height = 1.2}) =>
+    TextStyle(
+      inherit: false,
+      fontFamily: kPfDisplayFamily,
+      fontSize: size,
+      fontWeight: FontWeight.w800,
+      height: height,
+      letterSpacing: -0.01 * size,
+      color: color ?? _c.ink,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
+/// Labels and captions: the body face.
+TextStyle _label(
+  double size, {
+  Color? color,
+  FontWeight weight = FontWeight.w600,
+}) =>
+    TextStyle(
+      inherit: false,
+      fontFamily: kPfFontFamily,
+      fontSize: size,
+      fontWeight: weight,
+      height: 1.2,
+      color: color ?? _c.ink2,
+    );
+
 class EndlessShareCard extends StatelessWidget {
   const EndlessShareCard({
     required this.currentStreak,
@@ -34,151 +72,93 @@ class EndlessShareCard extends StatelessWidget {
     return Container(
       width: canvasWidth,
       height: canvasHeight,
-      color: EditorialPalette.paper,
+      color: _c.canvas,
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'POLITIFACE',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          color: EditorialPalette.ink,
-                          letterSpacing: 2.4,
-                          height: 1,
-                        ),
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        'ENDLESS RUN',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: EditorialPalette.inkSubdued,
-                          letterSpacing: 1.6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 8,
-                  height: 8,
-                  color: EditorialPalette.civicNavy,
-                ),
-              ],
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text('Politiface', style: _heading(22, height: 1)),
+              ),
+              Text(dateLabel, style: _label(12)),
+            ],
           ),
-          Container(
-            height: 1.5,
-            color: EditorialPalette.rule,
-            margin: const EdgeInsets.symmetric(horizontal: 24),
-          ),
+          const SizedBox(height: 4),
+          Text('Endless run', style: _label(12)),
+          const SizedBox(height: 16),
+          // The one accent block: the streak.
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: _c.accent,
+                borderRadius: BorderRadius.circular(PfRadius.xl),
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
-                    'STREAK',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: EditorialPalette.inkSubdued,
-                      letterSpacing: 2.4,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
                   Text(
-                    '$bestStreak',
-                    style: const TextStyle(
-                      fontSize: 130,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFFE67E22),
-                      height: 1,
-                      letterSpacing: -3,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                    'Streak',
+                    style: _label(
+                      15,
+                      color: _c.onAccent,
+                      weight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'IN A ROW',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: EditorialPalette.inkSubdued,
-                      letterSpacing: 2,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$bestStreak',
+                      style: _heading(150, color: _c.onAccent, height: 1.05),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _StatBlock(
-                        label: 'CORRECT',
-                        value: '$totalCorrect/$totalAnswered',
-                      ),
-                      Container(width: 1, height: 36, color: EditorialPalette.rule),
-                      _StatBlock(label: 'ACCURACY', value: '$accuracy%'),
-                    ],
+                  Text(
+                    'in a row',
+                    style: _label(
+                      15,
+                      color: _c.onAccent,
+                      weight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
+          const SizedBox(height: 12),
           Container(
-            height: 1.5,
-            color: EditorialPalette.rule,
-            margin: const EdgeInsets.symmetric(horizontal: 24),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
-            child: Text(
-              dateLabel.toUpperCase(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: EditorialPalette.inkSubdued,
-                letterSpacing: 1.6,
-              ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: _c.panel,
+              borderRadius: BorderRadius.circular(PfRadius.lg),
             ),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(24, 0, 24, 22),
-            child: Column(
+            child: Row(
               children: [
-                Text(
-                  'BEAT IT AT',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: EditorialPalette.inkSubdued,
-                    letterSpacing: 1.8,
+                Expanded(
+                  child: _StatBlock(
+                    label: 'Correct',
+                    value: '$totalCorrect/$totalAnswered',
                   ),
                 ),
-                SizedBox(height: 4),
-                Text(
-                  'politiface.app',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: EditorialPalette.ink,
-                    letterSpacing: -0.3,
-                  ),
+                Container(width: 1, height: 36, color: _c.line),
+                Expanded(
+                  child: _StatBlock(label: 'Accuracy', value: '$accuracy%'),
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            'Beat it at',
+            textAlign: TextAlign.center,
+            style: _label(11),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'politiface.app',
+            textAlign: TextAlign.center,
+            style: _heading(20),
           ),
         ],
       ),
@@ -193,27 +173,13 @@ class _StatBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            color: EditorialPalette.inkSubdued,
-            letterSpacing: 1.6,
+        children: [
+          Text(label, style: _label(11, weight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: _heading(22)),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            color: EditorialPalette.ink,
-            letterSpacing: -0.5,
-            fontFeatures: [FontFeature.tabularFigures()],
-          ),
-        ),
-      ],
-    );
+        ],
+      );
 }

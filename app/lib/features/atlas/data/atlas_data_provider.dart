@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
 import '../../../core/database/drift/app_database.dart';
 import '../../session/domain/mastery.dart';
@@ -10,19 +9,22 @@ import '../../session/domain/mastery.dart';
 /// for a vertical scroll. Order is hardcoded (Legislative → Executive →
 /// Judicial → State and Local) to match the canonical civics ordering the
 /// rest of the app uses.
+///
+/// A branch is told apart by its [icon] and its [title], never by a colour:
+/// the screens draw every branch in the same neutral token colours.
 class AtlasBranch {
   const AtlasBranch({
     required this.id,
     required this.title,
     required this.subtitle,
-    required this.color,
+    required this.icon,
     required this.cards,
   });
 
   final String id;
   final String title;
   final String subtitle;
-  final Color color;
+  final IconData icon;
 
   /// Cards belonging to this branch, in deck → sort_order order.
   final List<AtlasCardData> cards;
@@ -100,7 +102,7 @@ AtlasBranch _emptyBranch(String id) {
         id: _branchLegislative,
         title: 'Legislative',
         subtitle: 'Who writes the laws.',
-        color: EditorialPalette.civicNavy,
+        icon: Icons.account_balance_outlined,
         cards: [],
       );
     case _branchExecutive:
@@ -108,7 +110,7 @@ AtlasBranch _emptyBranch(String id) {
         id: _branchExecutive,
         title: 'Executive',
         subtitle: 'Who runs the country.',
-        color: EditorialPalette.actionRed,
+        icon: Icons.flag_outlined,
         cards: [],
       );
     case _branchJudicial:
@@ -116,7 +118,7 @@ AtlasBranch _emptyBranch(String id) {
         id: _branchJudicial,
         title: 'Judicial',
         subtitle: 'Who interprets the laws.',
-        color: EditorialPalette.civicGreen,
+        icon: Icons.balance_outlined,
         cards: [],
       );
     case _branchStateLocal:
@@ -124,7 +126,7 @@ AtlasBranch _emptyBranch(String id) {
         id: _branchStateLocal,
         title: 'State and Local',
         subtitle: 'Parties, states, and everything outside DC.',
-        color: EditorialPalette.ochre,
+        icon: Icons.location_city_outlined,
         cards: [],
       );
   }
@@ -231,7 +233,7 @@ final atlasViewProvider = FutureProvider<AtlasView>((ref) async {
             id: b.id,
             title: b.title,
             subtitle: b.subtitle,
-            color: b.color,
+            icon: b.icon,
             cards: cardsByBranch[id] ?? const [],
           ),),
   ];

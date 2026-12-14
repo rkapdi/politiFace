@@ -15,6 +15,9 @@ import 'dart:math' as math;
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 
+import '../../../app/theme/pf_tokens.dart';
+import '../../../core/haptics/pf_haptic_stream.dart';
+
 enum AnswerReactionKind { none, correct, wrong }
 
 /// Wraps an answer option. Plays once each time [kind] changes from
@@ -78,7 +81,13 @@ class _AnswerReactionState extends State<AnswerReaction>
 
 /// A whole number that counts up from zero to [value] on first build (and
 /// from the old value on change). Screen readers hear only the final text.
-class CountUpText extends StatelessWidget {
+///
+/// With [hapticTicks] the first count is also felt: light ticks that keep
+/// step with the number, on the stream lane of the haptics layer. Use it
+/// for the one number a screen is about, not for every figure on it.
+/// [finalBeat] ends the run on a firmer tap; leave it off when the screen
+/// marks the landing itself from [onCounted].
+class CountUpText extends StatefulWidget {
   const CountUpText({
     required this.value,
     required this.format,
@@ -86,28 +95,84 @@ class CountUpText extends StatelessWidget {
     this.style,
     this.duration = const Duration(milliseconds: 700),
     this.textAlign,
+    this.hapticTicks = false,
+    this.finalBeat = true,
+    this.onCounted,
   });
+
+  static const curve = Curves.easeOutCubic;
 
   final int value;
   final String Function(int) format;
   final TextStyle? style;
   final Duration duration;
   final TextAlign? textAlign;
+  final bool hapticTicks;
+  final bool finalBeat;
+
+  /// Called once, when the first count has landed (straight away under
+  /// Reduce Motion, where nothing counts).
+  final VoidCallback? onCounted;
+
+  @override
+  State<CountUpText> createState() => _CountUpTextState();
+}
+
+class _CountUpTextState extends State<CountUpText> {
+  bool _started = false;
+  bool _counted = false;
+
+  bool get _reduce => MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (_reduce) {
+      // Nothing moves, so nothing ticks; the landing is now.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _landed());
+    } else if (widget.hapticTicks) {
+      PfHapticStream.countUp(
+        steps: widget.value,
+        duration: widget.duration,
+        // Same curve as the count itself (countUp's default).
+        finalBeat: widget.finalBeat,
+      );
+    }
+  }
+
+  void _landed() {
+    if (_counted || !mounted) return;
+    _counted = true;
+    widget.onCounted?.call();
+  }
+
+  @override
+  void dispose() {
+    if (widget.hapticTicks && !_counted) PfHapticStream.stopCountUp();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final finalText = format(value);
-    if (reduce) return Text(finalText, style: style, textAlign: textAlign);
+    final finalText = widget.format(widget.value);
+    if (_reduce) {
+      return Text(finalText, style: widget.style, textAlign: widget.textAlign);
+    }
     return Semantics(
       label: finalText,
       excludeSemantics: true,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.toDouble()),
-        duration: duration,
-        curve: Curves.easeOutCubic,
-        builder: (context, v, _) =>
-            Text(format(v.round()), style: style, textAlign: textAlign),
+        tween: Tween(begin: 0, end: widget.value.toDouble()),
+        duration: widget.duration,
+        curve: CountUpText.curve,
+        onEnd: _landed,
+        builder: (context, v, _) => Text(
+          widget.format(v.round()),
+          style: widget.style,
+          textAlign: widget.textAlign,
+        ),
       ),
     );
   }
@@ -181,12 +246,14 @@ class _CelebrationBurstState extends State<CelebrationBurst> {
                 emissionFrequency: 0.04,
                 numberOfParticles: widget.big ? 30 : 15,
                 gravity: 0.25,
-                colors: const [
-                  Color(0xFFC0392B),
-                  Color(0xFF1A3A5C),
-                  Color(0xFFF1C40F),
-                  Color(0xFF27AE60),
-                  Color(0xFFE67E22),
+                // Sunrise colours only: oranges, greens and a warm sand.
+                // No red, no blue.
+                colors: [
+                  PfColors.light.accent,
+                  PfColors.dark.accent,
+                  PfColors.light.pass,
+                  PfColors.dark.pass,
+                  PfColors.dark.borderline,
                 ],
               ),
             ),

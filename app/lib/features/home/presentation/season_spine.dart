@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
 import '../../../core/database/drift/app_database.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../curriculum/domain/curriculum.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import 'chapter_info_sheet.dart';
 
 /// Vertical strip showing the entire season at a glance — one row per
@@ -21,7 +21,6 @@ class SeasonSpine extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final curriculumAsync = ref.watch(curriculumProvider);
     final progressAsync = ref.watch(seasonProgressProvider);
 
@@ -41,12 +40,8 @@ class SeasonSpine extends ConsumerWidget {
       byId: byId,
     );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline, width: 1.5),
-        borderRadius: const BorderRadius.all(Radius.circular(6)),
-      ),
+    return PfPanel(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -59,8 +54,9 @@ class SeasonSpine extends ConsumerWidget {
             if (i != curriculum.chapters.length - 1)
               Divider(
                 height: 1,
-                thickness: 1,
-                color: theme.colorScheme.outlineVariant,
+                indent: 58,
+                endIndent: 18,
+                color: context.pf.line,
               ),
           ],
         ],
@@ -69,8 +65,8 @@ class SeasonSpine extends ConsumerWidget {
   }
 
   /// First chapter (by `order`) that hasn't been completed yet. Returns the
-  /// last chapter's order when the whole season is done. Public so the
-  /// Home STUDY tile resolves the same resume point.
+  /// last chapter's order when the whole season is done. Public so other
+  /// surfaces resolve the same resume point.
   static int resolveCurrentOrder({
     required List<Chapter> chapters,
     required Map<String, ChapterProgressEntry> byId,
@@ -105,16 +101,27 @@ class _ChapterRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final titleColor = _isLocked
-        ? theme.colorScheme.onSurfaceVariant
-        : theme.colorScheme.onSurface;
-    final fontWeight = _isCurrent ? FontWeight.w900 : FontWeight.w700;
+    final c = context.pf;
+    final status = _isCompleted
+        ? 'Complete'
+        : _isCurrent
+            ? 'In progress'
+            : _isLocked
+                ? 'Locked'
+                : 'Open';
+    final filled = _isCompleted
+        ? chapter.days
+        : _isCurrent && entry != null
+            ? (entry!.dayInChapter - 1).clamp(0, chapter.days)
+            : 0;
 
-    return Material(
-      color: Colors.transparent,
+    return Semantics(
+      button: true,
+      label: 'Chapter ${chapter.order}, ${chapter.title}, $status, '
+          '$filled of ${chapter.days} days done',
       child: InkWell(
         onTap: () {
-          HapticFeedback.selectionClick();
+          PfHaptics.select();
           ChapterInfoSheet.show(
             context,
             chapter: chapter,
@@ -122,52 +129,45 @@ class _ChapterRow extends StatelessWidget {
             currentOrder: currentOrder,
           );
         },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              _StatusGlyph(
-                isCompleted: _isCompleted,
-                isCurrent: _isCurrent,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Row(
-                  children: [
-                    Text(
-                      'CH ${chapter.order}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        letterSpacing: 1.4,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        chapter.title,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: titleColor,
-                          fontWeight: fontWeight,
-                          letterSpacing: -0.1,
+        child: ExcludeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Row(
+                children: [
+                  _StatusGlyph(
+                    isCompleted: _isCompleted,
+                    isCurrent: _isCurrent,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          chapter.title,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: _isLocked ? c.ink2 : c.ink,
+                            fontWeight:
+                                _isCurrent ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Chapter ${chapter.order} · $status',
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 10),
+                  _DayDots(total: chapter.days, filled: filled),
+                ],
               ),
-              const SizedBox(width: 10),
-              _DayDots(
-                total: chapter.days,
-                filled: _isCompleted
-                    ? chapter.days
-                    : _isCurrent && entry != null
-                        ? (entry!.dayInChapter - 1).clamp(0, chapter.days)
-                        : 0,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -182,35 +182,36 @@ class _StatusGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = context.pf;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     if (isCompleted) {
       return Container(
-        width: 18,
-        height: 18,
-        decoration: BoxDecoration(
-          color: theme.colorScheme.brandGreen,
-          shape: BoxShape.circle,
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(color: c.pass, shape: BoxShape.circle),
+        child: Icon(
+          Icons.check_rounded,
+          size: 16,
+          color: dark ? c.onAccent : c.panel,
         ),
-        child: const Icon(Icons.check_rounded, size: 12, color: Colors.white),
       );
     }
     if (isCurrent) {
       return Container(
-        width: 18,
-        height: 18,
-        decoration: BoxDecoration(
-          color: theme.colorScheme.brandOchre,
-          shape: BoxShape.circle,
-        ),
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+        child: Icon(Icons.play_arrow_rounded, size: 16, color: c.onAccent),
       );
     }
     return Container(
-      width: 18,
-      height: 18,
+      width: 26,
+      height: 26,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: theme.colorScheme.outlineVariant, width: 1.5),
+        border: Border.all(color: c.fieldLine, width: 1.5),
       ),
+      child: Icon(Icons.lock_outline_rounded, size: 13, color: c.ink3),
     );
   }
 }
@@ -222,23 +223,19 @@ class _DayDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = context.pf;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < total; i++) ...[
           Container(
-            width: 6,
-            height: 6,
+            width: 8,
+            height: 8,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: i < filled
-                  ? theme.colorScheme.onSurface
-                  : theme.colorScheme.surfaceContainerHigh,
+              color: i < filled ? c.ink : null,
               border: i >= filled
-                  ? Border.all(
-                      color: theme.colorScheme.outlineVariant,
-                    )
+                  ? Border.all(color: c.fieldLine, width: 1.5)
                   : null,
             ),
           ),

@@ -1,43 +1,47 @@
 // lib/features/home/presentation/home_screen.dart
 //
-// Home v2 (Readiness Engine, Move 2 + Move 9, Signal Brutalism skin).
-// The screen answers one question: "will I pass, and what should I do
-// about it right now?" Composition, top to bottom:
-//   masthead (brand + streak chip + avatar)
-//   readiness hero (powerline stage + projected range + domain bars)
-//   "More ways to play" verb row (Study / Drill / Play)
-//   THE one button (ladder-picked; the screen's single yellow action)
-//   class block (cohort members only; solo users see nothing here)
-//   the season spine (the long-arc narrative, below the fold)
-// The old five equal tiles and the "Almost There" rail are retired: the
-// ladder answers "what next" alone (defect DEF-07).
+// Today. The first tab answers "what should I do right now?" Composition,
+// top to bottom:
+//   header (the day, a greeting, streak, account)
+//   Breaking (only while something just happened to a person in Washington)
+//   the main card (the one loud thing: today's 5 while it is waiting to be
+//     played, otherwise the ladder-picked next step)
+//   today's 5 in one line, once it is played
+//   Today in Washington (the lead story, with a portrait when there is one)
+//   two tiles (memory, exam readiness)
+//   class block (cohort members only; solo users see one slim row)
+//   the season (the long-arc narrative, below the fold)
+//
+// The full readiness panel lives on the Prep tab (readiness_hero.dart).
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
 import '../../../app/providers.dart';
-import '../../../core/database/drift/app_database.dart';
-import '../../fcle/domain/fcle_question.dart';
+import '../../../core/haptics/pf_haptics.dart';
+import '../../daily_five/application/daily_five_providers.dart';
+import '../../daily_five/presentation/daily_five_result_screen.dart';
 import '../../fcle/domain/readiness_projection.dart';
 import '../../profile/data/profile_service.dart';
-import '../../shared/widgets/neo/neo_kit.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
+import '../../today/presentation/breaking_card.dart';
+import '../../today/presentation/washington_card.dart';
 import '../application/home_providers.dart';
-import 'chapter_info_sheet.dart';
 import 'class_block.dart';
 import 'guided_tour.dart';
+import 'readiness_hero.dart';
 import 'season_spine.dart';
 import 'streak_hero.dart';
 import 'streak_milestone_chime.dart';
+
+export 'readiness_hero.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final profile = ref.watch(profileProvider).valueOrNull ?? UserProfile.empty;
 
     // First-visit tour, plus the Settings "show me around" replay. The
@@ -55,54 +59,107 @@ class HomeScreen extends ConsumerWidget {
     });
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'POLITIFACE',
-          style: theme.textTheme.titleLarge?.copyWith(letterSpacing: 2),
-        ),
-        actions: [
-          _StreakChip(profile: profile),
-          const StreakMilestoneChime(),
-          const SizedBox(width: 10),
-          IconButton(
-            tooltip: 'Settings and account',
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => context.go('/settings'),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(
+            PfSpace.page,
+            PfSpace.sm,
+            PfSpace.page,
+            PfSpace.xxl,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              KeyedSubtree(
-                key: GuidedTour.readinessKey,
-                child: const ReadinessHero(),
-              ),
-              const SizedBox(height: 18),
-              KeyedSubtree(
-                key: GuidedTour.verbsKey,
-                child: const _MoreWaysRow(),
-              ),
-              const SizedBox(height: 18),
+              _Header(profile: profile),
+              const SizedBox(height: PfSpace.lg),
+              // Takes no room unless something just happened.
+              const BreakingCard(),
               KeyedSubtree(
                 key: GuidedTour.buttonKey,
-                child: const _TheOneButton(),
+                child: const _MainCard(),
               ),
-              const SizedBox(height: 18),
+              // Once today's five is played, its result in one line.
+              const _DailyFivePlayedRow(),
+              const SizedBox(height: PfSpace.md),
+              KeyedSubtree(
+                key: GuidedTour.washingtonKey,
+                child: const WashingtonCard(),
+              ),
+              const SizedBox(height: PfSpace.md),
+              const _Tiles(),
+              const SizedBox(height: PfSpace.md),
               const ClassBlock(),
-              const SizedBox(height: 8),
-              const _SectionDivider(label: 'THE SEASON'),
-              const SizedBox(height: 12),
+              const SizedBox(height: PfSpace.xl),
+              const PfSectionTitle('The season'),
+              const SizedBox(height: PfSpace.md),
               const SeasonSpine(),
-              const SizedBox(height: 16),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+const _weekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// The greeting for an hour of the day (0 to 23).
+String greetingFor(int hour) {
+  if (hour < 5) return 'Still up?';
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                greetingFor(now.hour),
+                style: theme.textTheme.labelMedium,
+              ),
+              const SizedBox(height: 2),
+              Semantics(
+                header: true,
+                child: Text(
+                  _weekdays[now.weekday - 1],
+                  style: theme.textTheme.headlineLarge,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: PfSpace.sm),
+        _StreakChip(profile: profile),
+        const StreakMilestoneChime(),
+        const SizedBox(width: PfSpace.sm),
+        PfIconButton(
+          icon: Icons.person_outline_rounded,
+          tooltip: 'Settings and account',
+          onPressed: () => context.go('/settings'),
+        ),
+      ],
     );
   }
 }
@@ -115,31 +172,50 @@ class _StreakChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
+    final days = profile.streakDays;
     return Semantics(
       button: true,
-      label: 'Streak, ${profile.streakDays} days. Opens streak details.',
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          _showDetails(context);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            border: Border.all(color: neoLineDim(context), width: 2),
-          ),
-          child: Row(
-            children: [
-              Text('\u{1F525}', style: theme.textTheme.labelMedium),
-              const SizedBox(width: 5),
-              Text(
-                '${profile.streakDays}',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.brandOchreText,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+      label: 'Streak, $days ${days == 1 ? 'day' : 'days'}. '
+          'Opens streak details.',
+      child: Material(
+        color: c.accentSoft,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            PfHaptics.tap();
+            _showDetails(context);
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      // A lit flame for a live streak, an outline for none:
+                      // the shape says it, not the colour.
+                      days > 0
+                          ? Icons.local_fire_department_rounded
+                          : Icons.local_fire_department_outlined,
+                      size: 18,
+                      color: c.ink,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$days ${days == 1 ? 'day' : 'days'}',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontSize: 13,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -150,27 +226,26 @@ class _StreakChip extends StatelessWidget {
     final theme = Theme.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-      ),
+      showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          padding: const EdgeInsets.fromLTRB(
+            PfSpace.page,
+            0,
+            PfSpace.page,
+            PfSpace.xl,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               StreakHero(profile: profile),
-              const SizedBox(height: 12),
+              const SizedBox(height: PfSpace.md),
               Text(
                 'One day with any review keeps the streak alive. Miss a '
                 'day and it resets to zero. Play never burns it; '
                 'skipping does.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
+                style: theme.textTheme.bodySmall,
               ),
             ],
           ),
@@ -180,364 +255,334 @@ class _StreakChip extends StatelessWidget {
   }
 }
 
-/// The readiness hero: stage powerline, projected range, domain bars.
-/// Before enough signal exists it becomes an honest invitation instead of
-/// a fake number.
-class ReadinessHero extends ConsumerWidget {
-  const ReadinessHero({super.key});
+/// What the main card says for a ladder pick.
+class MainCardCopy {
+  const MainCardCopy({
+    required this.eyebrow,
+    required this.headline,
+    required this.detail,
+    required this.action,
+    required this.route,
+  });
 
-  static ReadinessStage stageFor(ReadinessSummary s) {
-    if (s.low >= 58) return ReadinessStage.lockedIn;
-    if (s.low >= 48) return ReadinessStage.ready;
-    if (s.high >= 48) return ReadinessStage.onTrack;
-    return ReadinessStage.notYet;
+  final String eyebrow;
+  final String headline;
+  final String detail;
+  final String action;
+  final String route;
+
+  factory MainCardCopy.forPick(LadderPick? pick, {required bool roundPlayed}) {
+    switch (pick?.rung) {
+      case LadderRung.review:
+        final due = pick!.dueCount;
+        final minutes = (due / 5).ceil();
+        return MainCardCopy(
+          eyebrow: "Today's review",
+          headline: due == 1 ? '1 card is fading.' : '$due cards are fading.',
+          detail: 'About $minutes ${minutes == 1 ? 'minute' : 'minutes'} '
+              'keeps them in your memory.',
+          action: 'Start the review',
+          route: '/session',
+        );
+      case LadderRung.drill:
+        final domain = pick!.weakest;
+        return MainCardCopy(
+          eyebrow: 'Your weakest area',
+          headline: '${domain?.label ?? 'One area'} needs work.',
+          detail: 'Ten questions, below the pass line right now.',
+          action: 'Practice it',
+          route: '/fcle/practice?domain=${domain?.code ?? ''}',
+        );
+      case LadderRung.round:
+      case null:
+        return roundPlayed
+            ? const MainCardCopy(
+                eyebrow: "Today's round",
+                headline: 'Done for today.',
+                detail: 'Play it again, or look back at your answers.',
+                action: "Open today's round",
+                route: '/round',
+              )
+            : const MainCardCopy(
+                eyebrow: "Today's round",
+                headline: 'One short round.\nEvery day.',
+                detail: 'A few cards and questions from your chapter.',
+                action: "Play today's round",
+                route: '/round',
+              );
+    }
   }
+}
+
+/// The screen's ONE loud thing: the next step, picked by the approved
+/// priority ladder, on the accent colour. Everything else on Today is
+/// quiet.
+class _MainCard extends ConsumerWidget {
+  const _MainCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final summary = ref.watch(readinessSummaryProvider).valueOrNull;
-    final recent = ref.watch(recentFcleAnswerCountProvider).valueOrNull ?? 0;
+    final c = context.pf;
+    // Today's 5 leads while it is waiting to be played. Once it is played
+    // (or when it is not available) the card goes back to the ladder.
+    final five = ref.watch(dailyFiveProvider).valueOrNull;
+    if (five != null && !five.state.played) {
+      return _DailyFiveCard(five: five);
+    }
+    final pick = ref.watch(ladderPickProvider).valueOrNull;
+    final played = ref.watch(homeRoundPlayedProvider).valueOrNull ?? false;
+    final copy = MainCardCopy.forPick(pick, roundPlayed: played);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: neoCardBg(context),
-        border: Border.all(color: neoLine(context), width: 4),
-      ),
+    return PfPanel(
+      color: c.accent,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('FCLE READINESS', style: theme.textTheme.labelSmall),
-              Text('PASS LINE 48', style: theme.textTheme.labelSmall),
-            ],
-          ),
-          const SizedBox(height: 2),
           Text(
-            'Florida Civic Literacy Exam · practice projection',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+            copy.eyebrow,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: c.onAccent,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
-          if (summary == null && recent > 0) ...[
-            Text(
-              '$recent of $kMinAnswersForProjection answers',
-              style: theme.textTheme.headlineSmall,
+          const SizedBox(height: PfSpace.sm),
+          Text(
+            copy.headline,
+            style: theme.textTheme.headlineLarge?.copyWith(
+              color: c.onAccent,
+              height: 1.05,
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Answer ${kMinAnswersForProjection - recent} more exam '
-              'questions to unlock your projected score. The FCLE tile is '
-              'the fastest way in.',
-              style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: PfSpace.sm),
+          Text(
+            copy.detail,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: c.onAccent,
+              fontWeight: FontWeight.w600,
             ),
-          ] else if (summary == null) ...[
-            Text(
-              'No signal yet',
-              style: theme.textTheme.headlineSmall,
+          ),
+          const SizedBox(height: PfSpace.lg),
+          FilledButton(
+            onPressed: () {
+              PfHaptics.tap();
+              context.go(copy.route);
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: c.onAccent,
+              foregroundColor: c.accent,
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Answer a few exam questions and this becomes your '
-              'projected score. The FCLE tile is the fastest way in.',
-              style: theme.textTheme.bodySmall,
-            ),
-          ] else ...[
-            PowerlineBar(
-              active: stageFor(summary),
-              trailing: Text(
-                'OF 80',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '${summary.low}–${summary.high}',
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text('projected of 80', style: theme.textTheme.bodySmall),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _DomainBars(perDomain: summary.perDomain),
-          ],
+            child: Text(copy.action),
+          ),
         ],
       ),
     );
   }
 }
 
-class _DomainBars extends StatelessWidget {
-  const _DomainBars({required this.perDomain});
+/// Today's 5, waiting to be played: the same five for everyone, one try.
+class _DailyFiveCard extends ConsumerWidget {
+  const _DailyFiveCard({required this.five});
 
-  final Map<FcleDomain, double?> perDomain;
-
-  static const _shortLabels = {
-    FcleDomain.americanDemocracy: 'DEMOCRACY',
-    FcleDomain.usConstitution: 'CONSTITUTION',
-    FcleDomain.foundingDocuments: 'FOUNDING DOCS',
-    FcleDomain.landmarkImpact: 'LANDMARK CASES',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        for (final d in FcleDomain.values)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 118,
-                  child: Text(
-                    _shortLabels[d] ?? d.label.toUpperCase(),
-                    style: theme.textTheme.labelSmall?.copyWith(fontSize: 9),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Container(
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: theme.brightness == Brightness.dark
-                          ? EditorialPalette.inkInverted
-                          : const Color(0xFFF0F0EB),
-                      border: Border.all(color: neoLineDim(context)),
-                    ),
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: (perDomain[d] ?? 0).clamp(0.0, 1.0),
-                      child: ColoredBox(
-                        // Below par reads not-yet orange, at pace reads
-                        // neutral: colour marks the problem, not the
-                        // wallpaper.
-                        color: (perDomain[d] ?? 0) < 0.6
-                            ? theme.colorScheme.notyetState
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 34,
-                  child: Text(
-                    perDomain[d] == null
-                        ? '–'
-                        : '${(perDomain[d]! * 100).round()}%',
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// The screen's ONE yellow action, picked by the approved priority
-/// ladder. Everything else on Home is quiet.
-class _TheOneButton extends ConsumerWidget {
-  const _TheOneButton();
+  final DailyFive five;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pick = ref.watch(ladderPickProvider).valueOrNull;
-    final played = ref.watch(homeRoundPlayedProvider).valueOrNull ?? false;
+    final theme = Theme.of(context);
+    final c = context.pf;
+    final answered = ref.watch(dailyFiveAnsweredProvider).valueOrNull ?? 0;
+    final copy = DailyFiveCardCopy.of(
+      five.state,
+      answered: answered,
+      now: DateTime.now(),
+    );
+    final label = theme.textTheme.labelMedium?.copyWith(
+      color: c.onAccent,
+      fontWeight: FontWeight.w700,
+    );
 
-    final (label, subtitle, route) = switch (pick?.rung) {
-      LadderRung.review => (
-          "▶ Today's review",
-          '${pick!.dueCount} cards · about '
-              '${(pick.dueCount / 5).ceil()} min',
-          '/session',
-        ),
-      LadderRung.drill => (
-          '▶ Drill your weakest domain',
-          '${pick!.weakest?.label ?? ''} · 10 questions',
-          '/fcle/practice?domain=${pick.weakest?.code ?? ''}',
-        ),
-      LadderRung.round || null => played
-          ? ("▶ Today's round", 'Played · replay or review', '/round')
-          : ("▶ Play today's round", 'The daily ritual', '/round'),
-    };
-
-    return BrutalButton(
-      label: label,
-      subtitle: subtitle,
-      onPressed: () => context.go(route),
+    return PfPanel(
+      color: c.accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: PfSpace.md,
+            runSpacing: 2,
+            children: [
+              Text("Today's 5", style: label),
+              Text(copy.closes, style: label),
+            ],
+          ),
+          const SizedBox(height: PfSpace.sm),
+          Text(
+            'Five questions.\nOne try.',
+            style: theme.textTheme.headlineLarge?.copyWith(
+              color: c.onAccent,
+              height: 1.05,
+            ),
+          ),
+          const SizedBox(height: PfSpace.sm),
+          Text(
+            copy.detail,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: c.onAccent,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: PfSpace.lg),
+          FilledButton(
+            onPressed: () async {
+              PfHaptics.tap();
+              await context.push('/five');
+              // Back from playing, or from leaving half-way.
+              ref
+                ..invalidate(dailyFiveProvider)
+                ..invalidate(dailyFiveAnsweredProvider);
+            },
+            style: FilledButton.styleFrom(
+              backgroundColor: c.onAccent,
+              foregroundColor: c.accent,
+            ),
+            child: Text(copy.action),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// The three verbs (approved D1). Quiet tiles: hollow, mono, no colour;
-/// the ladder button is the loud one. Icons chosen to say the job:
-/// flashcards, a target, a game controller. Pulse owns a bottom tab now.
-class _MoreWaysRow extends ConsumerWidget {
-  const _MoreWaysRow();
+/// Today's 5, played: the score and one line of how it compares. Takes no
+/// room before it is played or when it is not available.
+class _DailyFivePlayedRow extends ConsumerWidget {
+  const _DailyFivePlayedRow();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Row(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final five = ref.watch(dailyFiveProvider).valueOrNull;
+    final me = five?.state.me;
+    if (five == null || me == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: PfSpace.md),
+      child: PfGroup(
         children: [
-          Expanded(
-            child: _VerbTile(
-              label: 'STUDY',
-              sublabel: 'continue the season',
-              glyph: Icons.style_outlined,
-              onTap: () {
-                HapticFeedback.lightImpact();
-                _openSeason(context, ref);
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _VerbTile(
-              label: 'FCLE',
-              sublabel: 'exam prep',
-              glyph: Icons.track_changes,
-              onTap: () {
-                HapticFeedback.lightImpact();
-                context.push('/fcle');
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _VerbTile(
-              label: 'PLAY',
-              sublabel: 'just for fun',
-              glyph: Icons.sports_esports_outlined,
-              onTap: () {
-                HapticFeedback.lightImpact();
-                context.go('/trivia');
-              },
+          PfListRow(
+            icon: Icons.looks_5_outlined,
+            title: "Today's 5: ${me.score} of 5",
+            subtitle: dailyFiveSummaryLine(five.state),
+            chevron: true,
+            onTap: () => context.push(
+              '/five/result',
+              extra: DailyFiveResultArgs(five: five),
             ),
           ),
         ],
-      );
-
-  /// STUDY resumes The Season: the current chapter's sheet, whose
-  /// Continue button now sits at the top. Falls back to the free-study
-  /// session only if the curriculum has not loaded yet.
-  void _openSeason(BuildContext context, WidgetRef ref) {
-    final curriculum = ref.read(curriculumProvider).valueOrNull;
-    if (curriculum == null || curriculum.chapters.isEmpty) {
-      context.go('/session');
-      return;
-    }
-    final entries = ref.read(seasonProgressProvider).valueOrNull ??
-        const <ChapterProgressEntry>[];
-    final byId = <String, ChapterProgressEntry>{
-      for (final e in entries) e.chapterId: e,
-    };
-    final currentOrder = SeasonSpine.resolveCurrentOrder(
-      chapters: curriculum.chapters,
-      byId: byId,
-    );
-    final chapter = curriculum.chapters.firstWhere(
-      (c) => c.order == currentOrder,
-      orElse: () => curriculum.chapters.last,
-    );
-    ChapterInfoSheet.show(
-      context,
-      chapter: chapter,
-      entry: byId[chapter.id],
-      currentOrder: currentOrder,
+      ),
     );
   }
 }
 
-class _VerbTile extends StatelessWidget {
-  const _VerbTile({
-    required this.label,
-    required this.sublabel,
-    required this.glyph,
+/// Two quiet tiles under the story: what is fading, and where the exam
+/// stands.
+class _Tiles extends ConsumerWidget {
+  const _Tiles();
+
+  static String _stageLabel(ReadinessStage stage) => switch (stage) {
+        ReadinessStage.notYet => 'Not yet',
+        ReadinessStage.onTrack => 'On track',
+        ReadinessStage.ready => 'Ready',
+        ReadinessStage.lockedIn => 'Locked in',
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final due = ref.watch(dueReviewCountProvider).valueOrNull ?? 0;
+    final summary = ref.watch(readinessSummaryProvider).valueOrNull;
+    final recent = ref.watch(recentFcleAnswerCountProvider).valueOrNull ?? 0;
+    final minutes = (due / 5).ceil();
+
+    final readiness = summary != null
+        ? _stageLabel(ReadinessHero.stageFor(summary))
+        : recent > 0
+            ? '$recent of $kMinAnswersForProjection answers'
+            : 'No signal yet';
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _Tile(
+              eyebrow: 'Memory',
+              title: due == 0
+                  ? 'All caught up'
+                  : '$due ${due == 1 ? 'card' : 'cards'} fading',
+              action: due == 0 ? 'See your memory' : 'Rescue, $minutes min',
+              onTap: () => due == 0
+                  ? context.push('/memory')
+                  : context.go('/session'),
+            ),
+          ),
+          const SizedBox(width: PfSpace.md),
+          Expanded(
+            child: KeyedSubtree(
+              key: GuidedTour.readinessKey,
+              child: _Tile(
+                eyebrow: 'Exam readiness',
+                title: readiness,
+                action: 'Open exam prep',
+                onTap: () => context.go('/fcle'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.eyebrow,
+    required this.title,
+    required this.action,
     required this.onTap,
   });
 
-  final String label;
-  final String sublabel;
-  final IconData glyph;
+  final String eyebrow;
+  final String title;
+  final String action;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
-        decoration: BoxDecoration(
-          border: Border.all(color: neoLineDim(context), width: 3),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              glyph,
-              size: 19,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              sublabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 8.5,
-                color: theme.colorScheme.onSurfaceVariant,
+    return Semantics(
+      button: true,
+      label: '$eyebrow. $title. $action.',
+      child: PfPanel(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(eyebrow, style: theme.textTheme.labelMedium),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: theme.textTheme.titleLarge?.copyWith(fontSize: 18),
               ),
-            ),
-          ],
+              const SizedBox(height: PfSpace.sm),
+              Text(
+                action,
+                style: theme.textTheme.labelLarge?.copyWith(fontSize: 14),
+              ),
+            ],
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _SectionDivider extends StatelessWidget {
-  const _SectionDivider({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(child: Container(height: 1, color: neoLineDim(context))),
-        const SizedBox(width: 10),
-        Text(label, style: theme.textTheme.labelSmall),
-        const SizedBox(width: 10),
-        Expanded(child: Container(height: 1, color: neoLineDim(context))),
-      ],
     );
   }
 }

@@ -19,6 +19,15 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: ios-order-quotes
+  date: 2026-12-14
+  platform: iOS
+  version: 1.3.4
+  build: 38
+  title: Executive orders read cleanly
+  items:
+    - Quotation marks, apostrophes and other symbols in executive orders now show as the characters themselves instead of raw code.
+
 - id: website-2026-12-03-redesign
   date: 2026-12-03
   platform: Website
@@ -59,6 +68,47 @@
     - The support page now gives the right place for Reset progress and says how to keep progress across devices.
     - The home page now says the app uses an email sign-in with no password.
 
+- id: ios-37
+  date: 2026-11-16
+  platform: iOS
+  version: 1.3.3
+  build: 37
+  title: A new look, new tabs, and feedback you can feel
+  items:
+    - Every screen has a new look in light and dark, with warm colors, rounder shapes and new typefaces.
+    - Labels are no longer in capital letters, and dates read as words, such as Oct 22.
+    - The tabs are now Today, Prep, Learn and Class.
+    - Tap the tab you are already on to jump back to the top of its page.
+    - Today's 5 is new. Everyone gets the same five exam questions each day, from noon to noon Eastern time, with one try. Answers are saved as you go, so you can leave and finish later.
+    - After Today's 5 you see your score, a mark for each question, how you compare, and the top three in your class.
+    - Executive orders, proclamations and other presidential actions now open in a reader inside the app, with the full official text set out by section. You no longer have to leave for a website to read one.
+    - Washington now reports what happens to people as well as documents, including a nominee confirmed, rejected or withdrawn and a House vote on impeachment. Each is read from the official record and says exactly what the record says.
+    - The newest of these appears on Today as Breaking while it is fresh, with a short note on what it means.
+    - A confirmation to a Cabinet-level post, a withdrawn Cabinet-level nomination and a House vote to impeach are sent as notifications. Washington is now checked every 5 minutes.
+    - A notice of nominations now names who was nominated.
+    - Breaking news about a person that is not yet in an official record, such as a resignation, can now appear in Washington and on Today. Each one names its source and says it is a report.
+    - The reader starts with In short, which gives the gist in the document's own words, covering what it is for, what it covers, who it gives tasks to and how long it takes to read.
+    - For a list of nominations sent to the Senate, In short says how many people it names and shows the first three.
+    - The app now follows your phone's light or dark setting unless you choose one in Settings.
+    - Today opens with your next step, then the newest story from Washington. The story shows a portrait of the person behind it when the app has one.
+    - Your exam readiness, the mock exam and practice by area now live on the Prep tab.
+    - Washington and Memory now open from the Learn tab.
+    - Endless is back, and opens from the Learn tab.
+    - Right, wrong, passed and locked are now always shown with an icon and a word, never by color alone.
+    - Fixed a crash in Endless on a photo question whose card has no photo.
+    - Daily rounds are shorter, with a briefing and five cards followed by a summary of your day.
+    - Removed Daily Trivia, including the daily round's score and share card.
+    - Past trivia runs no longer appear in History.
+    - A new Haptics switch in Settings turns the taps you can feel on or off.
+    - Right and wrong answers now feel different everywhere. A right answer is one firm pulse and a miss is two.
+    - Live sessions now give a pulse when you lock in an answer and when the answer is revealed. If you have not answered, the last five seconds are felt as ticks that speed up.
+    - Finishing a mock exam gives a soft pulse while your score is worked out, and the score is felt as it counts up.
+    - The end of an Endless run and of a study session count up with light ticks you can feel.
+    - Passing a mock exam, reaching a streak milestone, and moving up a readiness stage now come with a short celebration you can feel.
+    - The sound for a missed answer is shorter, so it no longer runs into the next question.
+    - Two celebration sounds no longer play on top of each other.
+    - Messages that appear at the bottom of the screen now come with a light tap, and a different one when something did not work.
+
 - id: web-2026-11-15-admin-home
   date: 2026-11-16
   platform: Web
@@ -85,6 +135,7 @@
     - Class settings, the question editor and the Account page have clearer layouts.
     - Scores below the pass line are now outlined and labelled in words as well as coloured, and red is no longer used as a status colour.
     - The console font now ships with the page, so no outside font service is contacted.
+
 
 - id: ios-36
   date: 2026-11-15

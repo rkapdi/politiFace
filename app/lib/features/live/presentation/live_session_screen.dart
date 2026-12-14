@@ -6,18 +6,22 @@
 // explanation, per-option counts, standings), and ended (podium + my
 // rank). Leaving mid-session asks first; sounds respect the ringer and
 // skip appear-timed effects under VoiceOver.
+//
+// Nothing here reads by colour alone. The countdown is a number as well
+// as a bar; a locked choice is an outlined tile with a filled badge and a
+// label; the reveal marks right and wrong with an icon and words; the
+// student's own standing carries a "You" label.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsService;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/editorial_theme.dart';
-import '../../../core/audio/sound_service.dart';
+import '../../../core/feedback/pf_feedback.dart';
 import '../../shared/widgets/feedback_motion.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/live_session_controller.dart';
 import '../data/live_session_api.dart';
 
@@ -46,11 +50,11 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('STAY'),
+            child: const Text('Stay'),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('LEAVE'),
+            child: const Text('Leave'),
           ),
         ],
       ),
@@ -67,12 +71,24 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
   }
 
   void _onSessionStarting() {
-    // Lobby → first question: a quiet cue that the wait is over. Skipped
-    // under VoiceOver, same guard as the reveal chime.
-    final a11y = MediaQuery.maybeOf(context)?.accessibleNavigation ?? false;
-    if (!a11y) {
-      ref.read(soundServiceProvider).play(SoundEffect.joined);
+    // Lobby → first question: a cue that the wait is over. PfFeedback
+    // keeps the sound off under VoiceOver; the haptic still plays.
+    ref.read(feedbackProvider).play(PfMoment.joined);
+  }
+
+  /// The last seconds of a question, for a student who has not locked an
+  /// answer in: ticks that speed up as time runs out. Felt, not heard, and
+  /// quieter than the rest of the app: a classroom of phones should not
+  /// all sound at once. Stops the moment an answer is locked.
+  void _maybeCountDown(LiveSessionState state) {
+    final feedback = ref.read(feedbackProvider);
+    if (state.phase != LivePhase.question ||
+        state.lockedKey != null ||
+        state.questionSeconds <= PfFeedback.countdownSeconds * 2) {
+      feedback.resetCountdown();
+      return;
     }
+    feedback.countdown(remainingSeconds: state.remainingSeconds);
   }
 
   void _onRevealData(LiveSessionState state) {
@@ -80,19 +96,16 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     if (reveal == null || _revealSoundedFor == reveal.questionId) return;
     _revealSoundedFor = reveal.questionId;
     final outcome = state.outcome;
-    // Appear-timed sound: skipped under VoiceOver so it never lands on top
-    // of the screen announcement (same guard as the mock result chime).
-    final a11y = MediaQuery.maybeOf(context)?.accessibleNavigation ?? false;
-    // Only sound an actual verdict. LiveOutcome.unanswered (time ran out)
-    // stays silent, never the incorrect buzzer, which would falsely tell a
-    // sighted student they answered wrong.
-    if (!a11y &&
-        (outcome == LiveOutcome.correct || outcome == LiveOutcome.incorrect)) {
-      ref.read(soundServiceProvider).play(
-            outcome == LiveOutcome.correct
-                ? SoundEffect.correct
-                : SoundEffect.incorrect,
-          );
+    // Only mark an actual verdict. LiveOutcome.unanswered (time ran out)
+    // stays silent and still, never the missed-answer feedback, which
+    // would falsely tell a student they answered wrong. PfFeedback keeps
+    // the sound off under VoiceOver so it never lands on top of the
+    // announcement below; the haptic plays either way, so the reveal is
+    // felt even with the phone on silent.
+    if (outcome == LiveOutcome.correct || outcome == LiveOutcome.incorrect) {
+      ref
+          .read(feedbackProvider)
+          .reveal(correct: outcome == LiveOutcome.correct);
     }
     final answer = reveal.correctKey.toUpperCase();
     unawaited(
@@ -113,10 +126,17 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
     if (api == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Live session')),
-        body: const Center(
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(32),
-            child: Text('Live sessions are not available in this build.'),
+            padding: const EdgeInsets.all(PfSpace.xxl),
+            child: Text(
+              'Live sessions are not available in this build.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyLarge
+                  ?.copyWith(color: context.pf.ink2),
+            ),
           ),
         ),
       );
@@ -131,6 +151,18 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
       if (next.reveal != null &&
           previous?.reveal?.questionId != next.reveal!.questionId) {
         _onRevealData(next);
+      }
+      _maybeCountDown(next);
+      // The session ended while this student was in it: the podium moment.
+      final was = previous?.phase;
+      if (next.phase == LivePhase.ended &&
+          (was == LivePhase.question || was == LivePhase.reveal)) {
+        final rank = next.myStanding?.rank;
+        ref.read(feedbackProvider).play(
+              rank != null && rank <= 3
+                  ? PfMoment.milestone
+                  : PfMoment.complete,
+            );
       }
     });
 
@@ -147,7 +179,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           title: Text(state.title),
           leading: IconButton(
             tooltip: ended ? 'Exit' : 'Leave session',
-            icon: const Icon(Icons.close),
+            icon: const CloseButtonIcon(),
             onPressed: () async {
               if (ended) {
                 _exit();
@@ -165,8 +197,7 @@ class _LiveSessionScreenState extends ConsumerState<LiveSessionScreen> {
           LivePhase.question => _QuestionView(
               state: state,
               onChoose: (key) {
-                HapticFeedback.lightImpact();
-                ref.read(soundServiceProvider).play(SoundEffect.flip);
+                ref.read(feedbackProvider).play(PfMoment.answerLocked);
                 unawaited(
                   ref
                       .read(liveSessionControllerProvider(widget.args).notifier)
@@ -227,35 +258,40 @@ class _LobbyViewState extends ConsumerState<_LobbyView> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final count = _count;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(PfSpace.xxl),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.sensors,
-              size: 40,
-              color: theme.colorScheme.brandOchreText,
+            ExcludeSemantics(
+              child: Container(
+                width: 72,
+                height: 72,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.sensors_rounded, size: 32, color: c.ink),
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: PfSpace.xl),
             Text(
               'Waiting for your professor to start',
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: theme.textTheme.headlineSmall,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: PfSpace.md),
             const _AnimatedDots(),
             if (count != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                '$count in the lobby',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              const SizedBox(height: PfSpace.lg),
+              PfPill(
+                label: '$count in the lobby',
+                icon: Icons.group_outlined,
+                onPanel: false,
               ),
             ],
           ],
@@ -295,7 +331,7 @@ class _AnimatedDotsState extends State<_AnimatedDots>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final dot = context.pf.ink3;
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
       _controller.stop();
     }
@@ -313,11 +349,11 @@ class _AnimatedDotsState extends State<_AnimatedDots>
                       0.75 *
                           (1 - ((_controller.value * 3 - i) % 3).clamp(0, 1)),
                   child: Container(
-                    width: 6,
-                    height: 6,
+                    width: 8,
+                    height: 8,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: dot,
                     ),
                   ),
                 ),
@@ -331,6 +367,88 @@ class _AnimatedDotsState extends State<_AnimatedDots>
 
 // ── question ────────────────────────────────────────────────────────────────
 
+/// "Question 2 of 5", the quiet line above a stem.
+class _QuestionCount extends StatelessWidget {
+  const _QuestionCount({required this.state});
+
+  final LiveSessionState state;
+
+  @override
+  Widget build(BuildContext context) =>
+      PfEyebrow('Question ${state.index + 1} of ${state.total}');
+}
+
+/// The time left on a question: a bar and the number beside it, so the
+/// time is readable at a glance and never only as a length. In the last
+/// ten seconds the bar thickens and turns hollow, and the number beats
+/// once a second until the student locks an answer in.
+class _Countdown extends StatelessWidget {
+  const _Countdown({required this.state});
+
+  final LiveSessionState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final locked = state.lockedKey != null;
+    final fraction = state.questionSeconds == 0
+        ? 0.0
+        : (state.remainingSeconds / state.questionSeconds).clamp(0.0, 1.0);
+    // Absolute seconds, not a fraction, so a 60-second question and a
+    // 30-second question feel the same at the end.
+    final urgent = state.remainingSeconds <= 10 && state.remainingSeconds > 0;
+    final seconds = state.remainingSeconds.ceil();
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+
+    final number = Text(
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+      style: theme.textTheme.titleLarge?.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+
+    return Semantics(
+      label: '$seconds seconds left',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PfSpace.page,
+            PfSpace.xs,
+            PfSpace.page,
+            0,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: PfProgressBar(
+                  value: fraction,
+                  height: urgent ? 12 : 8,
+                  below: urgent,
+                  onPanel: false,
+                ),
+              ),
+              const SizedBox(width: PfSpace.md),
+              Icon(Icons.timer_outlined, size: 18, color: context.pf.ink2),
+              const SizedBox(width: PfSpace.xs),
+              if (urgent && !locked && !reduceMotion)
+                TweenAnimationBuilder<double>(
+                  key: ValueKey(seconds),
+                  tween: Tween(begin: 1.25, end: 1),
+                  duration: const Duration(milliseconds: 350),
+                  builder: (context, scale, child) =>
+                      Transform.scale(scale: scale, child: child),
+                  child: number,
+                )
+              else
+                number,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuestionView extends StatelessWidget {
   const _QuestionView({required this.state, required this.onChoose});
 
@@ -340,71 +458,27 @@ class _QuestionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final question = state.question;
     final locked = state.lockedKey != null;
-    final fraction = state.questionSeconds == 0
-        ? 0.0
-        : (state.remainingSeconds / state.questionSeconds).clamp(0.0, 1.0);
-    // The last ten seconds get loud, visually: thicker red bar and a
-    // pulsing countdown number. Absolute seconds, not a fraction, so a
-    // 60-second question and a 30-second question feel the same at the end.
-    final urgent = state.remainingSeconds <= 10 && state.remainingSeconds > 0;
 
     return Column(
       children: [
-        Semantics(
-          label: '${state.remainingSeconds.ceil()} seconds left',
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            height: urgent ? 8 : 4,
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: urgent ? 8 : 4,
-              color: urgent
-                  ? theme.colorScheme.brandRed
-                  : theme.colorScheme.brandNavy,
-              backgroundColor: theme.colorScheme.outlineVariant,
-            ),
-          ),
-        ),
-        if (urgent && !locked)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey(state.remainingSeconds.ceil()),
-              tween: Tween(begin: 1.25, end: 1),
-              duration: const Duration(milliseconds: 350),
-              builder: (context, scale, child) =>
-                  Transform.scale(scale: scale, child: child),
-              child: Text(
-                '${state.remainingSeconds.ceil()}',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.brandRed,
-                ),
-              ),
-            ),
-          ),
+        _Countdown(state: state),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(
+              PfSpace.page,
+              PfSpace.lg,
+              PfSpace.page,
+              PfSpace.xl,
+            ),
             children: [
-              Text(
-                'QUESTION ${state.index + 1} OF ${state.total}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.6,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
+              _QuestionCount(state: state),
+              const SizedBox(height: PfSpace.sm),
               if (question != null) ...[
-                Text(
-                  question.stem,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700, height: 1.35),
-                ),
-                const SizedBox(height: 20),
+                Text(question.stem, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: PfSpace.xl),
                 for (final option in question.options)
                   _LiveOptionTile(
                     option: option,
@@ -418,53 +492,23 @@ class _QuestionView extends StatelessWidget {
                   child: Center(child: CircularProgressIndicator()),
                 ),
               if (locked) ...[
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (state.submitting)
-                      SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: theme.colorScheme.brandNavy,
-                        ),
-                      )
-                    else
-                      Icon(
-                        Icons.lock,
-                        size: 16,
-                        color: theme.colorScheme.brandNavy,
-                      ),
-                    const SizedBox(width: 8),
-                    Text(
-                      state.submitting ? 'SENDING' : 'LOCKED IN',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.6,
-                        color: theme.colorScheme.brandNavy,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
+                const SizedBox(height: PfSpace.sm),
+                Center(child: _LockedStatus(sending: state.submitting)),
+                const SizedBox(height: PfSpace.sm),
                 Text(
                   'The answer arrives with the reveal.',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
               if (state.notice != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: PfSpace.md),
                 Text(
                   state.notice!,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: c.ink2,
                   ),
                 ),
               ],
@@ -472,6 +516,51 @@ class _QuestionView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "Sending" while the answer is on its way, then "Locked in" with a lock.
+class _LockedStatus extends StatelessWidget {
+  const _LockedStatus({required this.sending});
+
+  final bool sending;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.pf;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: ShapeDecoration(
+        color: c.strong,
+        shape: const StadiumBorder(),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (sending)
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: c.onStrong,
+              ),
+            )
+          else
+            Icon(Icons.lock_rounded, size: 16, color: c.onStrong),
+          const SizedBox(width: PfSpace.sm),
+          Flexible(
+            child: Text(
+              sending ? 'Sending' : 'Locked in',
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: c.onStrong),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -490,55 +579,36 @@ class _LiveOptionTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final navy = theme.colorScheme.brandNavy;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: MergeSemantics(
-        child: Semantics(
-          button: true,
-          selected: isChosen,
-          label: isChosen ? 'Your locked choice.' : null,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(6),
-            onTap: locked ? null : onTap,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: isChosen ? navy : theme.colorScheme.outlineVariant,
-                  width: isChosen ? 2 : 1,
-                ),
-                borderRadius: BorderRadius.circular(6),
-                color: isChosen ? navy.withOpacity(0.10) : null,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    option.key.toUpperCase(),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      option.text,
-                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.3),
-                    ),
-                  ),
-                  if (isChosen) Icon(Icons.lock, color: navy, size: 18),
-                ],
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: PfSpace.sm),
+        child: MergeSemantics(
+          child: Semantics(
+            button: true,
+            selected: isChosen,
+            label: isChosen ? 'Your locked choice.' : null,
+            // The tap is taken here rather than by the tile: locking an
+            // answer is marked by the screen's one firm pulse, and the
+            // tile's own selection tick would land in front of it.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: locked ? null : onTap,
+              // Once a choice is locked the others step back; the chosen
+              // tile keeps its outline, filled badge and label. Nothing
+              // here says which answer is right.
+              child: PfOptionTile(
+                letter: option.key,
+                text: option.text,
+                state: isChosen
+                    ? PfOptionState.selected
+                    : locked
+                        ? PfOptionState.dimmed
+                        : PfOptionState.idle,
+                statusLabel: isChosen ? 'Your answer' : null,
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 // ── reveal ──────────────────────────────────────────────────────────────────
@@ -551,6 +621,7 @@ class _RevealView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final question = state.question;
     final reveal = state.reveal;
     if (question == null || reveal == null) {
@@ -561,25 +632,19 @@ class _RevealView extends StatelessWidget {
     final totalAnswers = reveal.counts.values.fold<int>(0, (sum, n) => sum + n);
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.sm,
+        PfSpace.page,
+        PfSpace.xxl,
+      ),
       children: [
-        Text(
-          'QUESTION ${state.index + 1} OF ${state.total}',
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.6,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 8),
+        _QuestionCount(state: state),
+        const SizedBox(height: PfSpace.sm),
         _OutcomeBanner(outcome: outcome),
-        const SizedBox(height: 12),
-        Text(
-          question.stem,
-          style: theme.textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w700, height: 1.35),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PfSpace.lg),
+        Text(question.stem, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: PfSpace.lg),
         for (final option in question.options)
           _RevealOptionTile(
             option: option,
@@ -589,45 +654,36 @@ class _RevealView extends StatelessWidget {
             totalAnswers: totalAnswers,
           ),
         if (reveal.explanation.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
-              borderRadius: BorderRadius.circular(6),
-            ),
+          const SizedBox(height: PfSpace.xs),
+          PfPanel(
+            padding: const EdgeInsets.all(PfSpace.lg),
+            radius: PfRadius.lg,
             child: Text(
               reveal.explanation,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+              style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
             ),
           ),
         ],
         if (state.standings.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text(
-            'STANDINGS',
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.6,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: PfSpace.xl),
+          const PfSectionTitle('Standings'),
+          const SizedBox(height: PfSpace.md),
           _StandingsList(standings: state.standings, topCount: 5),
         ],
-        const SizedBox(height: 16),
+        const SizedBox(height: PfSpace.lg),
         Text(
           'Next question when your professor moves on.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodySmall,
         ),
       ],
     );
   }
 }
 
+/// The student's verdict for the question, as a shape, an icon and words:
+/// a filled card with a check for right, an outlined card with a cross
+/// for wrong, a quiet card with an hourglass when time ran out.
 class _OutcomeBanner extends StatelessWidget {
   const _OutcomeBanner({required this.outcome});
 
@@ -636,36 +692,53 @@ class _OutcomeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (label, color, icon) = switch (outcome) {
+    final c = context.pf;
+    final (label, icon, fill, ink, iconColor, side) = switch (outcome) {
       LiveOutcome.correct => (
-          'CORRECT',
-          theme.colorScheme.brandGreen,
-          Icons.check_circle,
+          'Correct',
+          Icons.check_circle_rounded,
+          c.passSoft,
+          c.onPassSoft,
+          c.pass,
+          BorderSide(color: c.pass, width: 1.5),
         ),
       LiveOutcome.incorrect => (
-          'INCORRECT',
-          theme.colorScheme.brandRed,
-          Icons.cancel,
+          'Incorrect',
+          Icons.cancel_outlined,
+          c.riskSoft,
+          c.ink,
+          c.risk,
+          BorderSide(color: c.riskLine, width: 1.5),
         ),
       _ => (
-          'TOO LATE FOR THIS ONE',
-          theme.colorScheme.onSurfaceVariant,
-          Icons.hourglass_bottom,
+          'Too late for this one',
+          Icons.hourglass_bottom_rounded,
+          c.control,
+          c.ink,
+          c.ink2,
+          BorderSide.none,
         ),
     };
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 20),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.4,
-            color: color,
+    return PfPanel(
+      color: fill,
+      border: side,
+      radius: PfRadius.lg,
+      padding: const EdgeInsets.symmetric(
+        horizontal: PfSpace.lg,
+        vertical: PfSpace.md,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: 24),
+          const SizedBox(width: PfSpace.md),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.titleLarge?.copyWith(color: ink),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -688,18 +761,6 @@ class _RevealOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final green = theme.colorScheme.brandGreen;
-    final red = theme.colorScheme.brandRed;
-
-    var border = theme.colorScheme.outlineVariant;
-    Color? fill;
-    if (isAnswer) {
-      border = green;
-      fill = green.withOpacity(0.10);
-    } else if (isChosen) {
-      border = red;
-      fill = red.withOpacity(0.10);
-    }
     final fraction = totalAnswers == 0 ? 0.0 : count / totalAnswers;
     final reactionKind = !isChosen
         ? AnswerReactionKind.none
@@ -710,7 +771,7 @@ class _RevealOptionTile extends StatelessWidget {
     return AnswerReaction(
       kind: reactionKind,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.only(bottom: PfSpace.md),
         child: MergeSemantics(
           child: Semantics(
             label: isAnswer
@@ -718,76 +779,62 @@ class _RevealOptionTile extends StatelessWidget {
                 : isChosen
                     ? 'Your choice, incorrect. $count answered this.'
                     : '$count answered this.',
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: border,
-                  width: (isAnswer || isChosen) ? 2 : 1,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Right is a filled tile with a check; the student's wrong
+                // pick is an outlined tile with a cross. Each also says so
+                // in words.
+                PfOptionTile(
+                  letter: option.key,
+                  text: option.text,
+                  state: isAnswer
+                      ? PfOptionState.correct
+                      : isChosen
+                          ? PfOptionState.wrong
+                          : PfOptionState.dimmed,
+                  statusLabel: isAnswer
+                      ? (isChosen ? 'Correct, your answer' : 'Correct answer')
+                      : isChosen
+                          ? 'Your answer, incorrect'
+                          : null,
                 ),
-                borderRadius: BorderRadius.circular(6),
-                color: fill,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        option.key.toUpperCase(),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          option.text,
-                          style:
-                              theme.textTheme.bodyMedium?.copyWith(height: 1.3),
-                        ),
-                      ),
-                      if (isAnswer)
-                        Icon(Icons.check_circle, color: green, size: 20)
-                      else if (isChosen)
-                        Icon(Icons.cancel, color: red, size: 20),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  // The class's answer spread: a small bar per option.
-                  ExcludeSemantics(
+                // The class's answer spread: a small bar per option, solid
+                // under the right answer and hollow under the others, with
+                // the count beside it.
+                ExcludeSemantics(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PfSpace.lg,
+                      PfSpace.xs,
+                      PfSpace.lg,
+                      0,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(2),
-                            child: LinearProgressIndicator(
-                              value: fraction,
-                              minHeight: 5,
-                              color: isAnswer
-                                  ? green
-                                  : theme.colorScheme.onSurfaceVariant
-                                      .withOpacity(0.45),
-                              backgroundColor: theme.colorScheme.outlineVariant
-                                  .withOpacity(0.4),
-                            ),
+                          child: PfProgressBar(
+                            value: fraction,
+                            height: 6,
+                            below: !isAnswer,
+                            onPanel: false,
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: PfSpace.md),
                         Text(
                           '$count',
-                          style: theme.textTheme.bodySmall?.copyWith(
+                          style: theme.textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.onSurfaceVariant,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -806,27 +853,39 @@ class _StandingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.pf;
     final top = standings.take(topCount).toList();
     final me = standings.where((s) => s.isMe).toList();
     final meOutsideTop = me.isNotEmpty && !top.any((s) => s.isMe);
-    return Column(
-      children: [
-        for (final s in top) _StandingRow(standing: s),
-        if (meOutsideTop) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Text(
-              '···',
-              style: Theme.of(context).textTheme.bodySmall,
+    return PfPanel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, s) in top.indexed) ...[
+            if (i > 0)
+              Divider(height: 1, indent: 18, endIndent: 18, color: c.line),
+            _StandingRow(standing: s),
+          ],
+          if (meOutsideTop) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: PfSpace.xs),
+              child: Text(
+                '···',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
-          ),
-          _StandingRow(standing: me.first),
+            _StandingRow(standing: me.first),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
+/// One standing. The student's own row is told apart three ways: a "You"
+/// label, a heavier weight and a soft fill.
 class _StandingRow extends StatelessWidget {
   const _StandingRow({required this.standing});
 
@@ -835,47 +894,49 @@ class _StandingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final green = theme.colorScheme.brandGreen;
+    final c = context.pf;
+    const tabular = [FontFeature.tabularFigures()];
     final isMe = standing.isMe;
     return MergeSemantics(
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isMe ? green.withOpacity(0.10) : null,
-          border: Border.all(
-            color: isMe
-                ? green.withOpacity(0.55)
-                : theme.colorScheme.outlineVariant,
-          ),
-          borderRadius: BorderRadius.circular(6),
-        ),
+        color: isMe ? c.accentSoft : null,
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         child: Row(
           children: [
-            SizedBox(
-              width: 36,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 36),
               child: Text(
                 '#${standing.rank}',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: standing.rank <= 3
-                      ? theme.colorScheme.brandOchreText
-                      : theme.colorScheme.onSurfaceVariant,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  // The top three are heavier and darker, not tinted.
+                  fontWeight:
+                      standing.rank <= 3 ? FontWeight.w800 : FontWeight.w600,
+                  color: standing.rank <= 3 || isMe ? c.ink : c.ink3,
+                  fontFeatures: tabular,
                 ),
               ),
             ),
+            const SizedBox(width: PfSpace.sm),
             Expanded(
               child: Text(
-                isMe ? '${standing.handle} (you)' : standing.handle,
-                style: theme.textTheme.bodyMedium?.copyWith(
+                standing.handle,
+                style: theme.textTheme.bodyLarge?.copyWith(
                   fontWeight: isMe ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),
             ),
+            if (isMe) ...[
+              const SizedBox(width: PfSpace.sm),
+              const PfPill(label: 'You', tone: PfTone.strong),
+            ],
+            const SizedBox(width: PfSpace.md),
             Text(
               '${standing.score}',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                fontFeatures: tabular,
+              ),
             ),
           ],
         ),
@@ -895,73 +956,46 @@ class _EndedView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final me = state.myStanding;
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.page,
+        PfSpace.xl,
+        PfSpace.page,
+        PfSpace.xxl,
+      ),
       children: [
-        const SizedBox(height: 16),
-        Text(
-          'SESSION COMPLETE',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.8,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        const Center(child: PfEyebrow('Session complete')),
         if (me != null) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: PfSpace.sm),
           Text(
             '#${me.rank}',
             textAlign: TextAlign.center,
-            style: theme.textTheme.displayMedium
-                ?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.displayLarge,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: PfSpace.xs),
           Text(
             '${me.correctCount} correct · ${me.score} points',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            style: theme.textTheme.bodyLarge?.copyWith(color: c.ink2),
           ),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: PfSpace.xxl),
         if (state.standings.isNotEmpty) ...[
-          Text(
-            'PODIUM',
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.6,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 10),
+          const PfSectionTitle('Podium'),
+          const SizedBox(height: PfSpace.md),
           _StandingsList(standings: state.standings, topCount: 3),
         ] else
           const Center(child: CircularProgressIndicator()),
-        const SizedBox(height: 16),
+        const SizedBox(height: PfSpace.lg),
         Text(
           'Nice work. Scores also count toward your class board.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
         ),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: onExit,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(6)),
-            ),
-          ),
-          child: const Text(
-            'EXIT',
-            style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2),
-          ),
-        ),
+        const SizedBox(height: PfSpace.xl),
+        PfButton(label: 'Exit', onPressed: onExit),
       ],
     );
   }

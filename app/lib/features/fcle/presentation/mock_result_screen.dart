@@ -8,16 +8,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../app/editorial_theme.dart';
-import '../../../core/audio/sound_service.dart';
+import '../../../core/feedback/pf_feedback.dart';
+import '../../../core/haptics/pf_haptics.dart';
 import '../../shared/widgets/feedback_motion.dart';
-import '../../trivia/presentation/share_card_renderer.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/share_card_renderer.dart';
 import '../domain/mock_engine.dart';
 import 'fcle_share_card.dart';
 
@@ -42,19 +42,25 @@ class _MockResultScreenState extends ConsumerState<MockResultScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _portalController.show();
-      // Milestone chime on a pass, a neutral complete chime on a fail (the
-      // visual and copy already carry pass/fail, so this stays low-key).
-      // Both skipped under VoiceOver so the chime never lands on top of
-      // the screen announcement.
-      final a11y = MediaQuery.maybeOf(context)?.accessibleNavigation ?? false;
-      if (!a11y) {
-        ref.read(soundServiceProvider).play(
-              widget.result.passed
-                  ? SoundEffect.milestone
-                  : SoundEffect.complete,
-            );
-      }
+      // The verdict lands when the score has finished counting up (see
+      // _onCounted). This is the safety net if the count never runs.
+      Future.delayed(const Duration(milliseconds: 1200), _onCounted);
     });
+  }
+
+  bool _verdictPlayed = false;
+
+  /// The score has landed. A pass is a milestone; a fail gets the neutral
+  /// "complete" (the visual and copy already carry pass/fail, so this
+  /// stays low-key). PfFeedback keeps the sound off under VoiceOver so it
+  /// never lands on top of the screen announcement; the haptic still
+  /// plays.
+  void _onCounted() {
+    if (_verdictPlayed || !mounted) return;
+    _verdictPlayed = true;
+    ref.read(feedbackProvider).play(
+          widget.result.passed ? PfMoment.milestone : PfMoment.complete,
+        );
   }
 
   String get _todayLabel {
@@ -85,7 +91,6 @@ class _MockResultScreenState extends ConsumerState<MockResultScreen> {
 
   Future<void> _onShare() async {
     if (_isSharing) return;
-    HapticFeedback.lightImpact();
     final originRect = _shareOriginRect();
     setState(() => _isSharing = true);
     try {
@@ -104,6 +109,7 @@ class _MockResultScreenState extends ConsumerState<MockResultScreen> {
       debugPrint('[fcle-share] render failed: $e\n$st');
       unawaited(Sentry.captureException(e, stackTrace: st));
       if (!mounted) return;
+      PfHaptics.error();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Image share unavailable.'),
@@ -118,10 +124,8 @@ class _MockResultScreenState extends ConsumerState<MockResultScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final result = widget.result;
-    final green = theme.colorScheme.brandGreen;
-    final red = theme.colorScheme.brandRed;
-    final passColor = result.passed ? green : red;
     final passLine = (result.total * MockEngine.passFraction).ceil();
 
     return Scaffold(
@@ -155,133 +159,114 @@ class _MockResultScreenState extends ConsumerState<MockResultScreen> {
               ),
             ),
             child: ListView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(
+                PfSpace.page,
+                PfSpace.sm,
+                PfSpace.page,
+                PfSpace.xxl,
+              ),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: passColor.withOpacity(0.10),
-                    border: Border.all(color: passColor.withOpacity(0.55)),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
+                PfPanel(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const PfEyebrow('Your score'),
+                      const SizedBox(height: PfSpace.xs),
                       CountUpText(
                         value: result.score,
                         format: (n) => '$n / ${result.total}',
-                        style: theme.textTheme.displaySmall
-                            ?.copyWith(fontWeight: FontWeight.w800),
+                        // The score is felt as it counts up, and the
+                        // verdict lands with the final number.
+                        hapticTicks: true,
+                        finalBeat: false,
+                        onCounted: _onCounted,
+                        style: theme.textTheme.displayLarge,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: PfSpace.md),
+                      ExcludeSemantics(
+                        child: PfProgressBar(
+                          value: result.total == 0
+                              ? 0
+                              : result.score / result.total,
+                          target: MockEngine.passFraction,
+                          below: !result.passed,
+                        ),
+                      ),
+                      const SizedBox(height: PfSpace.md),
+                      // The verdict is a word and an icon on a filled or a
+                      // hollow pill, never a colour by itself.
+                      PfPill(
+                        label: result.passed ? 'Passed' : 'Not yet',
+                        icon: result.passed
+                            ? Icons.check_circle_rounded
+                            : Icons.arrow_downward_rounded,
+                        tone: result.passed ? PfTone.pass : PfTone.risk,
+                      ),
+                      const SizedBox(height: PfSpace.sm),
                       Text(
                         result.passed
                             ? 'Above the passing bar of $passLine.'
                             : 'The passing bar is $passLine. Keep practicing.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: passColor,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: PfSpace.md),
                 Text(
                   'A mock is practice, not a prediction of your official result.',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(color: c.ink2),
                 ),
                 if (result.pendingSync) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: PfSpace.xs),
                   Text(
                     'Scored offline. Your attempt syncs on the next connection.',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(color: c.ink2),
                   ),
                 ],
-                const SizedBox(height: 24),
-                Text(
-                  'BY DOMAIN',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.6,
-                    color: theme.colorScheme.onSurfaceVariant,
+                const SizedBox(height: PfSpace.xxl),
+                const PfSectionTitle('By domain'),
+                const SizedBox(height: PfSpace.md),
+                PfPanel(
+                  child: Column(
+                    children: [
+                      for (final (i, entry)
+                          in result.perDomain.entries.indexed) ...[
+                        if (i > 0) const SizedBox(height: PfSpace.lg),
+                        _DomainBar(
+                          label: entry.key.label,
+                          score: entry.value,
+                          passFraction: MockEngine.passFraction,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                for (final entry in result.perDomain.entries) ...[
-                  _DomainBar(
-                    label: entry.key.label,
-                    score: entry.value,
-                    passFraction: MockEngine.passFraction,
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                const SizedBox(height: 14),
-                FilledButton.icon(
+                const SizedBox(height: PfSpace.xxl),
+                PfButton(
                   key: _shareButtonKey,
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(6)),
-                    ),
-                  ),
+                  label: 'Challenge a friend',
+                  icon: Icons.ios_share_rounded,
+                  loading: _isSharing,
                   onPressed: _isSharing ? null : _onShare,
-                  icon: _isSharing
-                      ? const SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.ios_share),
-                  label: const Text(
-                    'CHALLENGE A FRIEND',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
                 ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(6)),
-                    ),
-                  ),
+                const SizedBox(height: PfSpace.md),
+                PfButton(
+                  kind: PfButtonKind.outline,
+                  label: 'Practice ${result.weakestDomain.label}',
                   onPressed: () => context.pushReplacement(
                     '/fcle/practice?domain=${result.weakestDomain.code}',
                   ),
-                  child: Text(
-                    'PRACTICE ${result.weakestDomain.label.toUpperCase()}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
                 ),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(6)),
-                    ),
-                  ),
+                const SizedBox(height: PfSpace.md),
+                PfButton(
+                  kind: PfButtonKind.quiet,
+                  label: 'Back to FCLE prep',
                   onPressed: () => context.go('/fcle'),
-                  child: const Text(
-                    'BACK TO FCLE PREP',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -309,40 +294,56 @@ class _DomainBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final fraction = score.total == 0 ? 0.0 : score.correct / score.total;
-    final color = fraction >= passFraction
-        ? theme.colorScheme.brandGreen
-        : theme.colorScheme.brandRed;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+    final below = fraction < passFraction;
+    // One semantic node per domain: "American Democracy, 16/20".
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
-            Text(
-              '${score.correct}/${score.total}',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w800, color: color),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: LinearProgressIndicator(
-            value: fraction,
-            minHeight: 6,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            color: color,
+              const SizedBox(width: PfSpace.md),
+              if (below) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.arrow_downward_rounded,
+                    size: 14,
+                    color: c.risk,
+                    semanticLabel: 'Below the pass line',
+                  ),
+                ),
+                const SizedBox(width: 3),
+              ],
+              Text(
+                '${score.correct}/${score.total}',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: PfProgressBar(
+              value: fraction,
+              target: passFraction,
+              below: below,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

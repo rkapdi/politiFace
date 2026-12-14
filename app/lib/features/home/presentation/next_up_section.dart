@@ -6,6 +6,7 @@ import '../../memory/data/memory_service.dart';
 import '../../memory/presentation/memory_screen.dart';
 import '../../shared/widgets/card_avatar.dart';
 import '../../shared/widgets/mastery_stars.dart';
+import '../../shared/widgets/pf/pf_kit.dart';
 
 final approachingMasteryProvider =
     FutureProvider<List<TopCardEntry>>((ref) async {
@@ -14,6 +15,8 @@ final approachingMasteryProvider =
   return ref.watch(memoryServiceProvider).approachingMastery();
 });
 
+/// "Almost there": the cards closest to full mastery, as a quiet grouped
+/// list under a section title. Renders nothing when there are none.
 class NextUpSection extends ConsumerWidget {
   const NextUpSection({super.key});
 
@@ -23,60 +26,22 @@ class NextUpSection extends ConsumerWidget {
     final cards = async.valueOrNull ?? const <TopCardEntry>[];
     if (cards.isEmpty) return const SizedBox.shrink();
 
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Row(
-            children: [
-              Text(
-                'ALMOST THERE',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 1.4,
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => context.go('/memory'),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 28),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  'See all',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-              ),
-            ],
+        PfSectionTitle(
+          'Almost there',
+          trailing: PfPill(
+            label: 'See all',
+            onPanel: false,
+            onTap: () => context.go('/memory'),
           ),
         ),
-        Container(
-          decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            children: [
-              for (var i = 0; i < cards.length; i++) ...[
-                _CardRow(entry: cards[i]),
-                if (i != cards.length - 1)
-                  Divider(
-                    height: 1,
-                    indent: 64,
-                    endIndent: 16,
-                    color: theme.colorScheme.outlineVariant.withOpacity(0.5),
-                  ),
-              ],
-            ],
-          ),
+        const SizedBox(height: PfSpace.sm),
+        PfGroup(
+          children: [
+            for (final entry in cards) _CardRow(entry: entry),
+          ],
         ),
       ],
     );
@@ -90,15 +55,15 @@ class _CardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = context.pf;
     final stabilityLabel = entry.stability >= 10
         ? '${entry.stability.round()} d'
         : '${entry.stability.toStringAsFixed(1)} d';
     final remaining = 5 - entry.level;
-    final progressLabel = remaining == 1
-        ? '1 review to ★5'
-        : '$remaining reviews to ★5';
+    final progressLabel =
+        remaining == 1 ? '1 review to ★5' : '$remaining reviews to ★5';
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Row(
         children: [
           CardAvatar(
@@ -106,32 +71,28 @@ class _CardRow extends StatelessWidget {
             radius: 22,
             photoUrl: entry.photoUrl,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: PfSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   entry.politicianName,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
+                  style: theme.textTheme.titleSmall,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   progressLabel,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
+                  style: theme.textTheme.bodySmall,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: PfSpace.sm),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -140,7 +101,8 @@ class _CardRow extends StatelessWidget {
               Text(
                 stabilityLabel,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: c.ink2,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
