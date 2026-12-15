@@ -1,1702 +1,2562 @@
-updated: '2026-08-24'
+updated: '2026-12-15'
 source: api.congress.gov v3 bill endpoint (sorted by update date); summaries from the /summaries
   endpoint, written by the Congressional Research Service
 bills:
-- bill: HRES 1485
+- bill: HR 1520
   congress: 119
-  title: Expressing support for the designation of August 22, 2026, as "Chuck Brown Day",
-    and honoring Chuck Brown's contributions to music and to the District of Columbia.
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Oversight and Government Reform.
+  title: Further Continuing Appropriations, Legislative Branch, Military Construction and
+    Veterans Affairs, and Extensions Act, 2027
+  action_date: '2026-12-12'
+  action: Signed by President.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/1485
-- bill: HR 8476
-  congress: 119
-  title: No Antisemitism in Education Act of 2026
-  action_date: '2026-08-20'
-  action: Placed on the Union Calendar, Calendar No. 660.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8476
-- bill: HR 6893
-  congress: 119
-  title: Chesapeake Bay Watershed Advancement for Training, Education, Restoration, and Science
-    (WATERS) Act
-  action_date: '2026-08-20'
-  action: Placed on the Union Calendar, Calendar No. 664.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/6893
-- bill: HR 309
-  congress: 119
-  title: National Law Enforcement Officers Remembrance, Support, and Community Outreach Act
-  action_date: '2026-08-20'
-  action: Placed on the Union Calendar, Calendar No. 658.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/309
-  summary: 'National Law Enforcement Officers Remembrance, Support and Community Outreach
-    Act. [sic]
+  url: https://www.congress.gov/bill/119th-congress/house-bill/1520
+  summary: 'The following analysis is based on draft bill text that was made available by
+    the House of Representatives.
 
 
-    This bill temporarily directs the Department of the Interior to award a grant to the National
-    Law Enforcement Officers Memorial Fund for the expenses associated with operating and
-    enhancing the community outreach, public education, and officer safety and wellness programs
-    of the National Law Enforcement Museum.'
+    Further Continuing Appropriations, Legislative Branch, Military Construction and Veterans
+    Affairs, and Extensions Act, 2027
+
+
+    This bill provides full-year FY2027 appropriations for the legislative branch, military
+    construction, and veterans affairs; provides continuing FY2027 appropriations to other
+    federal agencies through March 19, 2027; and extends various expiring programs and authorities.
+    It also prohibits certain policies that deny or restrict access to organ transplants based
+    on an individual’s disability.
+
+
+    Specifically, the bill provides appropriations through the remainder of FY2027 for the
+    legislative branch, military construction, the Department of Veterans Affairs, and related
+    agencies. The bill also includes the House-passed version of H.R.10204 (Legislative Branch
+    Agencies Clarification Act), which revises the procedures for appointing and removing
+    the Librarian of Congress, the Director of the Government Publishing Office, and the Register
+    of Copyrights.
+
+
+    The bill provides continuing FY2027 appropriations to the other federal agencies through
+    the earlier of March 19, 2027, or the enactment of the applicable appropriations act.
+    This is known as a continuing resolution (CR) and prevents a partial government shutdown
+    that would otherwise occur if the FY2027 appropriations bills that fund these agencies
+    have not been enacted when the existing CR expires on December 11, 2026.
+
+
+    The CR funds most programs and activities at the FY2026 levels with several exceptions
+    that provide funding flexibility and additional appropriations for various programs.
+
+
+    In addition, the bill extends several expiring programs and authorities, including authorities
+    related to
+
+
+    public health,
+
+
+    human services,
+
+
+    Medicare,
+
+
+    surface transportation,
+
+
+    agriculture,
+
+
+    cybersecurity,
+
+
+    defense production, and
+
+
+    veterans benefits.
+
+
+    The bill also expressly prohibits organ transplant service providers that receive federal
+    funds and state and local government programs from denying or restricting an individual''s
+    access to organ transplants on the basis of the individual''s disability, except in limited
+    circumstances.'
+  summary_version: Other Summary Version, House
+  summary_date: '2026-12-08'
+  summary_truncated: false
+- bill: HR 9489
+  congress: 119
+  title: GRACE for Military Survivors Act
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6402)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/9489
+  summary: 'The following analysis is based on draft bill text that was made available by
+    the House of Representatives and may differ from the bill text as introduced.
+
+
+    GRACE for Military Survivors Act
+
+
+    This bill extends the period of time by which a military death gratuity or Servicemembers’
+    Group Life Insurance (SGLI) payment may be contributed to a Roth individual retirement
+    account (Roth IRA) or Coverdell education savings account from one year to three years.
+
+
+    As background, an individual may contribute a military death gratuity or a SGLI payment
+    (up to the sum of the gratuity and payment amount) to a Roth IRA or Coverdell education
+    savings account. Under current law, such contributions will not count toward statutory
+    contribution limits if the contribution is made within one year from the date the payment
+    was received. (This is commonly referred to as a qualified rollover.)
+
+
+    The bill treats a contribution of a military death gratuity or SGLI payment to a Roth
+    IRA or Coverdell education savings account as a qualified rollover if the contribution
+    is made within three years of the date the payment was received. Transition rules apply
+    to the rollover of such amounts received on or after October 7, 2001, and before the enactment
+    of the bill.'
+  summary_version: Introduced in House
+  summary_date: '2026-06-25'
+  summary_truncated: false
+- bill: HR 9416
+  congress: 119
+  title: Ocmulgee Mounds National Park Redesignation Act
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6399-6400)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/9416
+  summary: 'The following analysis is based on draft bill text that was made available by
+    the House of Representatives and may differ from the bill text as introduced.
+
+
+    Ocmulgee Mounds National Park Redesignation Act
+
+
+    This bill redesignates the Ocmulgee Mounds National Historical Park in Georgia as the
+    Ocmulgee Mounds National Park. Additionally, the bill provides for land to be taken into
+    trust for the benefit of the Muscogee (Creek) Nation.
+
+
+    The National Park Service (NPS) must allow fishing on the waters of the national park.
+    However, the NPS may limit fishing in certain zones or periods for reasons of public safety,
+    administration, fish or wildlife management, or emergencies.
+
+
+    Upon the request of the Muscogee (Creek) Nation, the Department of the Interior must take
+    into trust approximately 133.88 acres of land owned by the Tribe for the benefit of the
+    Tribe. Land taken into trust must be considered part of the Muscogee Creek Indian Reservation.
+    The bill prohibits the Tribe from conducting gaming activities on such land.'
+  summary_version: Introduced in House
+  summary_date: '2026-06-24'
+  summary_truncated: false
+- bill: HR 7954
+  congress: 119
+  title: Don Young Doug LaMalfa Indian Buffalo Management Act
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6403)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/7954
+  summary: 'Don Young Doug LaMalfa Indian Buffalo Management Act
+
+
+    This bill directs the Department of the Interior to work with Indian Tribes and tribal
+    organizations to develop and promote tribal ownership and management of buffalo and buffalo
+    habitat on Indian lands.
+
+
+    Specifically, the bill requires Interior to (1) enter into contracts, award grants, and
+    provide technical assistance to Tribes and tribal organizations for activities related
+    to buffalo restoration or management; (2) consult with Tribes and tribal organizations
+    on initiatives that affect buffalo or buffalo habitat, including efforts to contain or
+    eradicate diseased buffalo; and (3) develop a policy related to buffalo and buffalo habitat
+    management activities on Indian land.
+
+
+    Additionally, Interior may enter into agreements with Tribes or tribal organizations to
+    transport surplus buffalo from federal land onto Indian land.
+
+
+    The authority provided by the bill sunsets seven years after enactment.'
+  summary_version: Reported to House
+  summary_date: '2026-10-29'
+  summary_truncated: false
+- bill: HR 7618
+  congress: 119
+  title: American Battlefield Protection Program Amendments Act of 2026
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6399)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/7618
+  summary: 'American Battlefield Protection Program Amendments Act of 2026
+
+
+    This bill extends through FY2036 three National Park Service (NPS) grant programs that
+    preserve U.S. battlefields and requires the NPS to study additional sites for potential
+    preservation.
+
+
+    Specifically, the bill extends through FY2036 grant programs for the acquisition, interpretation
+    modernization, and restoration of certain U.S. battlefields. (Under current law, the grants
+    are authorized through FY2028.)
+
+
+    The bill also requires the NPS to prepare or certify studies of locations tied to significant
+    events during the French and Indian War (1754-1763) and the Mexican-American War (1846-1848)
+    for potential preservation.'
+  summary_version: Reported to House
+  summary_date: '2026-05-20'
+  summary_truncated: false
+- bill: HR 6869
+  congress: 119
+  title: To amend the Aamodt Litigation Settlement Act to modify a provision relating to the
+    extension of certain dates for the completion of the Regional Water System, and for other
+    purposes.
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6402)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/6869
+  summary: 'The following analysis is based on draft bill text that was made available by
+    the House of Representatives and may differ from the bill text as introduced.
+
+
+    This bill allows the parties to the Aamodt Litigation Settlement Act to mutually agree
+    to extend certain dates for the completion of the Pojoaque Basin Regional Water System
+    in New Mexico.
+
+
+    The Aamodt Litigation Settlement Act was enacted to resolve water rights claims of the
+    Pueblos of Pojoaque, Nambé, Tesuque, and San Ildefonso in the Pojoaque River Basin in
+    New Mexico. The settlement act also authorized and directed the Bureau of Reclamation
+    to construct the Pojoaque Basin Regional Water System to serve the pueblos and non-Indian
+    water users in the basin. Currently, the statutory deadline for substantial completion
+    of the regional water system is June 30, 2028.
+
+
+    Under the bill, the settlement parties may extend the statutory deadline for substantial
+    completion of the regional water system if they agree the extension is reasonably necessary.
+    The settlement parties are the four pueblos; the United States (acting through the Department
+    of the Interior); the State of New Mexico; the City of Santa Fe, New Mexico; and the County
+    of Santa Fe, New Mexico.'
+  summary_version: Introduced in House
+  summary_date: '2025-12-18'
+  summary_truncated: false
+- bill: HR 6504
+  congress: 119
+  title: An act to treat amounts received as a result of the Texas Smokehouse Creek Fire and
+    the Texas Windy Deuce Fire as qualified wildfire relief payments.
+  action_date: '2026-12-11'
+  action: 'Passed Senate with an amendment and an amendment to the Title by Unanimous Consent.
+    (text of amendment in the nature of a substitute: CR S6400)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/6504
+  summary: 'Haiti Economic Lift Program Extension Act
+
+
+    This bill extends through December 31, 2028, the special duty-free rules for various apparel
+    products imported from Haiti, including the duty-free treatment provided for a limited
+    amount (referred to as tariff preference levels) of certain apparel products assembled
+    in and imported from Haiti.
+
+
+    The bill directs the President to proclaim such modifications to the Harmonized Tariff
+    Schedule of the United States (HTS) that may be necessary to restore preferential treatment
+    to articles that became ineligible for such treatment due to prior revisions to the HTS.
+
+
+    The bill also provides for the refund of duties (i.e., liquidation or reliquidation of
+    entries) on covered articles from Haiti that entered into the United States on or after
+    September 30, 2025, and before the date of this bill''s enactment. A request for liquidation
+    or reliquidation must be filed with U.S. Customs and Border Protection (CBP), and the
+    request must contain sufficient information for CBP to locate the entry or, if the entry
+    cannot be located, reconstruct the entry. CBP must refund any duties previously paid with
+    respect to the entry within 90 days.'
+  summary_version: Reported to House
+  summary_date: '2025-12-30'
+  summary_truncated: false
+- bill: HR 4463
+  congress: 119
+  title: To amend the Catawba Indian Tribe of South Carolina Land Claims Settlement Act of
+    1993.
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6403)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/4463
+  summary: 'This bill revises tribal membership requirements for the Catawba Indian Nation
+    (a tribe in South Carolina).
+
+
+    The Catawba Indian Tribe of South Carolina Land Claims Settlement Act of 1993 explicitly
+    restricted the tribe’s future membership to lineal descendants of people on the final
+    base membership roll who maintained continuous political relations with the tribe. This
+    bill removes these membership criteria and allows the tribe to determine its membership.
+    (The tribe uses three base membership rolls and anyone who wants to be enrolled must prove
+    lineal descent from someone listed on one of these base membership rolls.)'
+  summary_version: Reported to House
+  summary_date: '2026-04-02'
+  summary_truncated: false
+- bill: HR 4284
+  congress: 119
+  title: Small Cemetery Conveyance Act
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6403)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/4284
+  summary: 'Small Cemetery Conveyance Act
+
+
+    This bill authorizes the Forest Service to convey, without a payment or exchange in land,
+    a cemetery to a state government, local government, Indian tribe, or certain community
+    land grant that has a bona fide interest or historic claim to the cemetery. This authorization
+    applies to up to 40 acres of land that was used, or previously used, as a cemetery, including
+    up to 1 acre adjacent to the land used as a cemetery.
+
+
+    The conveyed land must continue to be used as a cemetery. If it is not used for that purpose,
+    the Forest Service may revert the land and any improvements back to the United States.
+
+
+    The Forest Service may waive certain conveyance costs upon the demonstrated need of a
+    state government, local government, Indian tribe, or community land grant.'
+  summary_version: Reported to House
+  summary_date: '2026-01-14'
+  summary_truncated: false
+- bill: HR 226
+  congress: 119
+  title: Eastern Band of Cherokee Historic Lands Reacquisition Act
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6402-6403)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/226
+  summary: 'Eastern Band of Cherokee Historic Lands Reacquisition Act
+
+
+    This bill takes specified lands and easements in Monroe County, Tennessee, into trust
+    for the use and benefit of the Eastern Band of Cherokee Indians. These lands include the
+    Sequoyah Museum, the Chota Memorial, the Tanasi Memorial, and land to provide support
+    for these properties and cultural programs.
+
+
+    The Tennessee Valley Authority (TVA) maintains its right to carry out river control and
+    development on these lands, including temporarily and intermittently flooding certain
+    lands. The bill specifies the structures that may be constructed with the TVA''s written
+    consent on certain lands subject to flooding. Additionally, the TVA must be compensated
+    for lost hydropower capacity from future development of these lands.
+
+
+    Further, the bill specifies that the United States is not liable for loss or damage resulting
+    from certain activities, such as the permanent flooding of adjacent lands.
+
+
+    In addition, the bill outlines the TVA''s continuing responsibilities, including those
+    related to environmental remediation.
+
+
+    Finally, the bill prohibits gaming on these lands.'
+  summary_version: Introduced in House
+  summary_date: '2025-01-07'
+  summary_truncated: false
+- bill: HR 1612
+  congress: 119
+  title: Flatside Wilderness Additions Act
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6403)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/1612
+  summary: 'Flatside Wilderness Additions Act
+
+
+    This bill adds specified lands to the Flatside Wilderness in the Ouachita National Forest
+    in Arkansas. The bill also redesignates the wilderness as the Flatside-Bethune Wilderness.'
+  summary_version: Introduced in House
+  summary_date: '2025-02-26'
+  summary_truncated: false
+- bill: HR 152
+  congress: 119
+  title: Federal Disaster Assistance Coordination Act
+  action_date: '2026-12-11'
+  action: 'Passed Senate without amendment by Unanimous Consent. (consideration: CR S6399)'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/152
+  summary: 'Federal Disaster Assistance Coordination Act
+
+
+    This bill requires the Federal Emergency Management Agency (FEMA) to streamline disaster
+    information collection, convene a working group on preliminary damage assessments, and
+    provide a report to Congress.
+
+
+    FEMA must (1) conduct a study and develop a plan under which the collection of information
+    from disaster assistance applicants and grantees will be made less burdensome, duplicative,
+    and time consuming for applicants and grantees; and (2) develop a plan for the regular
+    collection and reporting of information on federal disaster assistance awarded.
+
+
+    Additionally, not later than two years after enactment of the bill, FEMA must convene
+    a working group on a regular basis to (1) identify potential areas of duplication or fragmentation
+    in preliminary damage assessments after disaster declarations; (2) determine the applicability
+    of having one federal agency make the assessments for all agencies; and (3) identify potential
+    emerging technologies, such as unmanned aircraft systems (i.e., drones), to expedite the
+    administration of preliminary damage assessments.
+
+
+    FEMA must submit a comprehensive report on the plans for streamlining and consolidating
+    information collection and the findings and recommendations of the working group to Congress
+    with a briefing. The report must be made available to the public and posted on FEMA''s
+    website.'
+  summary_version: Introduced in House
+  summary_date: '2025-01-03'
+  summary_truncated: false
+- bill: SRES 997
+  congress: 119
+  title: A resolution expressing support for the designation of November 20, 2026, through
+    December 20, 2026, as "National Survivors of Homicide Victims Awareness Month".
+  action_date: '2026-12-10'
+  action: 'Referred to the Committee on Health, Education, Labor, and Pensions. (text: CR
+    S6172-6173)'
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-resolution/997
+- bill: SRES 994
+  congress: 119
+  title: A resolution expressing the sense of the Senate that the United States should support
+    women and girls around the world whose work promotes a safer, more just, and more equal
+    world through the International Women of Courage Award.
+  action_date: '2026-12-10'
+  action: 'Referred to the Committee on Foreign Relations. (text: CR S6169)'
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-resolution/994
+- bill: SRES 992
+  congress: 119
+  title: A resolution restoring historical norms on cloture.
+  action_date: '2026-12-10'
+  action: 'Referred to the Committee on Rules and Administration. (text: CR S6168)'
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-resolution/992
+- bill: HR 11357
+  congress: 119
+  title: Foster Youth and Driving Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Ways and Means.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11357
+- bill: HR 11356
+  congress: 119
+  title: Build and Benefit Act
+  action_date: '2026-12-10'
+  action: Referred to the Committee on Financial Services, and in addition to the Committee
+    on Ways and Means, for a period to be subsequently determined by the Speaker, in each
+    case for consideration of such provisions as fall within the jurisdiction of the committee
+    concerned.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11356
+- bill: HR 11335
+  congress: 119
+  title: Counter-Wildlife Trafficking and National Security Review Act
+  action_date: '2026-12-10'
+  action: Referred to the Committee on Foreign Affairs, and in addition to the Committee on
+    Natural Resources, for a period to be subsequently determined by the Speaker, in each
+    case for consideration of such provisions as fall within the jurisdiction of the committee
+    concerned.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11335
+- bill: HR 11332
+  congress: 119
+  title: Skilled Workforce Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Ways and Means.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11332
+- bill: HR 11330
+  congress: 119
+  title: Flood Risk Information and Transparency Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Financial Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11330
+- bill: HR 11329
+  congress: 119
+  title: Accelerating Cures Through Partnerships Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Energy and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11329
+- bill: HR 11327
+  congress: 119
+  title: GROW Affordable Housing Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Financial Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11327
+- bill: HR 11326
+  congress: 119
+  title: Free Credit Scores for Consumers Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Financial Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11326
+- bill: HR 11325
+  congress: 119
+  title: Ensuring Diverse Leadership Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Financial Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11325
+- bill: HR 11324
+  congress: 119
+  title: Emergency Lending Diversity Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Financial Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11324
+- bill: HR 11323
+  congress: 119
+  title: Diversity and Inclusion Data Accountability and Transparency Act of 2026
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Financial Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11323
+- bill: HR 11322
+  congress: 119
+  title: 1890s Advancing and Building Leadership and Excellence Opportunity Act of 2026
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Agriculture.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11322
+- bill: HR 11315
+  congress: 119
+  title: NFIP Solvency Act
+  action_date: '2026-12-10'
+  action: Referred to the House Committee on Financial Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11315
+- bill: S 5892
+  congress: 119
+  title: Dismantle SCAMS Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Foreign Relations.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5892
+- bill: S 5891
+  congress: 119
+  title: Restricting Solitary Confinement in Immigration Detention Act of 2026
+  action_date: '2026-12-09'
+  action: 'Read twice and referred to the Committee on the Judiciary. (text: CR S6096-6100)'
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5891
+- bill: S 5890
+  congress: 119
+  title: Produce Prescription Program Expansion Act of 2026
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5890
+- bill: S 5885
+  congress: 119
+  title: Hard Fork Oversight and Limited Disposition Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5885
+- bill: S 5884
+  congress: 119
+  title: Justice for Ukrainian Children Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Foreign Relations.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5884
+- bill: S 5883
+  congress: 119
+  title: United States Postal Service Shipping Equity Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Homeland Security and Governmental Affairs.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5883
+- bill: S 5882
+  congress: 119
+  title: American Manufacturing Revitalization Exchange Program Act of 2026
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Foreign Relations.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5882
+- bill: S 5881
+  congress: 119
+  title: Tax Refund Protection Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Finance.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5881
+- bill: S 5880
+  congress: 119
+  title: Worker Dividend Act of 2026
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Finance.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5880
+- bill: S 5879
+  congress: 119
+  title: United States Life-Saving Service Heritage Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Energy and Natural Resources.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5879
+- bill: S 5878
+  congress: 119
+  title: Tuskegee Airmen Memorial Act of 2026
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Energy and Natural Resources.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5878
+- bill: S 5877
+  congress: 119
+  title: Federal Disaster Assistance Coordination Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Homeland Security and Governmental Affairs.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5877
+- bill: S 5876
+  congress: 119
+  title: RIDER Safety Act
+  action_date: '2026-12-09'
+  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5876
+- bill: HRES 1690
+  congress: 119
+  title: Impeaching Donald John Trump for high crimes and misdemeanors in the House of Representatives.
+  action_date: '2026-12-09'
+  action: 'On motion to table Agreed to by the Yeas and Nays: 232 - 149, 44 Present (Roll
+    no. 344).'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-resolution/1690
+- bill: S 5875
+  congress: 119
+  title: Defense Against Retaliatory Prosecution Act
+  action_date: '2026-12-08'
+  action: Read twice and referred to the Committee on the Judiciary.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5875
+- bill: HR 11249
+  congress: 119
+  title: Defense TRACE Conduct Act
+  action_date: '2026-12-08'
+  action: Referred to the House Committee on Armed Services.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/11249
+- bill: HR 6213
+  congress: 119
+  title: Heat Workforce Standards Act of 2026
+  action_date: '2026-11-20'
+  action: Placed on the Union Calendar, Calendar No. 783.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/6213
+  summary: 'Heat Workforce Standards Act of 2025
+
+
+    This bill prohibits the Occupational Safety and Health Administration (OSHA) from finalizing,
+    implementing, or enforcing a safety standard requiring certain employers to create a heat
+    injury and illness prevention plan to evaluate and control heat hazards in their workplaces.
+
+
+    Specifically, OSHA is prohibited from finalizing the proposed rule titled Heat Injury
+    and Illness Prevention in Outdoor and Indoor Work Settings, which was published on August
+    30, 2024, or any substantially similar standard. The proposed standard generally applies
+    to employers conducting outdoor and indoor work in all general industry, construction,
+    maritime, and agriculture sectors where OSHA has jurisdiction. Employers must develop
+    plans in accordance with the specified standards to address employee exposures to heat
+    indexes at or above 80 degrees (initial heat trigger) or 90 degrees (high heat trigger)
+    Fahrenheit.
+
+
+    As background, the Occupational Safety and Health Act of 1970 generally requires employers
+    to provide their employees with a place of employment that is free from recognized hazards
+    that are causing or likely to cause death or serious harm to employees. OSHA conducts
+    workplace inspections and cites employers that fail to satisfy these requirements. Currently,
+    OSHA does not have specific heat exposure standards; however, OSHA has historically used
+    its general authority to cite employers for violations involving excessive heat, including
+    through a National Emphasis Program that focuses on indoor and outdoor heat exposure in
+    industries that have the highest risks.'
+  summary_version: Introduced in House
+  summary_date: '2025-11-20'
+  summary_truncated: false
+- bill: S 5354
+  congress: 119
+  title: Native American Housing Assistance and Self-Determination Modernization Act of 2026
+  action_date: '2026-09-23'
+  action: Committee on Indian Affairs. Ordered to be reported with an amendment favorably.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/119th-congress/senate-bill/5354
+- bill: HR 8781
+  congress: 119
+  title: Title IX Clarification Act of 2026
+  action_date: '2026-09-08'
+  action: Placed on the Union Calendar, Calendar No. 698.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/8781
+  summary: 'Title IX Clarification Act of 2026
+
+
+    This bill defines the terms sex, female, and male for purposes of Title IX of the Education
+    Amendments of 1972. Title IX prohibits discrimination on the basis of sex in education
+    programs that receive federal financial assistance.
+
+
+    Specifically, the bill defines sex as an individual’s biologically determined sex, as
+    either male or female. Therefore, Title IX''s prohibition on sex discrimination only applies
+    to biological sex under the bill.
+
+
+    The bill defines female, when used with respect to a natural person, as an individual
+    who naturally has, had, will have, or would have, but for a congenital anomaly, historical
+    accident, or intentional or unintentional disruption, the reproductive system that at
+    some point produces, transports, and utilizes the large gamete (ova) for fertilization.
+
+
+    The bill defines male, when used with respect to a natural person, as an individual who
+    naturally has, had, will have, or would have, but for a congenital anomaly, historical
+    accident, or intentional or unintentional disruption, the reproductive system that at
+    some point produces, transports, and utilizes the small gamete (sperm) for fertilization.
+
+
+    (A January 20, 2025, executive order stated that it is the policy of the United States
+    to recognize two sexes—male and female—which are not changeable. On February 4, 2025,
+    the Department of Education announced its intent to enforce its Title IX regulations consistent
+    with this executive order. For more information on the status of these regulations, see
+    LBS11279.)'
+  summary_version: Introduced in House
+  summary_date: '2026-05-13'
+  summary_truncated: false
+- bill: HR 2986
+  congress: 119
+  title: Expediting Generator Interconnection Procedures Act of 2025
+  action_date: '2026-06-24'
+  action: Forwarded by Subcommittee to Full Committee (Amended) by Voice Vote.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2986
+- bill: HR 301
+  congress: 119
+  title: GEO Act
+  action_date: '2026-05-20'
+  action: Placed on the Union Calendar, Calendar No. 568.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/301
+  summary: 'Geothermal Energy Opportunity Act or the GEO Act
+
+
+    This bill expands the Geothermal Steam Act of 1970 to establish a deadline for the Department
+    of the Interior to process applications related to geothermal leases. Specifically, Interior
+    must process each application for a geothermal drilling permit or other authorization
+    under a valid existing geothermal lease within 60 days after completing all requirements
+    under applicable federal laws and regulations (including the National Environmental Policy
+    Act of 1969, the Endangered Species Act of 1973, and the National Historic Preservation
+    Act) unless a U.S. federal court vacates or provides injunctive relief for the underlying
+    lease.'
   summary_version: Introduced in House
   summary_date: '2025-01-09'
   summary_truncated: false
-- bill: HR 2406
+- bill: HR 2988
   congress: 119
-  title: National Oceanic and Atmospheric Administration Sexual Harassment and Assault Prevention
-    Improvements Act of 2025
-  action_date: '2026-08-20'
-  action: Placed on the Union Calendar, Calendar No. 662.
+  title: Protecting Prudent Investment of Retirement Savings Act
+  action_date: '2026-01-26'
+  action: Received in the Senate and Read twice and referred to the Committee on Health, Education,
+    Labor, and Pensions.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2406
-  summary: 'National Oceanic and Atmospheric Administration Sexual Harassment and Assault
-    Prevention Improvements Act of 2025
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2988
+  summary: 'Protecting Prudent Investment of Retirement Savings Act
 
 
-    This bill expands requirements for addressing sexual harassment and sexual assault involving
-    personnel of the National Oceanic and Atmospheric Administration (NOAA).
+    This bill modifies the requirements for fiduciaries of employer-sponsored retirement plans.
 
 
-    The bill specifies that NOAA''s sexual harassment prevention and response policy applies
-    to personnel such as observers, at-sea monitors, and voting members and staff of regional
-    fishery management councils.
+    First, the bill generally requires a plan fiduciary to make investment decisions based
+    solely on pecuniary factors (i.e., factors that a fiduciary prudently determines are expected
+    to have a material effect on the risk or return of an investment based on appropriate
+    investment horizons consistent with the plan''s policies and objectives).
 
 
-    The bill removes the requirement that certain acts, such as assault, intimidation, and
-    sexual harassment of an observer or a data collector, be forcible in nature to be unlawful.
+    The bill allows nonpecuniary factors to be considered in certain situations, such as when
+    selecting investment options for certain participant-directed retirement plans or if the
+    fiduciary is unable to distinguish between investment alternatives on the basis of pecuniary
+    factors alone.
 
 
-    The bill also requires NOAA''s Office of Marine and Aviation Operations to establish a
-    policy for reporting to the Coast Guard the names of NOAA personnel involved in a sexual
-    harassment or sexual assault claim. Specifically, such reports must identify employees
-    or contractors who are the subject of such claim, the time and date of the incident, and
-    the location of the vessel when the incident occurred.
+    The bill also prohibits a plan fiduciary from discriminating when selecting, monitoring,
+    and retaining any fiduciary, counsel, employee, or service provider of the plan.
 
 
-    The bill prohibits a person convicted of certain sexual offenses from enlisting with or
-    being commissioned by NOAA.
+    The bill requires a plan fiduciary to act solely and prudently in accordance with the
+    interests of the plan''s participants and beneficiaries when exercising a shareholder
+    right (e.g., voting of proxies). However, the fiduciary duty to manage shareholder rights
+    does not require the voting of every proxy or the exercise of every shareholder right.
 
 
-    Additionally, the bill directs NOAA to update its policies to develop a restricted reporting
-    system that allows employees and other personnel to confidentially report sexual harassment
-    or assault and receive services without triggering an investigation.
+    Finally, the bill requires a plan fiduciary to provide specified notices with respect
+    to a pension plan that provides a participant or beneficiary the opportunity to select
+    from designated investment alternatives.'
+  summary_version: Reported to House
+  summary_date: '2025-12-30'
+  summary_truncated: false
+- bill: HR 302
+  congress: 119
+  title: Water Rights Protection Act
+  action_date: '2025-11-25'
+  action: Placed on the Union Calendar, Calendar No. 334.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/302
+  summary: 'Water Rights Protection Act of 2025
 
 
-    Finally, the bill also expands reporting requirements on sexual harassment, sexual assault,
-    and equal employment.'
+    This bill limits the transfer of water rights from water users to the Department of the
+    Interior or the Department of Agriculture (USDA).
+
+
+    First, the bill prohibits Interior and USDA from conditioning the issuance or renewal
+    of land use or occupancy agreements (e.g., permits and leases) on the transfer of any
+    water right to the United States. Next, it prohibits Interior and USDA from requiring
+    water users, including Indian tribes, to acquire water rights in the name of the United
+    States as a condition of the issuance or renewal of a land use or occupancy agreement.
+    Finally, it prohibits Interior and USDA from conditioning or withholding the issuance
+    or renewal of land use or occupancy agreements on (1) limiting the date, time, quantity,
+    location of diversion or pumping, or place of use of a state water right beyond any applicable
+    limitations under state water law; or (2) modifying the terms and conditions of groundwater
+    withdrawal, guidance and reporting procedures, or conservation and source protection measures
+    established by a state.
+
+
+    Interior and USDA must also ensure that federal action imposes no greater restriction
+    or regulatory requirement than under applicable state water law.
+
+
+    Further, Interior and USDA must not take actions that adversely affect state authority
+    in permitting water usage or in adjudicating water rights.'
   summary_version: Introduced in House
-  summary_date: '2025-03-27'
+  summary_date: '2025-01-09'
   summary_truncated: false
-- bill: HR 10137
+- bill: HR 4443
   congress: 119
-  title: No Insider Trading on National Security Act of 2026
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Armed Services.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10137
-- bill: HR 10136
-  congress: 119
-  title: Crossett Experimental Forest Act of 2026
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Natural Resources.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10136
-- bill: HR 10135
-  congress: 119
-  title: Not In My Barn Yard Act
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on the Judiciary.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10135
-- bill: HR 10134
-  congress: 119
-  title: Local Health Care Protection Act of 2026
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10134
-- bill: HR 10133
-  congress: 119
-  title: To amend title XXVII of the Public Health Service Act, the Employee Retirement Income
-    Security Act of 1974, and the Internal Revenue Code of 1986 to ensure cost sharing for
-    a drug does not exceed the nationwide average of consumer purchase prices for such drug.
-  action_date: '2026-08-20'
-  action: Referred to the Committee on Energy and Commerce, and in addition to the Committees
-    on Ways and Means, and Education and Workforce, for a period to be subsequently determined
-    by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction
-    of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10133
-- bill: HR 10132
-  congress: 119
-  title: To provide for congressional approval of national emergency declarations.
-  action_date: '2026-08-20'
-  action: Referred to the Committee on Transportation and Infrastructure, and in addition
-    to the Committees on Foreign Affairs, and Rules, for a period to be subsequently determined
-    by the Speaker, in each case for consideration of such provisions as fall within the jurisdiction
-    of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10132
-- bill: HR 10131
-  congress: 119
-  title: National Archives Protection Act
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Oversight and Government Reform.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10131
-- bill: HR 10130
-  congress: 119
-  title: To direct the Secretary of the Army to establish an Army Quantum Readiness and Advanced
-    Computing Initiative, and for other purposes.
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Armed Services.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10130
-- bill: HR 10129
-  congress: 119
-  title: To authorize the Director of the Bureau of Prisons to provide postage stamps to indigent
-    inmates.
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on the Judiciary.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10129
-- bill: HR 10128
-  congress: 119
-  title: To codify Secretary's Order 3434 of the Department of the Interior.
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Natural Resources.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10128
-- bill: HR 10127
-  congress: 119
-  title: To prohibit the use of Federal funds to conduct, support, or fund research that studies
-    the effects of gender-related medical treatment, and for other purposes.
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10127
-- bill: HR 10126
-  congress: 119
-  title: DEMAND Act of 2026
-  action_date: '2026-08-20'
-  action: Referred to the Committee on Armed Services, and in addition to the Committee on
-    Foreign Affairs, for a period to be subsequently determined by the Speaker, in each case
-    for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10126
-- bill: HR 10125
-  congress: 119
-  title: NO PROFIT Act
-  action_date: '2026-08-20'
-  action: Referred to the Committee on Financial Services, and in addition to the Committees
-    on Agriculture, and Energy and Commerce, for a period to be subsequently determined by
-    the Speaker, in each case for consideration of such provisions as fall within the jurisdiction
-    of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10125
-- bill: HR 10124
-  congress: 119
-  title: Mail Theft and Postal Key Crime Prevention Act of 2026
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on the Judiciary.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10124
-- bill: HR 10123
-  congress: 119
-  title: STOP Improper Licensing Act
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Transportation and Infrastructure.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10123
-- bill: HR 10122
-  congress: 119
-  title: To establish a Fortified Roof revolving loan fund to assist State agencies in making
-    grants for the installation of Fortified Roofs, and for other purposes.
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Transportation and Infrastructure.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10122
-- bill: HR 10121
-  congress: 119
-  title: To obtain and direct the placement in the Capitol or on the Capitol Grounds of a
-    statue to honor American humanitarian and star athlete Roberto Clemente of Puerto Rico.
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on House Administration.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10121
-- bill: HR 10120
-  congress: 119
-  title: National Flood Impact Reduction and Resilience Act of 2026
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Transportation and Infrastructure.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10120
-- bill: HR 10119
-  congress: 119
-  title: Protecting Local Control of Data Centers Act
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10119
-- bill: HR 10118
-  congress: 119
-  title: No Data Center NDAs Act
-  action_date: '2026-08-20'
-  action: Referred to the House Committee on House Administration.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10118
-- bill: HR 10115
-  congress: 119
-  title: Radiation Exposure Compensation Reauthorization Act of 2026
-  action_date: '2026-08-17'
-  action: Referred to the Committee on the Judiciary, and in addition to the Committee on
-    Energy and Commerce, for a period to be subsequently determined by the Speaker, in each
-    case for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10115
-- bill: SRES 843
-  congress: 119
-  title: A resolution expressing support for the designation of the first week of August 2026,
-    as "National Community Health Center Week", encouraging all people of the United States
-    to participate by visiting their local community health center, and celebrating the important
-    partnership between community health centers and the communities they serve.
-  action_date: '2026-08-07'
-  action: 'Submitted in the Senate, considered, and agreed to without amendment and with a
-    preamble by Unanimous Consent. (consideration: CR S4553; text: CR S4568-4569)'
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-resolution/843
-- bill: S 5365
-  congress: 119
-  title: Community Mental Wellness Worker Training Act
-  action_date: '2026-08-07'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/5365
-- bill: S 5292
-  congress: 119
-  title: GREEN Hospitals Act
-  action_date: '2026-08-06'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/5292
-- bill: S 5287
-  congress: 119
-  title: Colorectal Cancer Early Detection Act
-  action_date: '2026-08-06'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/5287
-- bill: S 5283
-  congress: 119
-  title: Momnibus Act
-  action_date: '2026-08-06'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/5283
-- bill: S 5163
-  congress: 119
-  title: No Bonuses for Bad Service Act
-  action_date: '2026-08-06'
-  action: Committee on Homeland Security and Governmental Affairs. Ordered to be reported
-    with an amendment in the nature of a substitute favorably.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/5163
-- bill: HR 10044
-  congress: 119
-  title: AI Tax and Work Protection Act
-  action_date: '2026-08-06'
-  action: Referred to the Committee on Education and Workforce, and in addition to the Committee
-    on Ways and Means, for a period to be subsequently determined by the Speaker, in each
-    case for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/10044
-- bill: S 5254
-  congress: 119
-  title: Civil Nuclear Export Act of 2026
-  action_date: '2026-08-05'
-  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/5254
-- bill: S 4668
-  congress: 119
-  title: Protect College Sports Act of 2026
-  action_date: '2026-08-05'
-  action: Cloture motion on the motion to proceed to the measure presented in Senate. (CR
-    S4449)
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4668
-  summary: 'Protect College Sports Act of 2026
-
-
-    This bill establishes requirements for name, image, or likeness (NIL) agreements for college
-    student athletes and provides a limited antitrust exemption for schools and conferences
-    to pool and sell certain college sports media rights. The requirements address elements
-    of the court-approved agreement to settle In re College Athlete NIL Litigation (i.e.,
-    House settlement).
-
-
-    First, the bill statutorily prohibits institutions, conferences, or interstate intercollegiate
-    athletic associations (e.g., the National Collegiate Athletic Association [NCAA]) from
-    restricting student athletes from entering NIL agreements (subject to specified limitations).
-    Students must report to their institution NIL compensation greater than $600.
-
-
-    The bill requires agents to register with a state and caps agent endorsement contract
-    fees at 5%.
-
-
-    The bill also provides student athletes with one transfer without losing athletic eligibility
-    and restricts football personnel from becoming the head football coach at a different
-    institution during the same season.
-
-
-    Further, the bill prohibits institutions, conferences, or specified entities acting for
-    the benefit of an institution from providing athletes with compensation that circumvents
-    the limit on sharing revenue with student athletes established under the House settlement.
-    The bill also makes the limit permanent and provides for an annual inflation adjustment.
-
-
-    Additionally, the bill establishes (subject to specified conditions) a limited antitrust
-    exemption for institutions or conferences that form joint agreements to transfer their
-    sports telecasting rights to a third party. Such an agreement requires participation from
-    at least 75% of the institutions in the Football Bowl Subdivision.'
-  summary_version: Introduced in Senate
-  summary_date: '2026-06-02'
-  summary_truncated: false
-- bill: S 4615
-  congress: 119
-  title: Intelligence Authorization Act for Fiscal Year 2027
-  action_date: '2026-08-05'
-  action: By Senator Cotton from Select Committee on Intelligence filed written report. Report
-    No. 119-133. Additional and Minority views filed.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4615
-- bill: S 5134
-  congress: 119
-  title: Green New Deal for Health Act
-  action_date: '2026-07-27'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/5134
-- bill: HR 9965
-  congress: 119
-  title: AI Threat Output and Monitoring Incident Containment Act
-  action_date: '2026-07-27'
-  action: Referred to the House Committee on Science, Space, and Technology.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9965
-- bill: HR 9962
-  congress: 119
-  title: Green New Deal for Health Act
-  action_date: '2026-07-27'
-  action: Referred to the Committee on Energy and Commerce, and in addition to the Committees
-    on Ways and Means, and Science, Space, and Technology, for a period to be subsequently
-    determined by the Speaker, in each case for consideration of such provisions as fall within
-    the jurisdiction of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9962
-- bill: HR 9935
-  congress: 119
-  title: Indigenous Students Excel through Parity Act of 2026
-  action_date: '2026-07-23'
+  title: Asunción Valdivia Heat Illness, Injury, and Fatality Prevention Act of 2025
+  action_date: '2025-07-16'
   action: Referred to the House Committee on Education and Workforce.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9935
-- bill: S 4802
+  url: https://www.congress.gov/bill/119th-congress/house-bill/4443
+- bill: HR 3024
   congress: 119
-  title: Hurricane Hunter Aircraft Recapitalization Act
-  action_date: '2026-07-22'
-  action: Committee on Commerce, Science, and Transportation. Ordered to be reported with
-    an amendment in the nature of a substitute favorably.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4802
-- bill: HR 9856
-  congress: 119
-  title: Prediction Markets Are Gambling Act
-  action_date: '2026-07-22'
-  action: Referred to the House Committee on Agriculture.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9856
-- bill: HR 9830
-  congress: 119
-  title: Lawful Hemp Protection Act
-  action_date: '2026-07-22'
-  action: Referred to the Committee on Ways and Means, and in addition to the Committees on
-    Energy and Commerce, Agriculture, and Transportation and Infrastructure, for a period
-    to be subsequently determined by the Speaker, in each case for consideration of such provisions
-    as fall within the jurisdiction of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9830
-- bill: HR 9817
-  congress: 119
-  title: Justice for Incarcerated Moms Act
-  action_date: '2026-07-21'
-  action: Referred to the House Committee on the Judiciary.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9817
-- bill: HR 9393
-  congress: 119
-  title: Lower Costs, More Transparency Act of 2026
-  action_date: '2026-07-21'
-  action: 'Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 45 -
-    0.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9393
-- bill: HR 9390
-  congress: 119
-  title: Prices on the Wall Act of 2026
-  action_date: '2026-07-21'
-  action: 'Ordered to be Reported (Amended) by the Yeas and Nays: 24 - 21.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9390
-- bill: HR 9471
-  congress: 119
-  title: SAFE Banking Act of 2026
-  action_date: '2026-07-17'
-  action: Referred to the Subcommittee on Economic Opportunity.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9471
-- bill: HRES 1394
-  congress: 119
-  title: Condemning prosecution policies that give preferential treatment to foreign nationals
-    over United States citizens.
-  action_date: '2026-07-15'
-  action: 'Ordered to be Reported by the Yeas and Nays: 14 - 9.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/1394
-- bill: HR 9706
-  congress: 119
-  title: Facial Recognition to Protect Children Act
-  action_date: '2026-07-15'
-  action: Referred to the Committee on Agriculture, and in addition to the Committee on Energy
-    and Commerce, for a period to be subsequently determined by the Speaker, in each case
-    for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9706
-- bill: HR 9644
-  congress: 119
-  title: Medicare Advantage MLR Transparency Act
-  action_date: '2026-07-15'
-  action: 'Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 42 -
-    0.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9644
-- bill: HR 9642
-  congress: 119
-  title: Medicare Access to Rural Anesthesiology Act
-  action_date: '2026-07-15'
-  action: 'Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 41 -
-    0.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9642
-- bill: HR 9641
-  congress: 119
-  title: Essential Caregivers Act of 2026
-  action_date: '2026-07-15'
-  action: 'Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 38 -
-    0.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9641
-- bill: HR 9603
-  congress: 119
-  title: Less Bureaucracy, Better International Education Oversight Act
-  action_date: '2026-07-15'
-  action: 'Ordered to be Reported (Amended) by the Yeas and Nays: 20 - 16.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9603
-- bill: HR 9468
-  congress: 119
-  title: STAR Act
-  action_date: '2026-07-15'
-  action: 'Ordered to be Reported in the Nature of a Substitute by the Yeas and Nays: 40 -
-    0.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9468
-- bill: HR 9368
-  congress: 119
-  title: Voter ID Act
-  action_date: '2026-07-15'
-  action: Placed on the Union Calendar, Calendar No. 653.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9368
-  summary: 'Voter ID Act
-
-
-    This bill establishes certain photo identification requirements for voting in federal
-    elections.
-
-
-    Specifically, the bill prohibits a state or local election official from providing a ballot
-    for a federal election to an individual who does not present valid physical photo identification.
-
-
-    Next, the bill outlines the availability of provisional ballots and the requirements for
-    counting those ballots. An individual who does not present a valid photo identification
-    must be permitted to cast a provisional ballot. However, an election official may not
-    determine that the individual is eligible under state law to vote in the election unless,
-    not later than three days after casting the provisional ballot, the individual presents
-    (1) the identification required, or (2) an affidavit attesting that the individual does
-    not possess the identification because of a religious objection to being photographed.
-
-
-    An election official may not allow for voting methods other than in-person voting unless
-    the individual (1) submits the ballot with a copy of their photo identification or the
-    last four digits of their Social Security number with an affidavit attesting that the
-    individual is unable to obtain a copy of a valid photo identification after making reasonable
-    efforts to obtain a copy, or (2) includes a notarization attesting that the individual
-    has personally marked the ballot. This prohibition shall not apply to overseas military
-    voters and certain disabled or elderly voters.
-
-
-    The Election Assistance Commission must make grants to states and tribal governments that
-    provide eligible individuals with free valid photo identification.'
-  summary_version: Reported to House
-  summary_date: '2026-07-15'
-  summary_truncated: false
-- bill: HR 9614
-  congress: 119
-  title: NRC Staff Pay Alignment Act
-  action_date: '2026-07-14'
-  action: Forwarded by Subcommittee to Full Committee by Voice Vote.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9614
-- bill: HR 9585
-  congress: 119
-  title: Advancing American Quantum Leadership Act of 2026
-  action_date: '2026-07-02'
-  action: Referred to the House Committee on Financial Services.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9585
-- bill: HR 9560
-  congress: 119
-  title: No Profiting from Public Service Act
-  action_date: '2026-06-30'
+  title: Stamp Out Invasive Species Act
+  action_date: '2025-04-24'
   action: Referred to the Committee on Oversight and Government Reform, and in addition to
-    the Committees on House Administration, the Judiciary, and Ways and Means, for a period
-    to be subsequently determined by the Speaker, in each case for consideration of such provisions
-    as fall within the jurisdiction of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9560
-- bill: HR 9515
-  congress: 119
-  title: MFA Act
-  action_date: '2026-06-29'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9515
-- bill: HR 9397
-  congress: 119
-  title: Premium Transparency Act
-  action_date: '2026-06-25'
-  action: Forwarded by Subcommittee to Full Committee by Voice Vote.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9397
-- bill: HR 9396
-  congress: 119
-  title: Prior Authorization Accountability Act
-  action_date: '2026-06-25'
-  action: Forwarded by Subcommittee to Full Committee by Voice Vote.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9396
-- bill: HR 9395
-  congress: 119
-  title: Transparency in Medicare Advantage Steering Act
-  action_date: '2026-06-25'
-  action: Forwarded by Subcommittee to Full Committee by Voice Vote.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9395
-- bill: HR 9392
-  congress: 119
-  title: Medicare Advantage Cost Transparency Act
-  action_date: '2026-06-25'
-  action: Forwarded by Subcommittee to Full Committee by Voice Vote.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9392
-- bill: HR 9389
-  congress: 119
-  title: Nutrition Education and Chronic Disease Prevention in Community Health Centers Act
-    of 2026
-  action_date: '2026-06-25'
-  action: Forwarded by Subcommittee to Full Committee by Voice Vote.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9389
-- bill: HR 9429
-  congress: 119
-  title: The Public Service Accountability Act
-  action_date: '2026-06-24'
-  action: Referred to the Committee on Oversight and Government Reform, and in addition to
-    the Committees on House Administration, and the Judiciary, for a period to be subsequently
+    the Committees on Natural Resources, and Agriculture, for a period to be subsequently
     determined by the Speaker, in each case for consideration of such provisions as fall within
     the jurisdiction of the committee concerned.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9429
-- bill: HR 9367
+  url: https://www.congress.gov/bill/119th-congress/house-bill/3024
+- bill: HR 3012
   congress: 119
-  title: Stop Lawmakers From Predicting Act
-  action_date: '2026-06-24'
-  action: 'Ordered to be Reported (Amended) by the Yeas and Nays: 5 - 4.'
+  title: Improving Reentry for District of Columbia Residents in the Bureau of Prisons Act
+    of 2025
+  action_date: '2025-04-24'
+  action: Referred to the House Committee on the Judiciary.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9367
-- bill: HRES 1380
+  url: https://www.congress.gov/bill/119th-congress/house-bill/3012
+- bill: HR 3009
   congress: 119
-  title: Commemorating 50 years of women at the service academies.
-  action_date: '2026-06-23'
-  action: Referred to the Committee on Armed Services, and in addition to the Committee on
-    Transportation and Infrastructure, for a period to be subsequently determined by the Speaker,
+  title: TREES Act of 2025
+  action_date: '2025-04-24'
+  action: Referred to the House Committee on Energy and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/3009
+- bill: HR 3008
+  congress: 119
+  title: Holocaust Insurance Accountability Act of 2025
+  action_date: '2025-04-24'
+  action: Referred to the Committee on Foreign Affairs, and in addition to the Committee on
+    the Judiciary, for a period to be subsequently determined by the Speaker, in each case
+    for consideration of such provisions as fall within the jurisdiction of the committee
+    concerned.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/3008
+- bill: HR 3002
+  congress: 119
+  title: Homeland Security Climate Change Coordination Act
+  action_date: '2025-04-24'
+  action: Referred to the Subcommittee on Emergency Management and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/3002
+- bill: HR 2996
+  congress: 119
+  title: CAP Act of 2025
+  action_date: '2025-04-24'
+  action: Referred to the House Committee on Energy and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2996
+- bill: HR 2995
+  congress: 119
+  title: Protection from Cumulative Emissions and Underenforcement of Environmental Law Act
+    of 2025
+  action_date: '2025-04-24'
+  action: Referred to the Committee on Energy and Commerce, and in addition to the Committee
+    on Natural Resources, for a period to be subsequently determined by the Speaker, in each
+    case for consideration of such provisions as fall within the jurisdiction of the committee
+    concerned.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2995
+- bill: HR 2991
+  congress: 119
+  title: Ocean Acidification Research Partnerships Act
+  action_date: '2025-04-24'
+  action: Referred to the House Committee on Science, Space, and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2991
+- bill: HR 2990
+  congress: 119
+  title: Coastal State Climate Preparedness Act of 2025
+  action_date: '2025-04-24'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2990
+- bill: HR 2980
+  congress: 119
+  title: Energy Cybersecurity University Leadership Act of 2025
+  action_date: '2025-04-21'
+  action: Referred to the House Committee on Science, Space, and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2980
+- bill: HR 2976
+  congress: 119
+  title: Cold-blooded Animal Research and Exhibition Act
+  action_date: '2025-04-21'
+  action: Referred to the House Committee on Agriculture.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2976
+- bill: HR 2975
+  congress: 119
+  title: Broadband Incentives for Communities Act
+  action_date: '2025-04-21'
+  action: Referred to the House Committee on Energy and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2975
+- bill: HR 2967
+  congress: 119
+  title: Ralph David Abernathy, Sr. National Historic Site Act
+  action_date: '2025-04-17'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2967
+- bill: HR 2964
+  congress: 119
+  title: Fight Fentanyl Act
+  action_date: '2025-04-17'
+  action: Referred to the Committee on Oversight and Government Reform, and in addition to
+    the Committee on the Judiciary, for a period to be subsequently determined by the Speaker,
     in each case for consideration of such provisions as fall within the jurisdiction of the
     committee concerned.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/1380
-- bill: S 4823
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2964
+- bill: HR 2959
   congress: 119
-  title: Advancing American Quantum Leadership Act of 2026
-  action_date: '2026-06-18'
-  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4823
-- bill: S 4820
-  congress: 119
-  title: Regional Export Promotion Act of 2026
-  action_date: '2026-06-17'
-  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4820
-- bill: S 4794
-  congress: 119
-  title: Precision Agriculture Cybersecurity Act
-  action_date: '2026-06-16'
-  action: Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4794
-- bill: S 4781
-  congress: 119
-  title: Make More in America Act of 2026
-  action_date: '2026-06-15'
-  action: 'Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
-    (text: CR S2786-2791; Sponsor introductory remarks on measure: CR S2786)'
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4781
-- bill: HR 9300
-  congress: 119
-  title: Postsecondary Student Success Act of 2026
-  action_date: '2026-06-11'
-  action: Referred to the House Committee on Education and Workforce.
+  title: Hudson River Protection Act
+  action_date: '2025-04-17'
+  action: Referred to the Subcommittee on Coast Guard and Maritime Transportation.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9300
-- bill: S 2
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2959
+- bill: HR 2956
   congress: 119
-  title: Secure America Act
-  action_date: '2026-06-10'
-  action: 'Became Public Law No: 119-98.'
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/2
-  summary: 'Secure America Act
-
-
-    This act provides $70 billion in funding to the Department of Homeland Security (DHS),
-    U.S. Customs and Border Protection (CBP), and U.S. Immigration and Customs Enforcement
-    (ICE) through FY2029 for immigration enforcement, border security, and related activities.
-
-
-    It is known as a reconciliation bill and includes legislation submitted by certain congressional
-    committees pursuant to provisions in the FY2026 congressional budget resolution (S. Con.
-    Res. 33) that directed the committees to submit legislation to the House or Senate Budget
-    Committee that will increase the deficit. (Reconciliation bills are considered by Congress
-    using expedited legislative procedures that prevent a filibuster and restrict amendments
-    in the Senate.)
-
-
-    TITLE I--COMMITTEE ON HOMELAND SECURITY AND GOVERNMENTAL AFFAIRS
-
-
-    (Sec. 101) This section provides funding for CBP to hire, pay, train, and equip Border
-    Patrol agents and Border Patrol support personnel to conduct functions other than immigration
-    enforcement and customs functions.
-
-
-    The funds provided by this section may not be used to recruit, hire, or train personnel
-    for the duties of processing coordinators after October 31, 2028.
-
-
-    (Sec. 102) This section provides funding to ICE for (1) hiring, paying, training, and
-    equipping Homeland Security Investigations (HIS) agents and support personnel; and (2)
-    other necessary expenses for HSI’s mission support and operations and maintenance.
-
-
-    It also requires specified funds to be used to hire, pay, and equip additional child exploitation
-    investigators and forensics analysts for certain HSI offices to (1) support the identification
-    and rescue of victims of child sexual exploitation and abuse, and (2) train such personnel
-    and state and local law enforcement regarding identifying victims of child sexual exploitation
-    and abuse.
-
-
-    The funds provided by this section must be used for functions other than those related
-    to HSI’s immigration enforcement and customs enforcement missions.
-
-
-    (Sec. 103) This section provides funding to CBP for border security, technology, and screening,
-    including
-
-
-    procurement and integration of new nonintrusive inspection equipment and associated civil
-    works (e.g., artificial intelligence, machine learning, and other innovative technologies)
-    and other mission support to combat the entry or exit of illicit narcotics at ports of
-    entry and along the southwest, northern, and maritime borders;'
-  summary_version: Public Law
-  summary_date: '2026-06-10'
-  summary_truncated: true
-- bill: HJRES 195
-  congress: 119
-  title: Providing for congressional disapproval under chapter 8 of title 5, United States
-    Code, of the rule submitted by the Department of Health and Human Services relating to
-    "Restoring Flexibility in the Child Care and Development Fund (CCDF)".
-  action_date: '2026-06-10'
-  action: Referred to the House Committee on Education and Workforce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-joint-resolution/195
-- bill: S 4702
-  congress: 119
-  title: China Subsidy Response and Export Competitiveness Act of 2026
-  action_date: '2026-06-08'
-  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4702
-- bill: HR 9183
-  congress: 119
-  title: Artificial Intelligence Environmental Impacts Act of 2026
-  action_date: '2026-06-08'
-  action: Referred to the Committee on Science, Space, and Technology, and in addition to
-    the Committee on Energy and Commerce, for a period to be subsequently determined by the
-    Speaker, in each case for consideration of such provisions as fall within the jurisdiction
-    of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9183
-- bill: HRES 1341
-  congress: 119
-  title: Expressing support for the recognition of June 7, 2026, as "Tourette Syndrome Awareness
-    Day".
-  action_date: '2026-06-04'
-  action: Referred to the House Committee on Oversight and Government Reform.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/1341
-- bill: HR 9082
-  congress: 119
-  title: Honesty and Trust in Service Act
-  action_date: '2026-05-29'
-  action: Referred to the House Committee on Armed Services.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9082
-- bill: HR 9059
-  congress: 119
-  title: National Police Athletic/Activities League Youth Enrichment Reauthorization Act
-  action_date: '2026-05-29'
-  action: Referred to the House Committee on the Judiciary.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9059
-- bill: HR 9043
-  congress: 119
-  title: Sex Trafficking Demand Reduction Act
-  action_date: '2026-05-26'
-  action: Referred to the House Committee on Foreign Affairs.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/9043
-- bill: HR 8979
-  congress: 119
-  title: Elementary and Secondary School Counseling Act
-  action_date: '2026-05-21'
-  action: Referred to the House Committee on Education and Workforce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8979
-- bill: HR 8978
-  congress: 119
-  title: Enhancing Mental Health and Suicide Prevention Through Campus Planning Act
-  action_date: '2026-05-21'
-  action: Referred to the House Committee on Education and Workforce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8978
-- bill: HR 8970
-  congress: 119
-  title: Gambling Disorder Health Study Act
-  action_date: '2026-05-21'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8970
-- bill: HJRES 189
-  congress: 119
-  title: Providing for congressional disapproval under chapter 8 of title 5, United States
-    Code, of the rule submitted by the Department of Education relating to "Reimagining and
-    Improving Student Education-Federal Student Loan Program Final Regulations".
-  action_date: '2026-05-21'
-  action: Referred to the House Committee on Education and Workforce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-joint-resolution/189
-- bill: HR 8912
-  congress: 119
-  title: Campaign Funds Integrity Act of 2026
-  action_date: '2026-05-19'
-  action: Referred to the House Committee on House Administration.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8912
-- bill: HR 8907
-  congress: 119
-  title: IMPACT to Save Moms Act
-  action_date: '2026-05-19'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8907
-  summary: 'Innovative Maternal Payment and Coverage To Save Moms Act or the IMPACT to Save
-    Moms Act
-
-
-    This bill requires the Centers for Medicare & Medicaid Services to establish the Perinatal
-    Care Alternative Payment Model Demonstration Project through FY2031 to allow states to
-    test payment models for maternity care, including postpartum care, under Medicaid and
-    the Children''s Health Insurance Program (CHIP).'
-  summary_version: Introduced in House
-  summary_date: '2026-05-19'
-  summary_truncated: false
-- bill: HJRES 187
-  congress: 119
-  title: Providing for congressional disapproval under chapter 8 of title 5, United States
-    Code, of the rule submitted by the Centers for Medicare & Medicaid Services of the Department
-    of Health and Human Services relating to "Medicare Program; Implementation of Prior Authorization
-    for Select Services for the Wasteful and Inappropriate Services Reduction (WISeR) Model".
-  action_date: '2026-05-19'
-  action: Referred to the Committee on Ways and Means, and in addition to the Committee on
-    Energy and Commerce, for a period to be subsequently determined by the Speaker, in each
-    case for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-joint-resolution/187
-  summary: 'This joint resolution prohibits the Centers for Medicare & Medicaid Services (CMS)
-    from testing a new Medicare payment model in certain states that involves a prior authorization
-    process and the use of enhanced technology by third-party contractors to determine whether
-    certain claims should be paid.
-
-
-    Specifically, the joint resolution nullifies a notice issued by the CMS on July 1, 2025,
-    titled Medicare Program; Implementation of Prior Authorization for Select Services for
-    the Wasteful and Inappropriate Services Reduction (WISeR) Model. (On May 12, 2026, the
-    Government Accountability Office issued a letter of opinion stating that this notice constituted
-    an agency rule and is therefore subject to the Congressional Review Act.)
-
-
-    The CMS selected six states to participate in this model over a six-year period: New Jersey,
-    Ohio, Oklahoma, Texas, Arizona, and Washington. Under the model, contracted companies
-    must process prior authorization requests (i.e., requests for coverage determinations
-    before a service is furnished) for certain services using enhanced technology (e.g., artificial
-    intelligence). Contracted companies are paid based on the share of resulting savings.
-    The CMS aims to test the model''s ability to produce accurate results while streamlining
-    the prior authorization process for Medicare claims. The model is based in part on similar
-    processes used for Medicare Advantage claims.
-
-
-    CMS began implementing the model on January 1, 2026. This joint resolution prohibits the
-    CMS from continuing to do so.'
-  summary_version: Introduced in House
-  summary_date: '2026-05-19'
-  summary_truncated: false
-- bill: S 4552
-  congress: 119
-  title: Moms Matter Act
-  action_date: '2026-05-18'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4552
-- bill: S 4550
-  congress: 119
-  title: Maternal Health Pandemic Response Act
-  action_date: '2026-05-18'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4550
-- bill: HRES 1286
-  congress: 119
-  title: Calling for a trade policy that supports workers, consumers, independent farmers,
-    small businesses, and the environment.
-  action_date: '2026-05-14'
-  action: Referred to the House Committee on Ways and Means.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/1286
-- bill: HRES 1285
-  congress: 119
-  title: Expressing the sense of the House of Representatives that over 25 years of real-world
-    evidence and hundreds of peer-reviewed studies proving that mifepristone is safe and effective
-    should be respected, and law and policy governing access to lifesaving, time-sensitive
-    medication abortion care in the United States should be equitable, transparent, and based
-    on the best available peer-reviewed evidence-based science.
-  action_date: '2026-05-14'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/1285
-- bill: HR 8838
-  congress: 119
-  title: Congressional Prediction Market Ban Act of 2026
-  action_date: '2026-05-14'
-  action: Referred to the House Committee on House Administration.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8838
-- bill: HR 8811
-  congress: 119
-  title: Moms Matter Act
-  action_date: '2026-05-14'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8811
-- bill: HR 8807
-  congress: 119
-  title: Maternal Health Pandemic Response Act
-  action_date: '2026-05-14'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8807
-- bill: S 4481
-  congress: 119
-  title: IMPACT to Save Moms Act
-  action_date: '2026-05-11'
-  action: Read twice and referred to the Committee on Finance.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4481
-  summary: 'Innovative Maternal Payment and Coverage To Save Moms Act or the IMPACT to Save
-    Moms Act
-
-
-    This bill requires the Centers for Medicare & Medicaid Services to establish the Perinatal
-    Care Alternative Payment Model Demonstration Project through FY2031 to allow states to
-    test payment models for maternity care, including postpartum care, under Medicaid and
-    the Children''s Health Insurance Program (CHIP).'
-  summary_version: Introduced in Senate
-  summary_date: '2026-05-11'
-  summary_truncated: false
-- bill: HR 8707
-  congress: 119
-  title: No Funds for Iran War Act
-  action_date: '2026-05-07'
-  action: Referred to the Committee on Foreign Affairs, and in addition to the Committee on
-    Armed Services, for a period to be subsequently determined by the Speaker, in each case
-    for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8707
-- bill: S 4469
-  congress: 119
-  title: Prediction Market Act of 2026
-  action_date: '2026-04-30'
-  action: Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4469
-- bill: S 4390
-  congress: 119
-  title: Ending Discrimination in Government Contracting Act
-  action_date: '2026-04-27'
-  action: Read twice and referred to the Committee on Homeland Security and Governmental Affairs.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4390
-- bill: HR 8511
-  congress: 119
-  title: Ending Discrimination in Government Contracting Act
-  action_date: '2026-04-27'
-  action: Referred to the Committee on Oversight and Government Reform, and in addition to
-    the Committees on Small Business, Transportation and Infrastructure, and Armed Services,
-    for a period to be subsequently determined by the Speaker, in each case for consideration
-    of such provisions as fall within the jurisdiction of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8511
-- bill: HR 8471
-  congress: 119
-  title: PRIMATE Act
-  action_date: '2026-04-23'
-  action: Referred to the House Committee on Ways and Means.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8471
-- bill: HR 8170
-  congress: 119
-  title: MATCH Act
-  action_date: '2026-04-22'
-  action: 'Ordered to be Reported in the Nature of a Substitute (Amended) by the Yeas and
-    Nays: 36 - 8.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8170
-- bill: S 4356
-  congress: 119
-  title: Protecting Moms and Babies Against Climate Change Act
-  action_date: '2026-04-21'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4356
-- bill: HR 8397
-  congress: 119
-  title: Protecting Moms and Babies Against Climate Change Act
-  action_date: '2026-04-21'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8397
-- bill: HR 8380
-  congress: 119
-  title: To amend the Congressional Budget and Impoundment Control Act of 1974 to establish
-    certain procedures for consideration of annual appropriation bills, and for other purposes.
-  action_date: '2026-04-20'
-  action: Referred to the Committee on Rules, and in addition to the Committee on the Budget,
-    for a period to be subsequently determined by the Speaker, in each case for consideration
-    of such provisions as fall within the jurisdiction of the committee concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8380
-- bill: HR 8376
-  congress: 119
-  title: Concurrent Care for Comfort Act
-  action_date: '2026-04-20'
-  action: Referred to the Committee on Ways and Means, and in addition to the Committee on
-    Energy and Commerce, for a period to be subsequently determined by the Speaker, in each
-    case for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8376
-- bill: HR 8317
-  congress: 119
-  title: Tech to Save Moms Act
-  action_date: '2026-04-15'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8317
-- bill: S 4281
-  congress: 119
-  title: Multilateral Alignment of Technology Controls on Hardware (MATCH) Act
-  action_date: '2026-04-13'
-  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4281
-- bill: HR 8153
-  congress: 119
-  title: Maternal Vaccination Act
-  action_date: '2026-03-27'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8153
-- bill: S 753
-  congress: 119
-  title: Strengthening Exports Against China Act
-  action_date: '2026-03-26'
-  action: Committee on Banking, Housing, and Urban Affairs. Hearings held.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/753
-  summary: 'Strengthening Exports Against China Act
-
-
-    This bill allows the Export-Import Bank of the United States (EXIM) to exclude financing
-    provided to certain U.S. exporters from its default rate cap calculations.
-
-
-    EXIM, the official export credit agency of the United States, provides financing for U.S.
-    exports of goods and services. EXIM monitors credit and other transaction risks, reserves
-    against losses, and submits quarterly reports to Congress on its default rate. If its
-    default rate reaches 2%, EXIM faces an immediate lending cap freeze.
-
-
-    This bill exempts certain transactions from EXIM''s default rate calculation, thereby
-    allowing EXIM to provide financing to these U.S. exporters without the risk of reaching
-    the default rate cap.
-
-
-    Specifically, the bill allows EXIM to exclude from the default rate cap any financing
-    provided to U.S. exporters under the China and Transformational Exports Program. (This
-    program allows EXIM to extend loans, guarantees, and insurance to advance the comparative
-    leadership of the United States with respect to China in specified export areas, such
-    as artificial intelligence, biotechnology, and wireless communications equipment.)
-
-
-    Additionally, the bill allows EXIM to exclude from the default rate cap any financing
-    provided to U.S. exporters that are competing with products or services provided by (1)
-    a foreign entity included on the Entity List maintained by the Department of Commerce''s
-    Bureau of Industry and Security (e.g., entities involved in activities contrary to U.S.
-    national security or foreign policy interests), or (2) a foreign individual or entity
-    sanctioned by the Department of the Treasury''s Office of Foreign Assets Control.'
-  summary_version: Introduced in Senate
-  summary_date: '2025-02-26'
-  summary_truncated: false
-- bill: S 4228
-  congress: 119
-  title: ACE Nuclear Energy Act of 2026
-  action_date: '2026-03-26'
-  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4228
-- bill: S 4191
-  congress: 119
-  title: Extending WIC for New Moms Act
-  action_date: '2026-03-25'
-  action: Read twice and referred to the Committee on Agriculture, Nutrition, and Forestry.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4191
-  summary: 'Extending WIC for New Moms Act
-
-
-    This bill extends the eligibility periods for breastfeeding and postpartum women under
-    the Special Supplemental Nutrition Program for Women, Infants, and Children (WIC).
-
-
-    Specifically, a state program may elect to certify a breastfeeding woman for up to 24
-    months (currently 1 year) postpartum. The bill also expands the eligibility period for
-    postpartum women to up to 24 months after termination of pregnancy (currently 6 months).
-
-
-    The Department of Agriculture must submit a report to Congress evaluating the effect of
-    these changes to the WIC program on (1) maternal and infant health outcomes, (2) breastfeeding
-    rates, and (3) qualitative evaluations of family experiences under WIC.'
-  summary_version: Introduced in Senate
-  summary_date: '2026-03-25'
-  summary_truncated: false
-- bill: HR 8055
-  congress: 119
-  title: Extending WIC for New Moms Act
-  action_date: '2026-03-24'
-  action: Referred to the House Committee on Education and Workforce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8055
-  summary: 'Extending WIC for New Moms Act
-
-
-    This bill amends the Special Supplemental Nutrition Program for Women, Infants, and Children
-    (WIC) to extend the eligibility periods for breastfeeding and postpartum women.
-
-
-    Specifically, a state program may elect to certify a breastfeeding woman for up to 24
-    months (currently 1 year) postpartum. The bill also expands the eligibility period for
-    postpartum women to up to 24 months after termination of pregnancy (currently 6 months).
-
-
-    The Department of Agriculture must submit a report to Congress evaluating the effect of
-    these changes to the program on (1) maternal and infant health outcomes, (2) breastfeeding
-    rates, and (3) qualitative evaluations of family experiences under WIC.'
-  summary_version: Introduced in House
-  summary_date: '2026-03-24'
-  summary_truncated: false
-- bill: S 4149
-  congress: 119
-  title: Social Determinants for Moms Act
-  action_date: '2026-03-19'
-  action: Read twice and referred to the Committee on Health, Education, Labor, and Pensions.
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-bill/4149
-- bill: HR 8008
-  congress: 119
-  title: Social Determinants for Moms Act
-  action_date: '2026-03-19'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/8008
-- bill: HRES 1081
-  congress: 119
-  title: Raising awareness for the sarcoma cancer chordoma.
-  action_date: '2026-02-25'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/1081
-- bill: HR 7718
-  congress: 119
-  title: Officer John Barnes and Chief Michael Ansbro Public Safety Officers’ Benefits Program
-    Expansion Act of 2026
-  action_date: '2026-02-25'
-  action: Referred to the House Committee on the Judiciary.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/7718
-- bill: HR 7049
-  congress: 119
-  title: Improving Mental Health Care and Coordination for Homeless Veterans Act
-  action_date: '2026-02-24'
-  action: Forwarded by Subcommittee to Full Committee by Voice Vote.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/7049
-- bill: HR 7645
-  congress: 119
-  title: Ceasefire Compliance Act of 2026
-  action_date: '2026-02-23'
-  action: Referred to the House Committee on Foreign Affairs.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/7645
-- bill: HR 7608
-  congress: 119
-  title: Southeast Asian Deportation Relief Act of 2026
-  action_date: '2026-02-20'
-  action: Referred to the House Committee on the Judiciary.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/7608
-- bill: HR 2870
-  congress: 119
-  title: Working Families Flexibility Act of 2025
-  action_date: '2026-02-12'
-  action: Placed on the Union Calendar, Calendar No. 422.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2870
-- bill: HR 7352
-  congress: 119
-  title: PASTEUR Act of 2026
-  action_date: '2026-02-04'
-  action: Referred to the Committee on Energy and Commerce, and in addition to the Committee
-    on the Budget, for a period to be subsequently determined by the Speaker, in each case
-    for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/7352
-- bill: HR 4611
-  congress: 119
-  title: EACH Act of 2025
-  action_date: '2025-12-19'
-  action: Referred to the Subcommittee on Health.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/4611
-- bill: HR 5490
-  congress: 119
-  title: Dismantle Foreign Scam Syndicates Act
-  action_date: '2025-12-03'
-  action: 'Ordered to be Reported in the Nature of a Substitute (Amended) by the Yeas and
-    Nays: 48 - 0.'
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/5490
-  summary: 'Dismantle Foreign Scam Syndicates Act
-
-
-    This bill requires the President to (1) impose applicable sanctions on foreign persons
-    (individuals or entities) responsible for online financial scams against U.S. nationals,
-    and (2) establish an interagency task force to shut down the criminal syndicates perpetuating
-    such scams.
-
-
-    Under the bill, the President must determine whether 43 specified foreign persons, and
-    any other foreign persons the President determines are responsible for or complicit in
-    online financial scams against U.S. nationals, are subject to sanctions under specified
-    laws and Executive Order 13581. Upon such determination, the President must impose applicable
-    sanctions (for example, blocking the sanctioned person''s property transactions within
-    the United States).
-
-
-    The President must also establish an interagency task force to shut down transnational
-    criminal syndicates that use large scam centers and forced labor of trafficked persons
-    to perpetuate mass online scams against Americans. The task force must (1) submit a comprehensive
-    strategy to Congress to combat these scam centers and dismantle the criminal elements
-    involved with them, and (2) coordinate and oversee implementation of the strategy. Within
-    360 days of submitting the strategy to Congress and annually thereafter for five years
-    the task force must submit to Congress a report addressing various topics related to such
-    scam centers including a list of all foreign persons sanctioned by the United States for
-    their scam center involvement.
-
-
-    The Department of State is authorized to provide trauma-informed care, shelter, reintegration,
-    and support services for victims of trafficking in persons within online scam centers.'
-  summary_version: Introduced in House
-  summary_date: '2025-09-18'
-  summary_truncated: false
-- bill: HR 5731
-  congress: 119
-  title: School Food Modernization Act
-  action_date: '2025-12-02'
-  action: Referred to the Subcommittee on Nutrition and Foreign Agriculture.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/5731
-- bill: HR 6152
-  congress: 119
-  title: Foreign Robocall Elimination Act
-  action_date: '2025-11-19'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/6152
-- bill: HR 6130
-  congress: 119
-  title: ASAP Act
-  action_date: '2025-11-19'
-  action: Referred to the Committee on Energy and Commerce, and in addition to the Committee
-    on Ways and Means, for a period to be subsequently determined by the Speaker, in each
-    case for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/6130
-- bill: SRES 476
-  congress: 119
-  title: A resolution supporting the designation of October 2025 as "Substance Use & Misuse
-    Prevention Month" to raise awareness of substance use and misuse in the United States.
-  action_date: '2025-10-30'
-  action: 'Referred to the Committee on Health, Education, Labor, and Pensions. (text: CR
-    S7851)'
-  origin_chamber: Senate
-  url: https://www.congress.gov/bill/119th-congress/senate-resolution/476
-  summary: This resolution supports the designation of October 2025 as Substance Use & Misuse
-    Prevention Month and supports effective programs to prevent substance use and misuse in
-    the United States.
-  summary_version: Introduced in Senate
-  summary_date: '2025-10-30'
-  summary_truncated: false
-- bill: HR 5835
-  congress: 119
-  title: REPO Implementation Act of 2025
-  action_date: '2025-10-24'
-  action: Referred to the House Committee on Foreign Affairs.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/5835
-- bill: HRES 806
-  congress: 119
-  title: Supporting the recognition of October 2025 as "National Breast Cancer Awareness Month".
-  action_date: '2025-10-14'
-  action: Referred to the House Committee on Oversight and Government Reform.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-resolution/806
-  summary: This resolution supports the recognition of National Breast Cancer Awareness Month.
-  summary_version: Introduced in House
-  summary_date: '2025-10-14'
-  summary_truncated: false
-- bill: HR 5733
-  congress: 119
-  title: Community Mental Wellness Worker Training Act
-  action_date: '2025-10-10'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/5733
-- bill: HR 5269
-  congress: 119
-  title: RESULTS Act
-  action_date: '2025-09-10'
-  action: Referred to the Committee on Energy and Commerce, and in addition to the Committee
-    on Ways and Means, for a period to be subsequently determined by the Speaker, in each
-    case for consideration of such provisions as fall within the jurisdiction of the committee
-    concerned.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/5269
-  summary: 'Reforming and Enhancing Sustainable Updates to Laboratory Testing Services Act
-    of 2025 or the RESULTS Act
-
-
-    This bill requires the use of particular data from the private sector to inform Medicare
-    payment rates for certain widely available laboratory tests.
-
-
-    Specifically, the Centers for Medicare & Medicaid Services (CMS) must contract with an
-    entity that maintains a database of claims data for clinical diagnostic laboratory tests
-    that (1) are not advanced diagnostic tests, and (2) were furnished by more than 100 providers
-    and suppliers of such services over a specified six-month period (i.e., widely available
-    tests).
-
-
-    The database must meet specified requirements, such as having data that is representative
-    of the entire country and from more than 50 private payors and claims administrators.
-    The contracted entity must be a nonprofit entity that is not affiliated with any government
-    agency, any insurance issuer or provider, or any other organization in the health care
-    sector.
-
-
-    Beginning January 1, 2028, the CMS must use the information obtained from the database
-    to inform Medicare payment rates for these widely available laboratory tests.
-
-
-    The bill additionally specifies processes for determining payment rates for laboratory
-    tests that are not advanced diagnostic tests, are not widely available, and lack adequate
-    claims data. The CMS must use certain existing processes to set appropriate rates.
-
-
-    The bill also delays scheduled payment reductions for laboratory tests until 2028 and
-    allows for judicial and administrative review of payment rates.'
-  summary_version: Introduced in House
-  summary_date: '2025-09-10'
-  summary_truncated: false
-- bill: HR 5162
-  congress: 119
-  title: Colorectal Cancer Early Detection Act
-  action_date: '2025-09-04'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/5162
-- bill: HR 5085
-  congress: 119
-  title: To exempt Federal actions related to the construction of infill housing from the
-    requirements of the National Environmental Policy Act of 1969, and for other purposes.
-  action_date: '2025-09-03'
+  title: DISASTER Act of 2025
+  action_date: '2025-04-17'
   action: Referred to the Subcommittee on Economic Development, Public Buildings, and Emergency
     Management.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/5085
-- bill: HR 4744
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2956
+  summary: 'Disclosing Aid Spent to Ensure Relief Act of 2025 or the DISASTER Act of 2025
+
+
+    This bill requires the Office of Management and Budget to submit an annual report to Congress
+    on all disaster-related assistance provided by the federal government. The report must
+    include all federal obligations related to disaster response, recovery, mitigation efforts,
+    and administrative costs associated with these activities for specified agencies and programs.'
+  summary_version: Introduced in House
+  summary_date: '2025-04-17'
+  summary_truncated: false
+- bill: HR 2953
   congress: 119
-  title: Community Mental Wellness and Resilience Act of 2025
-  action_date: '2025-07-23'
-  action: Referred to the House Committee on Energy and Commerce.
+  title: ALERT Act
+  action_date: '2025-04-17'
+  action: Referred to the Committee on Oversight and Government Reform, and in addition to
+    the Committee on the Judiciary, for a period to be subsequently determined by the Speaker,
+    in each case for consideration of such provisions as fall within the jurisdiction of the
+    committee concerned.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/4744
-- bill: HR 4696
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2953
+- bill: HR 2952
   congress: 119
-  title: Renewing Immigration Provisions of the Immigration Act of 1929
-  action_date: '2025-07-23'
+  title: SALT Act
+  action_date: '2025-04-17'
+  action: Referred to the House Committee on Education and Workforce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2952
+- bill: HR 2903
+  congress: 119
+  title: M.H. Dutch Salmon Greater Gila Wild and Scenic River Act
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2903
+- bill: HR 2895
+  congress: 119
+  title: Maurice D. Hinchey Hudson River Valley National Heritage Area Enhancement Act
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2895
+- bill: HR 2879
+  congress: 119
+  title: Prison Staffing Reform Act of 2025
+  action_date: '2025-04-10'
   action: Referred to the House Committee on the Judiciary.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/4696
-- bill: HR 3598
-  congress: 119
-  title: Deescalation Drone Pilot Program Act of 2025
-  action_date: '2025-05-24'
-  action: Referred to the Subcommittee on Aviation.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/3598
-- bill: HR 3295
-  congress: 119
-  title: Federal Animal Research Accountability Act of 2025
-  action_date: '2025-05-08'
-  action: Referred to the House Committee on Energy and Commerce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/3295
-- bill: HR 2818
-  congress: 119
-  title: Early Childhood Nutrition Improvement Act
-  action_date: '2025-04-10'
-  action: Referred to the House Committee on Education and Workforce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2818
-- bill: HR 2809
-  congress: 119
-  title: Fair College Admissions for Students Act
-  action_date: '2025-04-10'
-  action: Referred to the House Committee on Education and Workforce.
-  origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2809
-  summary: 'Fair College Admissions for Students Act
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2879
+  summary: 'Prison Staffing Reform Act of 2025
 
 
-    This bill prohibits an institution of higher education (IHE) that participates in federal
-    student aid programs from giving preferential treatment in the admissions process to applicants
-    based on their relationships to donors or alumni of the IHE.'
+    This bill requires the Bureau of Prisons (BOP) to (1) complete (through an external entity)
+    a comprehensive review of staffing across the BOP, and (2) implement a plan for filling
+    vacancies.'
   summary_version: Introduced in House
   summary_date: '2025-04-10'
   summary_truncated: false
-- bill: HR 2703
+- bill: HR 2877
   congress: 119
-  title: Advancing GETs Act of 2025
-  action_date: '2025-04-08'
-  action: Referred to the House Committee on Energy and Commerce.
+  title: Continental Divide National Scenic Trail Completion Act
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2703
-- bill: HR 2547
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2877
+  summary: 'Continental Divide National Scenic Trail Completion Act
+
+
+    This bill directs the Department of Agriculture (USDA) and the Department of the Interior
+    to seek to complete the Continental Divide National Scenic Trail no later than 10 years
+    after the enactment of this bill.
+
+
+    USDA and Interior must establish a joint Forest Service and Bureau of Land Management
+    trail completion team to work in coordination with the administrator of the trail to facilitate
+    its completion and optimization.
+
+
+    USDA must complete a comprehensive development plan for the trail within three years.
+
+
+    USDA and Interior must also seek to enter into agreements with volunteer and nonprofit
+    organizations to facilitate the completion and administration of the trail.'
+  summary_version: Introduced in House
+  summary_date: '2025-04-10'
+  summary_truncated: false
+- bill: HR 2865
   congress: 119
-  title: Secure Family Futures Act of 2025
-  action_date: '2025-04-01'
-  action: Referred to the House Committee on Ways and Means.
+  title: New England Coastal Protection Act of 2025
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2547
-- bill: HR 2355
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2865
+- bill: HR 2864
   congress: 119
-  title: Collegiate Housing and Infrastructure Act of 2025
-  action_date: '2025-03-26'
-  action: Referred to the House Committee on Ways and Means.
+  title: Veterans for Mustangs Act
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2355
-- bill: HR 2199
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2864
+- bill: HR 2848
   congress: 119
-  title: Restore Protections for Dialysis Patients Act
-  action_date: '2025-03-18'
-  action: Referred to the Committee on Ways and Means, and in addition to the Committee on
-    Energy and Commerce, for a period to be subsequently determined by the Speaker, in each
+  title: Stop Arctic Ocean Drilling Act of 2025
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2848
+- bill: HR 2843
+  congress: 119
+  title: Reconciliation in Place Names Act
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2843
+- bill: HR 2837
+  congress: 119
+  title: Resources for Victims of Gun Violence Act of 2025
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on the Judiciary.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2837
+  summary: 'Resources for Victims of Gun Violence Act of 2025
+
+
+    This bill establishes the Advisory Council to Support Victims of Gun Violence.
+
+
+    Among other things, the advisory council must assess the needs of victims of gun violence
+    and disseminate information about helpful resources.'
+  summary_version: Introduced in House
+  summary_date: '2025-04-10'
+  summary_truncated: false
+- bill: HR 2820
+  congress: 119
+  title: California Clean Coast Act of 2025
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2820
+- bill: HR 2817
+  congress: 119
+  title: Coastal Broadband Deployment Act
+  action_date: '2025-04-10'
+  action: Referred to the Committee on Energy and Commerce, and in addition to the Committee
+    on Natural Resources, for a period to be subsequently determined by the Speaker, in each
     case for consideration of such provisions as fall within the jurisdiction of the committee
     concerned.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/2199
-  summary: 'Restore Protections for Dialysis Patients Act
-
-
-    This bill specifies certain requirements for private health insurers regarding coverage
-    of individuals with end stage renal disease (ESRD) who are also covered under Medicare.
-
-
-    In particular, the bill specifies that insurers may not limit benefits, including limiting
-    network composition, in a manner that will affect ESRD Medicare beneficiaries differently
-    compared to others without ESRD. The bill additionally specifies that insurers are not
-    required to include a particular renal dialysis provider or a particular number of such
-    providers as part of their networks.'
-  summary_version: Introduced in House
-  summary_date: '2025-03-18'
-  summary_truncated: false
-- bill: HR 1810
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2817
+- bill: HR 2816
   congress: 119
-  title: Safe Schools Improvement Act
-  action_date: '2025-03-03'
+  title: Shell Company Abuse Act
+  action_date: '2025-04-10'
+  action: Referred to the House Committee on the Judiciary.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2816
+  summary: 'Shell Company Abuse Act
+
+
+    This bill makes it unlawful to establish or use a corporation, company, or other entity
+    with the intent to conceal an election contribution or donation by a foreign national.
+
+
+    A violator is subject to criminal penalties—a fine, a prison term of up to five years,
+    or both.'
+  summary_version: Introduced in House
+  summary_date: '2025-04-10'
+  summary_truncated: false
+- bill: HR 2193
+  congress: 119
+  title: FEHB Protection Act of 2025
+  action_date: '2025-03-25'
+  action: 'Ordered to be Reported (Amended) by the Yeas and Nays: 29 - 15.'
+  origin_chamber: House
+  url: https://www.congress.gov/bill/119th-congress/house-bill/2193
+- bill: HR 1999
+  congress: 119
+  title: Disclose GIFT Act
+  action_date: '2025-03-10'
   action: Referred to the House Committee on Education and Workforce.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/1810
-  summary: 'Safe Schools Improvement Act
+  url: https://www.congress.gov/bill/119th-congress/house-bill/1999
+  summary: 'Disclose Getting Involved in Foreign Transactions Act or the Disclose GIFT Act
 
 
-    This bill requires states to direct their local educational agencies (LEAs) to establish
-    policies that prevent and prohibit bullying and harassment of elementary and secondary
-    school students. In particular, these policies must prohibit bullying and harassment based
-    on race, color, national origin, disability, religion, or sex. Sex includes sexual orientation,
-    gender identity, and sex characteristics (including intersex traits).
+    This bill requires certain institutions of higher education (IHEs) to disclose gifts or
+    contracts between covered individuals (e.g., researchers) and foreign sources. This bill
+    applies to an IHE that (1) is an eligible institution for purposes of federal student
+    aid programs, and (2) has received more than $50 million in federal funds in any of the
+    previous five calendar years (with at least part to support research and development)
+    or that receives certain other federal funds.
 
 
-    Further, LEAs must provide (1) students, parents, and educational professionals with annual
-    notice of the conduct prohibited in their disciplinary policies; (2) students and parents
-    with grievance procedures that target such conduct; and (3) the public with annual data
-    on the incidence and frequency of that conduct at the school and LEA level.
+    Specifically, the bill requires an IHE to maintain
 
 
-    The Department of Education must conduct and report on an independent biennial evaluation
-    of programs and policies to combat bullying and harassment in elementary and secondary
-    schools. The National Center for Education Statistics must collect state data to determine
-    the incidence and frequency of the conduct prohibited by LEA disciplinary policies.'
+    a policy requiring covered individuals employed at the IHE to annually disclose gifts
+    received from, or contracts entered into with, a foreign source;
+
+
+    a publicly available and searchable database with the disclosed information, excluding
+    personally identifiable information; and
+
+
+    a plan to identify and manage potential information gathering by foreign sources through
+    espionage targeting covered individuals that may arise from such gifts or contracts.
+
+
+    The bill requires the Department of Education (ED) to investigate possible violations
+    of this bill and outlines the various penalties for each violation.
+
+
+    Additionally, ED must maintain a single point of contact to, among other duties, receive
+    and respond to inquiries and requests for technical assistance from IHEs regarding compliance
+    with the requirements of the bill. IHEs must also establish policies and designate compliance
+    officers.
+
+
+    The Government Accountability Office must study and report on ways to improve intergovernmental
+    agency coordination for implementing and enforcing disclosure reporting requirements.'
   summary_version: Introduced in House
-  summary_date: '2025-03-03'
+  summary_date: '2025-03-10'
   summary_truncated: false
-- bill: HR 1589
+- bill: HR 1173
   congress: 119
-  title: American Dream and Promise Act of 2025
-  action_date: '2025-02-27'
-  action: Sponsor introductory remarks on measure. (CR H884)
+  title: Equal Federal Funding for the District of Columbia Act
+  action_date: '2025-02-10'
+  action: Referred to the House Committee on the Judiciary.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/1589
-  summary: 'American Dream and Promise Act of 2025
-
-
-    This bill provides certain non-U.S. nationals (aliens under federal law) with a path to
-    receive permanent resident status and contains other immigration-related provisions.
-
-
-    The Department of Homeland Security (DHS) or the Department of Justice (DOJ) shall provide
-    conditional permanent resident status for 10 years to a qualifying individual who entered
-    the United States as a minor and (1) is deportable or inadmissible, (2) has deferred enforced
-    departure (DED) status or temporary protected status (TPS), or (3) is the child of certain
-    classes of nonimmigrants. The bill imposes various qualifying requirements, such as the
-    individual being continuously physically present in the United States since January 1,
-    2021, passing a background check, and being enrolled in or having completed certain educational
-    programs.
-
-
-    DHS shall remove the conditions placed on permanent resident status granted under this
-    bill if the individual applies and meets certain requirements, such as completing certain
-    programs at an educational institution, serving in the military, or being employed.
-
-
-    Furthermore, DHS or DOJ shall provide lawful permanent resident status to certain individuals
-    who had TPS, were eligible for TPS, or were eligible for DED status on certain dates.
-    Such individuals must meet certain requirements and apply for such status within three
-    years of this bill''s enactment.
-
-
-    This bill also repeals a restriction that bars a state from providing higher education
-    benefits to undocumented individuals unless those benefits are available to all U.S. nationals
-    without regard to residency in the state.'
-  summary_version: Introduced in House
-  summary_date: '2025-02-26'
-  summary_truncated: false
-- bill: HR 1615
+  url: https://www.congress.gov/bill/119th-congress/house-bill/1173
+- bill: HR 288
   congress: 119
-  title: Strengthening Exports Against China Act
-  action_date: '2025-02-26'
-  action: Referred to the House Committee on Financial Services.
+  title: Long Island Sound Restoration and Stewardship Reauthorization Act of 2025
+  action_date: '2025-01-10'
+  action: Referred to the Subcommittee on Water Resources and Environment.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/1615
-  summary: 'Strengthening Exports Against China Act
+  url: https://www.congress.gov/bill/119th-congress/house-bill/288
+  summary: 'Long Island Sound Restoration and Stewardship Reauthorization Act of 2025
 
 
-    This bill allows the Export-Import Bank of the United States (EXIM) to exclude financing
-    provided to certain U.S. exporters from its default rate cap calculations.
-
-
-    EXIM, the official export credit agency of the United States, provides financing for U.S.
-    exports of goods and services. EXIM monitors credit and other transaction risks, reserves
-    against losses, and submits quarterly reports to Congress on its default rate. If its
-    default rate reaches 2%, EXIM faces an immediate lending cap freeze.
-
-
-    This bill exempts certain transactions from EXIM''s default rate calculation, thereby
-    allowing EXIM to provide financing to these U.S. exporters without the risk of reaching
-    the default rate cap.
-
-
-    Specifically, the bill allows EXIM to exclude from the default rate cap any financing
-    provided to U.S. exporters under the China and Transformational Exports Program. (This
-    program allows EXIM to extend loans, guarantees, and insurance to advance the comparative
-    leadership of the United States with respect to China in specified export areas, such
-    as artificial intelligence, biotechnology, and wireless communications equipment.)
-
-
-    Additionally, the bill allows EXIM to exclude from the default rate cap any financing
-    provided to U.S. exporters that are competing with products or services provided by (1)
-    a foreign entity included on the Entity List maintained by the Department of Commerce''s
-    Bureau of Industry and Security (e.g., entities involved in activities contrary to U.S.
-    national security or foreign policy interests), or (2) a foreign individual or entity
-    sanctioned by the Department of the Treasury''s Office of Foreign Assets Control.'
+    This bill reauthorizes the Environmental Protection Agency''s Long Island Sound programs
+    through FY2029. The programs, which include a stewardship grant program, focus on conserving
+    and restoring the estuary off the coast of New York and Connecticut.'
   summary_version: Introduced in House
-  summary_date: '2025-02-26'
+  summary_date: '2025-01-09'
   summary_truncated: false
-- bill: HR 1532
+- bill: HR 300
   congress: 119
-  title: Scientific EXPERT Act of 2025
-  action_date: '2025-02-24'
+  title: Daylight Act
+  action_date: '2025-01-09'
   action: Referred to the House Committee on Energy and Commerce.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/1532
-  summary: 'Scientific External Process for Educated Review of Therapeutics Act of 2025 or
-    the Scientific EXPERT Act of 2025
+  url: https://www.congress.gov/bill/119th-congress/house-bill/300
+  summary: 'Daylight Act
 
 
-    This bill requires the Food and Drug Administration (FDA) to facilitate and participate
-    in externally led, science-focused drug development meetings to discuss the development
-    of treatments for rare diseases and conditions.
-
-
-    The FDA must enter into an arrangement with the Reagan-Udall Foundation for the FDA under
-    which the foundation agrees to convene such meetings. Meetings must be held at least four
-    times a year, and each meeting must focus on a different rare disease or condition.
-
-
-    The foundation must establish a permanent steering committee to review and recommend topics
-    for each meeting. In evaluating potential topics, the committee must consider unmet therapeutic
-    needs, patient population sizes for different diseases and conditions, and whether a disease
-    or condition would benefit from clarity and alignment on drug development questions, among
-    other factors.
-
-
-    In planning each meeting, the foundation must develop a list of medical experts, drug
-    sponsors, scientific organizations, patient organizations, and other entities to be invited
-    to participate. Representatives of the FDA’s review divisions must attend each meeting.
-
-
-    After each meeting, the foundation must make available a summary of the meeting noting
-    areas of consensus, areas where additional clarification or information is needed, and
-    next steps agreed upon with the FDA.
-
-
-    The bill also requires the FDA to indicate whether it incorporated any input from these
-    meetings when approving a new drug or biologic.'
+    This bill allows states to observe daylight saving time year-round. (States may already
+    choose to observe standard time year-round.)'
   summary_version: Introduced in House
-  summary_date: '2025-02-24'
+  summary_date: '2025-01-09'
   summary_truncated: false
-- bill: HR 802
-  congress: 119
-  title: STAR Act of 2025
-  action_date: '2025-01-28'
-  action: Referred to the House Committee on Ways and Means.
+- bill: HR 262
+  congress: 118
+  title: ALERT Act
+  action_date: '2024-12-18'
+  action: Placed on the Union Calendar, Calendar No. 739.
   origin_chamber: House
-  url: https://www.congress.gov/bill/119th-congress/house-bill/802
-- bill: S 1102
-  congress: 113
-  title: Export-Import Bank Termination Act
-  action_date: '2013-06-06'
-  action: Read twice and referred to the Committee on Banking, Housing, and Urban Affairs.
+  url: https://www.congress.gov/bill/118th-congress/house-bill/262
+  summary: 'All Economic Regulations are Transparent Act of 2023 or the ALERT Act of 2023
+
+
+    This bill establishes various reporting requirements with respect to federal agency rulemaking.
+
+
+    Specifically, each agency must submit a monthly report to the Office of Information and
+    Regulatory Affairs (OIRA) for each rule the agency expects to propose or finalize during
+    the following year, including information about the objectives and legal basis for the
+    rule as well as whether the rule is subject to periodic review based on its significant
+    economic impact. Additionally, each agency must submit a monthly report for any rule expected
+    to be finalized during the following year for which the agency has issued a general notice
+    of proposed rulemaking, including an approximate schedule for completing action on the
+    rule and an estimate of its cost and economic effects. OIRA must publish this information
+    online and, subject to certain exceptions, a rule may not take effect until the information
+    has been published for at least six months.
+
+
+    The bill also requires OIRA to annually publish in the Federal Register specified information
+    it receives from agencies under this bill, including a list of each rule an agency has
+    proposed and the total cost of all rules proposed or finalized. OIRA must further publish
+    online (1) any analysis of the costs or benefits of rules that were proposed or finalized
+    during the previous year, and (2) a list of rules that were subjected to various forms
+    of review during the previous year.'
+  summary_version: Introduced in House
+  summary_date: '2023-01-10'
+  summary_truncated: false
+- bill: HR 390
+  congress: 118
+  title: Maurice D. Hinchey Hudson River Valley National Heritage Area Enhancement Act
+  action_date: '2024-12-05'
+  action: Received in the Senate and Read twice and referred to the Committee on Energy and
+    Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/390
+  summary: 'Maurice D. Hinchey Hudson River Valley National Heritage Area Enhancement Act
+
+
+    This bill directs the National Park Service to assess the suitability and feasibility
+    of adding the rest of Saratoga County and Washington County in New York to the Maurice
+    D. Hinchey Hudson River Valley National Heritage Area in New York.'
+  summary_version: Reported to House
+  summary_date: '2024-11-26'
+  summary_truncated: false
+- bill: HR 9571
+  congress: 118
+  title: CARE Act
+  action_date: '2024-10-02'
+  action: Referred to the Subcommittee on Livestock, Dairy, and Poultry.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/9571
+- bill: S 5270
+  congress: 118
+  title: HIDTA Enhancement Act
+  action_date: '2024-09-25'
+  action: Read twice and referred to the Committee on the Judiciary.
   origin_chamber: Senate
-  url: https://www.congress.gov/bill/113th-congress/senate-bill/1102
-  summary: Export-Import Bank Termination Act - Abolishes the Export-Import Bank of the United
-    States three years after enactment of this Act.
-  summary_version: Introduced in Senate
-  summary_date: '2013-06-06'
-  summary_truncated: false
-- bill: HR 2263
-  congress: 113
-  title: Export-Import Bank Termination Act
-  action_date: '2013-06-05'
-  action: Referred to the House Committee on Financial Services.
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/5270
+- bill: HR 7370
+  congress: 118
+  title: GEO Act
+  action_date: '2024-09-25'
+  action: Received in the Senate and Read twice and referred to the Committee on Energy and
+    Natural Resources.
   origin_chamber: House
-  url: https://www.congress.gov/bill/113th-congress/house-bill/2263
-  summary: Export-Import Bank Termination Act - Abolishes the Export-Import Bank of the United
-    States three years after enactment of this Act.
+  url: https://www.congress.gov/bill/118th-congress/house-bill/7370
+  summary: 'Geothermal Energy Opportunity Act or the GEO Act
+
+
+    This bill expands the Geothermal Steam Act of 1970 to establish a deadline for the Department
+    of the Interior to process applications related to geothermal leases. Specifically, Interior
+    must process each application for a geothermal drilling permit or other authorization
+    under a valid existing geothermal lease within 60 days after completing all requirements
+    under applicable federal laws and regulations (including the National Environmental Policy
+    Act of 1969, the Endangered Species Act of 1973, and the National Historic Preservation
+    Act) unless a U.S. federal court vacates or provides injunctive relief for the underlying
+    lease.'
+  summary_version: Passed House
+  summary_date: '2024-09-24'
+  summary_truncated: false
+- bill: HR 5339
+  congress: 118
+  title: Protecting Americans’ Investments from Woke Policies Act
+  action_date: '2024-09-19'
+  action: Received in the Senate and Read twice and referred to the Committee on Banking,
+    Housing, and Urban Affairs.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/5339
+  summary: 'Roll back ESG To Increase Retirement Earnings Act or the RETIRE Act
+
+
+    This bill generally requires fiduciaries of employer-sponsored retirement plans to make
+    investment decisions based only on pecuniary factors (i.e., factors that a fiduciary prudently
+    determines are expected to have a material effect on the risk or return of an investment
+    based on appropriate investment horizons consistent with the plan''s policies and objectives).
+
+
+    The bill allows nonpecuniary factors to be considered in certain situations, such as when
+    selecting investment options for certain participant-directed retirement plans or if the
+    fiduciary is unable to distinguish between investment alternatives on the basis of pecuniary
+    factors alone.'
+  summary_version: Reported to House
+  summary_date: '2023-09-26'
+  summary_truncated: false
+- bill: HR 7544
+  congress: 118
+  title: Water Rights Protection Act of 2024
+  action_date: '2024-08-30'
+  action: Referred to the Subcommittee on Conservation, Research, and Biotechnology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/7544
+  summary: 'Water Rights Protection Act of 2024
+
+
+    This bill addresses issues of water rights with respect to lands under the jurisdiction
+    of the Department of the Interior and the Department of Agriculture, including water rights
+    of federally recognized Indian tribes.
+
+
+    Specifically, such departments must ensure that federal action imposes no greater restriction
+    or regulatory requirement than under applicable state water law.
+
+
+    Further, such departments shall not take actions that adversely affect state authority
+    in permitting water usage or in adjudicating water rights.
+
+
+    The bill also prohibits such departments from requiring water users to transfer water
+    rights to the United States or acquire water rights in the name of the United States as
+    a condition of issuing or renewing a land use or occupancy agreement.'
   summary_version: Introduced in House
-  summary_date: '2013-06-05'
+  summary_date: '2024-03-05'
+  summary_truncated: false
+- bill: HR 9273
+  congress: 118
+  title: New England Coastal Protection Act of 2024
+  action_date: '2024-08-02'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/9273
+- bill: HR 5441
+  congress: 118
+  title: Long Island Sound Restoration and Stewardship Reauthorization Act of 2023
+  action_date: '2024-07-09'
+  action: Received in the Senate and Read twice and referred to the Committee on Environment
+    and Public Works.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/5441
+  summary: 'Long Island Sound Restoration and Stewardship Reauthorization Act of 2023
+
+
+    This bill reauthorizes the Environmental Protection Agency''s Long Island Sound programs
+    through FY2028. The programs, which include a stewardship grant program, focus on conserving
+    and restoring the estuary off the coast of New York and Connecticut.'
+  summary_version: Introduced in House
+  summary_date: '2023-09-13'
+  summary_truncated: false
+- bill: S 594
+  congress: 118
+  title: Continental Divide National Scenic Trail Completion Act
+  action_date: '2024-05-16'
+  action: Placed on Senate Legislative Calendar under General Orders. Calendar No. 391.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/594
+  summary: 'Continental Divide Trail Completion Act
+
+
+    This bill directs the Department of Agriculture (USDA) and the Department of the Interior
+    to complete the Continental Divide National Scenic Trail by November 10, 2028.
+
+
+    USDA and Interior must establish a joint Forest Service and Bureau of Land Management
+    trail completion team to work in coordination with the administrator of the trail to facilitate
+    its completion and optimization.
+
+
+    USDA must submit to specified congressional committees a comprehensive development plan
+    for the trail.'
+  summary_version: Introduced in Senate
+  summary_date: '2023-03-01'
+  summary_truncated: false
+- bill: HR 8085
+  congress: 118
+  title: Expediting Generator Interconnection Procedures Act of 2024
+  action_date: '2024-04-26'
+  action: Referred to the Subcommittee on Energy, Climate and Grid Security.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/8085
+- bill: HR 8090
+  congress: 118
+  title: Homeland Security Climate Change Coordination Act
+  action_date: '2024-04-19'
+  action: Referred to the Subcommittee on Oversight, Investigations, and Accountability.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/8090
+- bill: S 4190
+  congress: 118
+  title: Expediting Generator Interconnection Procedures Act of 2024
+  action_date: '2024-04-18'
+  action: Read twice and referred to the Committee on Energy and Natural Resources.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/4190
+- bill: HR 7784
+  congress: 118
+  title: SALT Act
+  action_date: '2024-03-21'
+  action: Referred to the House Committee on Education and the Workforce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/7784
+- bill: HR 7615
+  congress: 118
+  title: Daylight Act
+  action_date: '2024-03-15'
+  action: Referred to the Subcommittee on Innovation, Data, and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/7615
+  summary: 'Daylight Act
+
+
+    This bill allows states to observe daylight savings time year-round. (States may already
+    choose to observe standard time year-round.)'
+  summary_version: Introduced in House
+  summary_date: '2024-03-11'
+  summary_truncated: false
+- bill: S 507
+  congress: 118
+  title: Ralph David Abernathy, Sr., National Historic Site Act
+  action_date: '2024-01-09'
+  action: Placed on Senate Legislative Calendar under General Orders. Calendar No. 302.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/507
+  summary: 'Ralph David Abernathy, Sr. National Historic Site Act
+
+
+    This bill establishes the Ralph David Abernathy, Sr. National Historic Site in Georgia
+    as a unit of the National Park System.
+
+
+    The site shall preserve, protect, and interpret the area where the Reverend Dr. Abernathy
+    served as pastor during the height of the modern civil rights movement and his role as
+    an internationally recognized civil rights leader.'
+  summary_version: Introduced in Senate
+  summary_date: '2023-02-16'
+  summary_truncated: false
+- bill: HR 6711
+  congress: 118
+  title: Prison Staffing Reform Act of 2023
+  action_date: '2023-12-11'
+  action: Referred to the House Committee on the Judiciary.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/6711
+- bill: HR 6356
+  congress: 118
+  title: Hudson River Protection Act
+  action_date: '2023-11-14'
+  action: Referred to the Subcommittee on Coast Guard and Maritime Transportation.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/6356
+- bill: HR 6348
+  congress: 118
+  title: TREES Act of 2023
+  action_date: '2023-11-10'
+  action: Referred to the Subcommittee on Energy, Climate and Grid Security.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/6348
+  summary: 'Trees for Residential Energy and Economic Savings Act of 2023 or the TREES Act
+    of 2023
+
+
+    This bill directs the Department of Energy (DOE) to establish a grant program for facilitating
+    tree planting projects that reduce residential energy consumption. Under the program,
+    DOE must award grants in a manner that facilitates the planting of at least 300,000 trees
+    each year. States, local governments, Indian tribes, nonprofit organizations, or retail
+    power providers may apply for grants.'
+  summary_version: Introduced in House
+  summary_date: '2023-11-09'
+  summary_truncated: false
+- bill: S 3201
+  congress: 118
+  title: Stop Arctic Ocean Drilling Act of 2023
+  action_date: '2023-11-02'
+  action: Read twice and referred to the Committee on Energy and Natural Resources.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/3201
+  summary: 'Stop Arctic Ocean Drilling Act of 2023
+
+
+    This bill prohibits the Department of the Interior from issuing or extending a lease or
+    any other authorization for the exploration, development, or production of oil, natural
+    gas, or any other mineral in the Arctic areas of the Outer Continental Shelf.'
+  summary_version: Introduced in Senate
+  summary_date: '2023-11-02'
+  summary_truncated: false
+- bill: S 2793
+  congress: 118
+  title: Long Island Sound Restoration and Stewardship Reauthorization Act of 2023
+  action_date: '2023-09-13'
+  action: Read twice and referred to the Committee on Environment and Public Works.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/2793
+  summary: 'Long Island Sound Restoration and Stewardship Reauthorization Act of 2023
+
+
+    This bill reauthorizes the Environmental Protection Agency''s Long Island Sound programs
+    through FY2028. The programs, which include a stewardship grant program, focus on conserving
+    and restoring the estuary off the coast of New York and Connecticut.'
+  summary_version: Introduced in Senate
+  summary_date: '2023-09-13'
+  summary_truncated: false
+- bill: HR 5204
+  congress: 118
+  title: Climate Adaptation Plan Act
+  action_date: '2023-08-18'
+  action: Referred to the Subcommittee on Environment, Manufacturing, and Critical Materials.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/5204
+  summary: 'Climate Adaptation Plan Act or the CAP Act
+
+
+    This bill requires the Environmental Protection Agency to award competitive grants to
+    Indian tribes or localities for developing climate adaptation plans (i.e., a framework
+    for measuring, tracking, and reducing greenhouse gas emissions and for adopting climate
+    change adaptation measures).'
+  summary_version: Introduced in House
+  summary_date: '2023-08-15'
+  summary_truncated: false
+- bill: S 776
+  congress: 118
+  title: M.H. Dutch Salmon Greater Gila Wild and Scenic River Act
+  action_date: '2023-07-19'
+  action: Placed on Senate Legislative Calendar under General Orders. Calendar No. 141.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/776
+  summary: 'M.H. Dutch Salmon Greater Gila Wild and Scenic River Act
+
+
+    This bill designates specified segments of rivers and creeks of the Gila River system
+    in New Mexico as components of the National Wild and Scenic Rivers System and transfers
+    440 acres of land from the Gila National Forest to the Gila Cliff Dwellings Monument.
+
+
+    The Department of the Interior or the Department of Agriculture must consult with tribal
+    governments, applicable political subdivisions of states, and the public when preparing
+    the comprehensive management plan for such segments pursuant to the Wild and Scenic Rivers
+    Act.
+
+
+    Any nonfederal land within or adjacent to such a segment that is acquired by the United
+    States must be incorporated in, and be administered as part of, the applicable segment.
+
+
+    The bill prohibits any land or interest in land from being acquired without the owner''s
+    consent.
+
+
+    The Department of the Interior or the Department of Agriculture may authorize the construction
+    of a native fish habitat restoration project (including any necessary fish barriers) within
+    a covered segment if the project (1) would enhance the recovery of a threatened or endangered
+    species, a sensitive species, or a species of greatest conservation need, including the
+    Gila Trout; and (2) would not unreasonably diminish the free-flowing nature or outstandingly
+    remarkable values of the covered segment.
+
+
+    A native fish habitat restoration project located within an area designated as a component
+    of the National Wilderness Preservation System must be constructed consistent with the
+    Wilderness Act and the applicable wilderness management plan.'
+  summary_version: Reported to Senate
+  summary_date: '2023-07-19'
+  summary_truncated: false
+- bill: HR 2735
+  congress: 118
+  title: Coastal State Climate Preparedness Act of 2023
+  action_date: '2023-05-22'
+  action: Referred to the Subcommittee on Water, Wildlife, and Fisheries.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/2735
+  summary: 'Coastal State Climate Preparedness Act of 2023
+
+
+    This bill directs the Department of Commerce to establish a coastal climate change adaptation
+    preparedness and response program. Under the program, Commerce must (1) assist coastal
+    states with voluntarily developing coastal climate change adaptation plans, and (2) provide
+    financial and technical assistance as well as training for coastal states to implement
+    the adaptation plans.'
+  summary_version: Introduced in House
+  summary_date: '2023-04-20'
+  summary_truncated: false
+- bill: HR 3311
+  congress: 118
+  title: Coastal Broadband Deployment Act
+  action_date: '2023-05-19'
+  action: Referred to the Subcommittee on Communications and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/3311
+  summary: 'Coastal Broadband Deployment Act
+
+
+    This bill excludes projects to deploy or modify certain transmitting devices, towers,
+    antennas, or other communications facilities from specified environmental and historic
+    preservation reviews if the project is carried out entirely within a floodplain (the lowland
+    and relatively flat areas adjoining inland and coastal waters).
+
+
+    In particular, it specifies such projects are not considered major federal actions under
+    the National Environmental Policy Act of 1969 or undertakings under the National Historic
+    Preservation Act. This excludes the projects from relevant reviews required under those
+    acts.'
+  summary_version: Introduced in House
+  summary_date: '2023-05-15'
+  summary_truncated: false
+- bill: HR 3292
+  congress: 118
+  title: Brownfields Broadband Deployment Act
+  action_date: '2023-05-19'
+  action: Referred to the Subcommittee on Communications and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/3292
+  summary: 'Brownfields Broadband Deployment Act
+
+
+    This bill excludes projects to deploy or modify communications facilities from specified
+    environmental and historic preservation review requirements if they are carried out entirely
+    within a brownfield site (real property, the expansion, redevelopment, or reuse of which
+    may be complicated by the presence or potential presence of a hazardous substance, pollutant,
+    or contaminant).
+
+
+    In particular, it specifies such projects are not considered major federal actions under
+    the National Environmental Policy Act of 1969 or undertakings under the National Historic
+    Preservation Act. This excludes the projects from relevant reviews that are required under
+    those acts.'
+  summary_version: Introduced in House
+  summary_date: '2023-05-15'
+  summary_truncated: false
+- bill: HR 3339
+  congress: 118
+  title: Improving Reentry for District of Columbia Residents in the Bureau of Prisons Act
+    of 2023
+  action_date: '2023-05-15'
+  action: Referred to the House Committee on the Judiciary.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/3339
+  summary: 'Improving Reentry for District of Columbia Residents in the Bureau of Prisons
+    Act of 2023
+
+
+    This bill requires, subject to limited exceptions, that the Bureau of Prisons place an
+    individual who is convicted of a felony under District of Columbia (DC) laws and who is
+    a resident of DC when sentenced at a facility within 250 miles of DC unless the individual
+    requests or consents to a more distant placement.'
+  summary_version: Introduced in House
+  summary_date: '2023-05-15'
+  summary_truncated: false
+- bill: HR 2734
+  congress: 118
+  title: Ocean Acidification Research Partnerships Act
+  action_date: '2023-04-20'
+  action: Referred to the House Committee on Science, Space, and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/2734
+  summary: 'Ocean Acidification Research Partnerships Act
+
+
+    This bill requires the National Oceanic and Atmospheric Administration (NOAA) to provide
+    grants for collaborative research projects on ocean acidification developed and conducted
+    through partnerships between the seafood industry and the academic community. NOAA must
+    prioritize projects that (1) address ecosystems and communities vulnerable to the impacts
+    of ocean acidification, (2) demonstrate support from local stakeholders, or (3) utilize
+    seafood industry assets as research and monitoring platforms.
+
+
+    NOAA may provide grants to a partnership in which a marine-dependent industry is substituted
+    for the seafood industry.'
+  summary_version: Introduced in House
+  summary_date: '2023-04-20'
+  summary_truncated: false
+- bill: S 1179
+  congress: 118
+  title: Holocaust Insurance Accountability Act of 2023
+  action_date: '2023-04-18'
+  action: Read twice and referred to the Committee on the Judiciary.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/1179
+  summary: 'Holocaust Insurance Accountability Act of 2023
+
+
+    This bill allows a beneficiary (or an heir of a beneficiary) of certain insurance policies
+    in effect during the Holocaust to sue in U.S. district court to enforce rights under such
+    policies.
+
+
+    An insurance policy covered under this bill must have been (1) in effect at any time between
+    January 31, 1933, and December 31, 1945, and (2) issued to a policyholder domiciled in
+    Nazi-controlled territory or Switzerland.
+
+
+    A court shall award to a prevailing beneficiary (1) the amount due under a policy, (2)
+    prejudgment interest of 6% a year, (3) attorney''s fees and costs, and (4) treble damages
+    if the insurer acted in bad faith.
+
+
+    An action under this bill or state law related to a covered insurance policy shall be
+    considered timely if filed within 10 years of this bill''s enactment.
+
+
+    Judgments and agreements entered before this bill''s enactment shall not preclude a claim
+    brought under the bill, with certain exceptions. Neither executive agreements between
+    the United States and a foreign government nor U.S. executive foreign policies shall (1)
+    affect or preclude claims brought under this bill, or (2) supersede or preempt any state
+    laws relating to insurance policies covered by this bill.'
+  summary_version: Introduced in Senate
+  summary_date: '2023-04-18'
+  summary_truncated: false
+- bill: HR 2680
+  congress: 118
+  title: Holocaust Insurance Accountability Act of 2023
+  action_date: '2023-04-18'
+  action: Referred to the Committee on Foreign Affairs, and in addition to the Committee on
+    the Judiciary, for a period to be subsequently determined by the Speaker, in each case
+    for consideration of such provisions as fall within the jurisdiction of the committee
+    concerned.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/2680
+  summary: 'Holocaust Insurance Accountability Act of 2023
+
+
+    This bill allows a beneficiary (or an heir of a beneficiary) of certain insurance policies
+    in effect during the Holocaust to sue in U.S. district court to enforce rights under such
+    policies.
+
+
+    An insurance policy covered under this bill must have been (1) in effect at any time between
+    January 31, 1933, and December 31, 1945, and (2) issued to a policyholder domiciled in
+    Nazi-controlled territory or Switzerland.
+
+
+    A court shall award to a prevailing beneficiary (1) the amount due under a policy, (2)
+    prejudgment interest of 6% a year, (3) attorney''s fees and costs, and (4) treble damages
+    if the insurer acted in bad faith.
+
+
+    An action under this bill or state law related to a covered insurance policy shall be
+    considered timely if filed within 10 years of this bill''s enactment.
+
+
+    Judgments and agreements entered before this bill''s enactment shall not preclude a claim
+    brought under the bill, with certain exceptions. Neither executive agreements between
+    the United States and a foreign government nor U.S. executive foreign policies shall (1)
+    affect or preclude claims brought under this bill, or (2) supersede or preempt any state
+    laws relating to insurance policies covered by this bill.'
+  summary_version: Introduced in House
+  summary_date: '2023-04-18'
+  summary_truncated: false
+- bill: HR 1673
+  congress: 118
+  title: Protection from Cumulative Emissions and Underenforcement of Environmental Law Act
+    of 2023
+  action_date: '2023-04-14'
+  action: Referred to the Subcommittee on Indian and Insular Affairs .
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/1673
+  summary: 'Protection from Cumulative Emissions and Underenforcement of Environmental Law
+    Act of 2023
+
+
+    This bill directs the Environmental Protection Agency (EPA) to address the cumulative
+    public health risks associated with multiple environmental stressors and recommend measures
+    to reduce the number of violations of environmental law in certain environmental justice
+    communities. Environmental justice communities are communities with significant representation
+    of communities of color, low-income communities, or tribal and indigenous communities
+    that experience, or are at risk of experiencing, higher or more adverse human health or
+    environmental effects, as compared to other communities.
+
+
+    In addition, the EPA must publish and implement a proposal for a protocol that assesses
+    and addresses the cumulative public health risks associated with multiple environmental
+    stressors, such as impacts associated with global climate change.
+
+
+    Further, the EPA must identify at least 100 communities that (1) are environmental justice
+    communities; and (2) have had more environmental law violations than the national average,
+    as determined by the EPA. The EPA must then identify the causes of the violations, identify
+    measures to reduce the number of violations, and implement such measures.'
+  summary_version: Introduced in House
+  summary_date: '2023-03-21'
+  summary_truncated: false
+- bill: HR 1611
+  congress: 118
+  title: M.H. Dutch Salmon Greater Gila Wild and Scenic River Act
+  action_date: '2023-04-14'
+  action: Referred to the Subcommittee on Federal Lands.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/1611
+  summary: 'M.H. Dutch Salmon Greater Gila Wild and Scenic River Act
+
+
+    This bill designates specified segments of rivers and creeks of the Gila River system
+    in New Mexico as components of the National Wild and Scenic Rivers System and transfers
+    440 acres of land from the Gila National Forest to the Gila Cliff Dwellings Monument.
+
+
+    The Department of the Interior or the Department of Agriculture must consult with tribal
+    governments, applicable political subdivisions of states, and the public when preparing
+    the comprehensive management plan for such segments pursuant to the Wild and Scenic Rivers
+    Act.
+
+
+    Any nonfederal land within or adjacent to such a segment that is acquired by the United
+    States shall be incorporated in, and be administered as part of, the applicable segment.
+
+
+    No land or interest in land shall be acquired without the owner''s consent.
+
+
+    The Department of the Interior or the Department of Agriculture may authorize the construction
+    of a native fish habitat restoration project (including any necessary fish barriers) within
+    a covered segment if the project
+
+
+    would enhance the recovery of a threatened or endangered species, a sensitive species,
+    or a species of greatest conservation need, including the Gila Trout; and
+
+
+    would not unreasonably diminish the free-flowing nature or outstandingly remarkable values
+    of the covered segment.
+
+
+    A native fish habitat restoration project located within an area designated as a component
+    of the National Wilderness Preservation System shall be constructed consistent with the
+    Wilderness Act and the applicable wilderness management plan.'
+  summary_version: Introduced in House
+  summary_date: '2023-03-14'
+  summary_truncated: false
+- bill: HR 1172
+  congress: 118
+  title: California Clean Coast Act of 2023
+  action_date: '2023-03-22'
+  action: Referred to the Subcommittee on Energy and Mineral Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/1172
+  summary: 'California Clean Coast Act of 2023
+
+
+    This bill prohibits oil and gas exploration and leasing in areas of the outer Continental
+    Shelf located off the coast of California.'
+  summary_version: Introduced in House
+  summary_date: '2023-02-24'
+  summary_truncated: false
+- bill: HR 1474
+  congress: 118
+  title: To allow States to elect to observe year-round daylight saving time, and for other
+    purposes.
+  action_date: '2023-03-17'
+  action: Referred to the Subcommittee on Innovation, Data, and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/1474
+  summary: This bill allows states to observe daylight savings time year-round. (States may
+    already choose to observe standard time year-round.)
+  summary_version: Introduced in House
+  summary_date: '2023-03-08'
+  summary_truncated: false
+- bill: HR 1241
+  congress: 118
+  title: Broadband Incentives for Communities Act
+  action_date: '2023-03-10'
+  action: Referred to the Subcommittee on Communications and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/1241
+  summary: 'Broadband Incentives for Communities Act
+
+
+    This bill requires the National Telecommunications and Information Administration (NTIA)
+    to establish a grant program to assist local governments and Indian tribes with efficient
+    review and approval of zoning or permitting applications that facilitate the deployment
+    of broadband infrastructure.
+
+
+    Grant recipients must use awarded funds to build application processing capacity or to
+    purchase technology, software, and equipment to facilitate the processing of applications.
+
+
+    The NTIA must also establish the Local Broadband Advisory Council to develop solutions
+    to challenges faced by local governments, Indian tribes, and infrastructure providers
+    in facilitating wireless and broadband deployment, including in unserved and underserved
+    communities.'
+  summary_version: Introduced in House
+  summary_date: '2023-02-28'
+  summary_truncated: false
+- bill: HR 210
+  congress: 118
+  title: Stamp Out Invasive Species Act
+  action_date: '2023-02-21'
+  action: Referred to the Subcommittee on Water, Wildlife, and Fisheries.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/210
+  summary: 'Stamp Out Invasive Species Act
+
+
+    This bill directs the U.S. Postal Service to issue and sell a Combating Invasive Species
+    Semipostal Stamp.
+
+
+    Proceeds from the sale of the stamp must be transferred in equal proportion to the Department
+    of the Interior and the Department of Agriculture for combating invasive species. (Invasive
+    species are nonnative species whose introduction poses a serious threat to natural ecosystems
+    and causes detrimental economic damage to local communities.)
+
+
+    The stamp must be made available to the public for two years.'
+  summary_version: Introduced in House
+  summary_date: '2023-01-09'
+  summary_truncated: false
+- bill: HR 988
+  congress: 118
+  title: Shell Company Abuse Act
+  action_date: '2023-02-14'
+  action: Referred to the House Committee on the Judiciary.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/988
+  summary: 'Shell Company Abuse Act
+
+
+    This bill makes it unlawful to establish or use a corporation, company, or other entity
+    with the intent to conceal an election contribution or donation by a foreign national.
+
+
+    A violator is subject to criminal penalties—a fine, a prison term of up to five years,
+    or both.'
+  summary_version: Introduced in House
+  summary_date: '2023-02-14'
+  summary_truncated: false
+- bill: HR 302
+  congress: 118
+  title: Energy Cybersecurity University Leadership Act of 2023
+  action_date: '2023-02-07'
+  action: Received in the Senate and Read twice and referred to the Committee on Energy and
+    Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/302
+  summary: 'Energy Cybersecurity University Leadership Act of 2023
+
+
+    This bill requires the Department of Energy (DOE) to establish an Energy Cybersecurity
+    University Leadership Program. Under the program, DOE must provide financial assistance
+    to graduate students and postdoctoral researchers pursuing a course of study that integrates
+    cybersecurity competencies within disciplines associated with energy infrastructure needs.
+    In addition, DOE must provide the students and researchers supported under the program
+    with research and training experiences at its National Laboratories and utilities.'
+  summary_version: Introduced in House
+  summary_date: '2023-01-11'
+  summary_truncated: false
+- bill: S 64
+  congress: 118
+  title: Water Rights Protection Act of 2023
+  action_date: '2023-01-25'
+  action: Read twice and referred to the Committee on Energy and Natural Resources.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/118th-congress/senate-bill/64
+  summary: 'Water Rights Protection Act of 2023
+
+
+    This bill addresses issues of water rights with respect to lands under the jurisdiction
+    of the Department of the Interior and the Department of Agriculture, including water rights
+    of federally recognized Indian tribes.
+
+
+    Specifically, such departments must ensure that federal action imposes no greater restriction
+    or regulatory requirement than under applicable state water law.
+
+
+    Further, such departments shall not take actions that adversely affect state authority
+    in permitting water usage or in adjudicating water rights.
+
+
+    The bill also prohibits such departments from requiring water users to transfer water
+    rights to the United States or acquire water rights in the name of the United States as
+    a condition of issuing or renewing a land use or occupancy agreement.'
+  summary_version: Introduced in Senate
+  summary_date: '2023-01-25'
+  summary_truncated: false
+- bill: HR 364
+  congress: 118
+  title: Daylight Act
+  action_date: '2023-01-20'
+  action: Referred to the Subcommittee on Innovation, Data, and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/118th-congress/house-bill/364
+  summary: 'Daylight Act
+
+
+    This bill allows states to observe daylight savings time year-round. (States may already
+    choose to observe standard time year-round.)'
+  summary_version: Introduced in House
+  summary_date: '2023-01-13'
+  summary_truncated: false
+- bill: S 3129
+  congress: 117
+  title: M.H. Dutch Salmon Greater Gila Wild and Scenic River Act
+  action_date: '2022-12-20'
+  action: Placed on Senate Legislative Calendar under General Orders. Calendar No. 685.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/117th-congress/senate-bill/3129
+  summary: 'M.H. Dutch Salmon Greater Gila Wild and Scenic River Act
+
+
+    This bill designates specified segments of rivers and creeks of the Gila River system
+    in New Mexico as components of the National Wild and Scenic Rivers System and transfers
+    440 acres of land from the Gila National Forest to the Gila Cliff Dwellings Monument.
+
+
+    The Department of the Interior or the Department of Agriculture (USDA) must consult with
+    tribal governments, applicable political subdivisions of states, and interested members
+    of the public when preparing the comprehensive management plan for such segments pursuant
+    to the Wild and Scenic Rivers Act.
+
+
+    Any nonfederal land within or adjacent to such a segment that is acquired by the United
+    States shall be incorporated in, and be administered as part of, the applicable segment.
+
+
+    No land or interest in land shall be acquired without the owner''s consent.
+
+
+    Interior or USDA may authorize the construction of a native fish habitat restoration project
+    within such a segment if the project
+
+
+    would enhance the recovery of a threatened or endangered species, a sensitive species,
+    or a species of greatest conservation need, including the Gila Trout; and
+
+
+    would not unreasonably diminish the free-flowing nature or outstandingly remarkable values
+    of the segment.'
+  summary_version: Reported to Senate
+  summary_date: '2022-12-20'
+  summary_truncated: false
+- bill: HR 6936
+  congress: 117
+  title: Stamp Out Invasive Species Act
+  action_date: '2022-12-14'
+  action: Reported by the Committee on Natural Resources. H. Rept. 117-640, Part I.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/6936
+  summary: 'Stamp Out Invasive Species Act
+
+
+    This bill directs the U.S. Postal Service to issue and sell a Combating Invasive Species
+    Semipostal Stamp.
+
+
+    Proceeds from the sale of the stamp must be transferred in equal proportion to the Department
+    of the Interior and the Department of Agriculture for combating invasive species. (Invasive
+    species are nonnative species whose introduction poses a serious threat to natural ecosystems
+    and causes detrimental economic damage to local communities.)
+
+
+    The stamp must be made available to the public for two years.'
+  summary_version: Reported to House, Part I
+  summary_date: '2022-12-14'
+  summary_truncated: false
+- bill: HR 9296
+  congress: 117
+  title: Prison Staffing Reform Act of 2022
+  action_date: '2022-11-14'
+  action: Referred to the House Committee on the Judiciary.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/9296
+  summary: 'Prison Staffing Reform Act of 2022
+
+
+    This bill requires the Bureau of Prisons (BOP) to (1) complete (through an external entity)
+    a comprehensive review of staffing across the BOP, and (2) implement a plan for filling
+    vacancies.'
+  summary_version: Introduced in House
+  summary_date: '2022-11-14'
+  summary_truncated: false
+- bill: HR 9185
+  congress: 117
+  title: Improving Reentry for District of Columbia Residents in the Bureau of Prisons Act
+    of 2022
+  action_date: '2022-10-14'
+  action: Referred to the House Committee on the Judiciary.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/9185
+  summary: 'Improving Reentry for District of Columbia Residents in the Bureau of Prisons
+    Act of 2022
+
+
+    This bill requires, subject to limited exceptions, that the Bureau of Prisons place an
+    individual who is convicted of a felony under DC laws and who is a resident of DC when
+    sentenced at a facility within 250 miles of DC unless the individual requests or consents
+    to a more distant placement.'
+  summary_version: Introduced in House
+  summary_date: '2022-10-14'
+  summary_truncated: false
+- bill: HR 9026
+  congress: 117
+  title: Climate Adaptation Plan Act
+  action_date: '2022-09-30'
+  action: Referred to the Subcommittee on Environment and Climate Change.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/9026
+  summary: 'Climate Adaptation Plan Act or the CAP Act
+
+
+    This bill requires the Environmental Protection Agency to award competitive grants to
+    Indian tribes or localities for developing climate adaptation plans (i.e., a framework
+    for measuring, tracking, and reducing greenhouse gas emissions and adopting climate change
+    adaptation measures).'
+  summary_version: Introduced in House
+  summary_date: '2022-09-29'
+  summary_truncated: false
+- bill: HR 8456
+  congress: 117
+  title: Ocean Acidification Research Partnerships Act
+  action_date: '2022-07-21'
+  action: Referred to the House Committee on Science, Space, and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/8456
+  summary: 'Ocean Acidification Research Partnerships Act
+
+
+    This bill requires the National Oceanic and Atmospheric Administration (NOAA) to provide
+    grants for collaborative research projects on ocean acidification developed and conducted
+    through partnerships between the seafood industry and the academic community. NOAA must
+    prioritize projects that (1) address ecosystems and communities vulnerable to the impacts
+    of ocean acidification, (2) demonstrate support from local stakeholders, or (3) utilize
+    seafood industry assets as research and monitoring platforms.
+
+
+    NOAA may provide grants to a partnership in which a marine-dependent industry is substituted
+    for the seafood industry.'
+  summary_version: Introduced in House
+  summary_date: '2022-07-21'
+  summary_truncated: false
+- bill: HR 8455
+  congress: 117
+  title: Coastal State Climate Preparedness Act of 2022
+  action_date: '2022-07-21'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/8455
+  summary: 'Coastal State Climate Preparedness Act of 2022
+
+
+    This bill directs the Department of Commerce to establish a coastal climate change adaptation
+    preparedness and response program. Under the program, Commerce must (1) assist coastal
+    states with voluntarily developing coastal climate change adaptation plans, and (2) provide
+    financial and technical assistance as well as training for coastal states to implement
+    the adaptation plans.'
+  summary_version: Introduced in House
+  summary_date: '2022-07-21'
+  summary_truncated: false
+- bill: HR 7631
+  congress: 117
+  title: Veterans for Mustangs Act
+  action_date: '2022-04-28'
+  action: Referred to the House Committee on Natural Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/7631
+  summary: 'Veterans for Mustangs Act
+
+
+    This bill directs the Department of the Interior to prioritize use of nonsurgical, medically
+    safe on-range fertility controls to manage populations of wild, free-roaming horses and
+    burros. In implementing such fertility controls, the Bureau of Land Management shall prioritize
+    the recruitment of military veterans to train and become certified in the application
+    of fertility controls, including the certified PZP applicator certification offered by
+    the Science and Conservation Center''s Certification Program.
+
+
+    Interior shall provide appropriate compensation to military veterans participating in
+    such a certification program.
+
+
+    The bill authorizes Interior to contract with military veterans who have completed the
+    training program to carry out fertility control activities.'
+  summary_version: Introduced in House
+  summary_date: '2022-04-28'
+  summary_truncated: false
+- bill: HR 5826
+  congress: 117
+  title: To allow States to elect to observe year-round daylight saving time, and for other
+    purposes.
+  action_date: '2021-11-03'
+  action: Referred to the Subcommittee on Consumer Protection and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/5826
+  summary: This bill allows states to observe daylight savings time year-round. (States may
+    already choose to observe standard time year-round.)
+  summary_version: Introduced in House
+  summary_date: '2021-11-02'
+  summary_truncated: false
+- bill: HR 2493
+  congress: 117
+  title: Holocaust Insurance Accountability Act of 2021
+  action_date: '2021-10-19'
+  action: Referred to the Subcommittee on Courts, Intellectual Property, and the Internet.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/2493
+  summary: 'Holocaust Insurance Accountability Act of 2021
+
+
+    This bill allows a beneficiary (or an heir of a beneficiary) of certain insurance policies
+    in effect during the Holocaust to sue in U.S. district court to enforce rights under such
+    policies.
+
+
+    An insurance policy covered under this bill must have been (1) in effect at any time between
+    January 31, 1933, and December 31, 1945, and (2) issued to a policyholder domiciled in
+    Nazi-controlled territory or Switzerland.
+
+
+    A court shall award to a prevailing beneficiary (1) the amount due under a policy, (2)
+    prejudgment interest of 6% a year, (3) attorney''s fees and costs, and (4) treble damages
+    if the insurer acted in bad faith.
+
+
+    An action under this bill or state law related to a covered insurance policy shall be
+    considered timely if filed within 10 years of this bill''s enactment.
+
+
+    Judgments and agreements entered before this bill''s enactment shall not preclude a claim
+    brought under the bill, with certain exceptions. Neither executive agreements between
+    the United States and a foreign government nor U.S. executive foreign policies shall (1)
+    affect or preclude claims brought under this bill, or (2) supersede or preempt any state
+    laws relating to insurance policies covered by this bill.'
+  summary_version: Introduced in House
+  summary_date: '2021-04-13'
+  summary_truncated: false
+- bill: HR 4454
+  congress: 117
+  title: Reconciliation in Place Names Act
+  action_date: '2021-10-14'
+  action: Subcommittee Hearings Held.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/4454
+  summary: 'Reconciliation in Place Names Act
+
+
+    This bill directs the Department of the Interior to establish the Advisory Committee on
+    Reconciliation in Place Names to advise the Board on Geographic Names with regard to renaming
+    geographic features with offensive place names.
+
+
+    The board shall rename a geographic feature with an offensive name in accordance with
+    a recommendation of the committee unless the board determines that (1) there is a compelling
+    reason and substantial public interest in rejecting the recommendation, or (2) approving
+    the recommendation would violate federal law. The board shall accept or reject a recommendation
+    within three years of receiving the recommendation.'
+  summary_version: Introduced in House
+  summary_date: '2021-07-16'
+  summary_truncated: false
+- bill: HR 5058
+  congress: 117
+  title: Broadband Incentives for Communities Act
+  action_date: '2021-08-23'
+  action: Referred to the Subcommittee on Communications and Technology.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/5058
+  summary: 'Broadband Incentives for Communities Act
+
+
+    This bill requires the National Telecommunications and Information Administration (NTIA)
+    to establish a grant program to assist local governments and Indian tribes with efficient
+    review and approval of zoning or permitting applications that facilitate the deployment
+    of broadband infrastructure.
+
+
+    Grant recipients must use awarded funds to build application processing capacity or to
+    purchase technology, software, and equipment to facilitate the processing of applications.
+
+
+    The NTIA must also establish the Local Broadband Advisory Council to develop solutions
+    to challenges faced by local governments, Indian tribes, and infrastructure providers
+    in facilitating wireless and broadband deployment, including in unserved and underserved
+    communities.'
+  summary_version: Introduced in House
+  summary_date: '2021-08-20'
+  summary_truncated: false
+- bill: S 2400
+  congress: 117
+  title: Reconciliation in Place Names Act
+  action_date: '2021-07-20'
+  action: Read twice and referred to the Committee on Energy and Natural Resources.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/117th-congress/senate-bill/2400
+  summary: 'Reconciliation in Place Names Act
+
+
+    This bill directs the Department of the Interior to establish the Advisory Committee on
+    Reconciliation in Place Names to advise the Board on Geographic Names with regard to renaming
+    geographic features with offensive place names.
+
+
+    The board shall rename a geographic feature with an offensive name in accordance with
+    a recommendation of the committee unless the board determines that (1) there is a compelling
+    reason and substantial public interest in rejecting the recommendation, or (2) approving
+    the recommendation would violate federal law. The board shall accept or reject a recommendation
+    within three years of receiving the recommendation.'
+  summary_version: Introduced in Senate
+  summary_date: '2021-07-20'
+  summary_truncated: false
+- bill: HR 3522
+  congress: 117
+  title: TREES Act of 2021
+  action_date: '2021-05-26'
+  action: Referred to the Subcommittee on Energy.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/3522
+  summary: 'Trees for Residential Energy and Economic Savings Act of 2021 or the TREES Act
+    of 2021
+
+
+    This bill directs the Department of Energy (DOE) to establish a grant program for states,
+    local governments, Indian tribes, and other entities to facilitate tree planting projects
+    that reduce residential energy consumption. Under the program, DOE may award grants to
+    facilitate the planting of at least 300,000 trees annually in residential neighborhoods.'
+  summary_version: Introduced in House
+  summary_date: '2021-05-25'
+  summary_truncated: false
+- bill: HR 1560
+  congress: 117
+  title: Resources for Victims of Gun Violence Act of 2021
+  action_date: '2021-05-18'
+  action: Referred to the Subcommittee on Crime, Terrorism, and Homeland Security.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/1560
+  summary: 'Resources for Victims of Gun Violence Act of 2021
+
+
+    This bill establishes the Advisory Council to Support Victims of Gun Violence.
+
+
+    Among other things, the advisory council must assess the needs of victims of gun violence
+    and disseminate information about helpful resources.'
+  summary_version: Introduced in House
+  summary_date: '2021-03-03'
+  summary_truncated: false
+- bill: HR 1279
+  congress: 117
+  title: Shell Company Abuse Act
+  action_date: '2021-04-28'
+  action: Referred to the Subcommittee on Crime, Terrorism, and Homeland Security.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/1279
+  summary: 'Shell Company Abuse Act
+
+
+    This bill makes it unlawful to establish or use a corporation, company, or other entity
+    with the intent to conceal an election contribution or donation by a foreign national.
+
+
+    A violator is subject to criminal penalties—a fine, a prison term of up to five years,
+    or both.'
+  summary_version: Introduced in House
+  summary_date: '2021-02-24'
+  summary_truncated: false
+- bill: S 1083
+  congress: 117
+  title: Holocaust Insurance Accountability Act of 2021
+  action_date: '2021-04-13'
+  action: Read twice and referred to the Committee on the Judiciary.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/117th-congress/senate-bill/1083
+  summary: 'Holocaust Insurance Accountability Act of 2021
+
+
+    This bill allows a beneficiary (or an heir of a beneficiary) of certain insurance policies
+    in effect during the Holocaust to sue in U.S. district court to enforce rights under such
+    policies.
+
+
+    An insurance policy covered under this bill must have been (1) in effect at any time between
+    January 31, 1933, and December 31, 1945, and (2) issued to a policyholder domiciled in
+    Nazi-controlled territory or Switzerland.
+
+
+    A court shall award to a prevailing beneficiary (1) the amount due under a policy, (2)
+    prejudgment interest of 6% a year, (3) attorney''s fees and costs, and (4) treble damages
+    if the insurer acted in bad faith.
+
+
+    An action under this bill or state law related to a covered insurance policy shall be
+    considered timely if filed within 10 years of this bill''s enactment.
+
+
+    Judgments and agreements entered before this bill''s enactment shall not preclude a claim
+    brought under the bill, with certain exceptions. Neither executive agreements between
+    the United States and a foreign government nor U.S. executive foreign policies shall (1)
+    affect or preclude claims brought under this bill, or (2) supersede or preempt any state
+    laws relating to insurance policies covered by this bill.'
+  summary_version: Introduced in Senate
+  summary_date: '2021-04-13'
+  summary_truncated: false
+- bill: HR 2397
+  congress: 117
+  title: Protection from Cumulative Emissions and Underenforcement of Environmental Law Act
+    of 2021
+  action_date: '2021-04-13'
+  action: Referred to the Subcommittee on Environment and Climate Change.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/2397
+  summary: 'Protection from Cumulative Emissions and Underenforcement of Environmental Law
+    Act of 2021
+
+
+    This bill directs the Environmental Protection Agency (EPA) to address the cumulative
+    public health risks associated with multiple environmental stressors and recommend measures
+    to reduce the number of violations of environmental law in certain environmental justice
+    communities. Environmental justice communities are communities with significant representation
+    of communities of color, low-income communities, or tribal and indigenous communities
+    that experience, or are at risk of experiencing, higher or more adverse human health or
+    environmental effects, as compared to other communities.
+
+
+    In addition, the EPA must publish and implement a proposal for a protocol that assesses
+    and addresses the cumulative public health risks associated with multiple environmental
+    stressors, such as impacts associated with global climate change.
+
+
+    Further, the EPA must identify at least 100 communities that (1) are environmental justice
+    communities; and (2) have had more environmental law violations than the national average,
+    as determined by the EPA. The EPA must then identify the causes of the violations, identify
+    measures to reduce the number of violations, and implement such measures.'
+  summary_version: Introduced in House
+  summary_date: '2021-04-08'
+  summary_truncated: false
+- bill: HR 2052
+  congress: 117
+  title: DISASTER Act of 2021
+  action_date: '2021-03-19'
+  action: Referred to the Subcommittee on Economic Development, Public Buildings, and Emergency
+    Management.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/2052
+  summary: 'Disclosing Aid Spent to Ensure Relief Act of 2021 or the DISASTER Act of 2021
+
+
+    This bill requires the Office of Management and Budget to submit an annual report to Congress
+    on all disaster-related assistance provided by the federal government. The report must
+    include all federal obligations related to disaster response, recovery, mitigation efforts,
+    and administrative costs associated with these activities for specified agencies and programs.'
+  summary_version: Introduced in House
+  summary_date: '2021-03-18'
+  summary_truncated: false
+- bill: S 855
+  congress: 117
+  title: Water Rights Protection Act of 2021
+  action_date: '2021-03-18'
+  action: Read twice and referred to the Committee on Energy and Natural Resources.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/117th-congress/senate-bill/855
+  summary: 'Water Rights Protection Act of 2021
+
+
+    This bill prohibits the Departments of the Interior and Agriculture from
+
+
+    conditioning the issuance, renewal, amendment, or extension of any permit, approval, license,
+    lease, allotment, easement, right-of-way, or other land use or occupancy agreement (permit)
+    on the transfer of any water right to the United States or on any impairment of title
+    granted or otherwise recognized under state law by federal or state action;
+
+
+    requiring any water user (including a federally recognized Indian tribe) to apply for
+    or acquire a water right in the name of the United States under state law as a condition
+    of the issuance, renewal, amendment, or extension of such a permit; or
+
+
+    conditioning or withholding the issuance, renewal, amendment, or extension of such a permit
+    on limiting the date, time, quantity, location of diversion or pumping, or place of use
+    of a state water right beyond any limitations under state water law, or on the modification
+    of the terms and conditions of groundwater withdrawal, guidance and reporting procedures,
+    or conservation and source protection measures established by a state.
+
+
+    In developing any rule or similar federal action relating to the issuance, renewal, amendment,
+    or extension of any permit, such departments (1) shall recognize the longstanding water
+    use authority of the states and coordinate with the states to ensure that any federal
+    action is consistent with applicable state water law, and (2) shall not adversely affect
+    the authority of a state in permitting the beneficial use of water or adjudicating water
+    rights.'
+  summary_version: Introduced in Senate
+  summary_date: '2021-03-18'
+  summary_truncated: false
+- bill: S 556
+  congress: 117
+  title: Resources for Victims of Gun Violence Act of 2021
+  action_date: '2021-03-03'
+  action: Read twice and referred to the Committee on the Judiciary.
+  origin_chamber: Senate
+  url: https://www.congress.gov/bill/117th-congress/senate-bill/556
+  summary: 'Resources for Victims of Gun Violence Act of 2021
+
+
+    This bill establishes the Advisory Council to Support Victims of Gun Violence.
+
+
+    Among other things, the advisory council must assess the needs of victims of gun violence
+    and disseminate information about helpful resources.'
+  summary_version: Introduced in Senate
+  summary_date: '2021-03-03'
+  summary_truncated: false
+- bill: HR 455
+  congress: 117
+  title: California Clean Coast Act of 2021
+  action_date: '2021-02-18'
+  action: Referred to the Subcommittee on Energy and Mineral Resources.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/455
+  summary: 'California Clean Coast Act of 2021
+
+
+    This bill prohibits oil and gas exploration and leasing in areas of the outer Continental
+    Shelf located off the coast of California.'
+  summary_version: Introduced in House
+  summary_date: '2021-01-25'
+  summary_truncated: false
+- bill: HR 214
+  congress: 117
+  title: Daylight Act
+  action_date: '2021-02-02'
+  action: Referred to the Subcommittee on Consumer Protection and Commerce.
+  origin_chamber: House
+  url: https://www.congress.gov/bill/117th-congress/house-bill/214
+  summary: 'Daylight Act
+
+
+    This bill allows states to observe daylight savings time year-round. (States may already
+    choose to observe standard time year-round.)'
+  summary_version: Introduced in House
+  summary_date: '2021-01-05'
   summary_truncated: false
