@@ -1,17 +1,24 @@
 import { useEffect } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
-import { Activity, House, Mail, ScrollText, Search, type LucideIcon } from 'lucide-react'
+import { Activity, Flag, House, Mail, ScrollText, Search, type LucideIcon } from 'lucide-react'
 import { RequireAuth } from '../auth/RequireAuth'
 import { useAmAdmin } from '../lib/api'
 import { BrandMark, ThemeToggle } from '../components/Brand'
-import { consoleOpen, useAdminHome, useAdminOnline, type AdminHome } from './adminApi'
+import {
+  consoleOpen,
+  useAdminHome,
+  useAdminOnline,
+  useContentReportCount,
+  type AdminHome,
+} from './adminApi'
 import { CommandPalette } from './CommandPalette'
 import { A } from './strings'
 import './admin.css'
 
-const rail: { to: string; label: string; icon: LucideIcon; exact?: boolean }[] = [
+const rail: { to: string; label: string; icon: LucideIcon; exact?: boolean; badge?: 'reports' }[] = [
   { to: '/admin', label: A.nav.home, icon: Activity, exact: true },
   { to: '/admin/search', label: A.nav.search, icon: Search },
+  { to: '/admin/reports', label: A.nav.reports, icon: Flag, badge: 'reports' },
   { to: '/admin/invites', label: A.nav.invites, icon: Mail },
   { to: '/admin/audit', label: A.nav.audit, icon: ScrollText },
 ]
@@ -54,6 +61,7 @@ export function AdminLayoutInner() {
   const admin = useAmAdmin()
   const home = useAdminHome(admin.data === true)
   const online = useAdminOnline(admin.data === true)
+  const newReports = useContentReportCount(admin.data === true)
   useEffect(() => {
     if (admin.data) void consoleOpen().catch(() => undefined)
   }, [admin.data])
@@ -77,18 +85,27 @@ export function AdminLayoutInner() {
             <span className="sr-only">{A.brand}</span>
           </span>
           <nav aria-label={A.nav.rail} className="flex items-center gap-1.5 sm:flex-col">
-            {rail.map(r => (
-              <Link
-                key={r.to}
-                to={r.to as never}
-                title={r.label}
-                className={item}
-                activeOptions={{ exact: r.exact === true }}
-              >
-                <r.icon aria-hidden="true" className="size-[18px]" strokeWidth={1.6} />
-                <span className="sr-only">{r.label}</span>
-              </Link>
-            ))}
+            {rail.map(r => {
+              const count = r.badge === 'reports' ? (newReports.data ?? 0) : 0
+              return (
+                <Link
+                  key={r.to}
+                  to={r.to as never}
+                  title={count > 0 ? `${r.label}, ${A.nav.reportsBadge(count)}` : r.label}
+                  className={`${item} relative`}
+                  activeOptions={{ exact: r.exact === true }}
+                >
+                  <r.icon aria-hidden="true" className="size-[18px]" strokeWidth={1.6} />
+                  <span className="sr-only">{r.label}</span>
+                  {count > 0 ? (
+                    <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-ink px-1 text-[10px] font-bold leading-none text-canvas ring-2 ring-panel">
+                      <span aria-hidden="true">{count > 99 ? '99+' : count}</span>
+                      <span className="sr-only">, {A.nav.reportsBadge(count)}</span>
+                    </span>
+                  ) : null}
+                </Link>
+              )
+            })}
           </nav>
         </div>
         <div className="flex items-center gap-1.5 sm:flex-col">

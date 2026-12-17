@@ -399,3 +399,84 @@ export const useRevokeInvite = () => {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'invites'] }),
   })
 }
+
+// ── content reports (20261217000100) ────────────────────────────────────────
+// Students flag facts they think are wrong; every report starts at P0. The
+// server never says who reported, only how many different people did.
+export const REPORT_STATUSES = ['new', 'in_review', 'fixed', 'not_an_error', 'duplicate'] as const
+export type ReportStatus = (typeof REPORT_STATUSES)[number]
+export const TERMINAL_REPORT_STATUSES: readonly ReportStatus[] = ['fixed', 'not_an_error', 'duplicate']
+export type ContentReport = {
+  id: string
+  created_at: string
+  content_type: string
+  content_id: string
+  content_version: string | null
+  surface: string | null
+  reason: string
+  note: string | null
+  app_version: string | null
+  priority: string
+  status: ReportStatus
+  resolution_note: string | null
+  resolved_at: string | null
+  resolved_by: string | null
+  reporters: number
+  open_reporters: number
+  on_hold: boolean
+  held: boolean
+  label: string | null
+}
+export type ContentReportList = {
+  items: ContentReport[]
+  counts: Record<ReportStatus, number>
+}
+
+export const useContentReports = (status?: ReportStatus) =>
+  useQuery({
+    queryKey: ['admin', 'reports', 'list', status ?? null],
+    queryFn: () =>
+      call<ContentReportList>('admin_content_reports', { p_status: status ?? null, p_limit: 200 }),
+    refetchInterval: 30_000,
+    placeholderData: keepPreviousData,
+  })
+export const useContentReportCount = (enabled = true) =>
+  useQuery({
+    queryKey: ['admin', 'reports', 'count'],
+    queryFn: () => call<number>('admin_content_report_count'),
+    refetchInterval: 30_000,
+    enabled,
+  })
+export const useSetReportStatus = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (a: { id: string; status: ReportStatus; note: string; allOpen: boolean }) =>
+      call<{ id: string; status: ReportStatus; resolved_at: string | null; updated: number }>(
+        'admin_set_content_report_status',
+        { p_id: a.id, p_status: a.status, p_note: a.note || null, p_all_open: a.allOpen },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'reports'] })
+      void qc.invalidateQueries({ queryKey: ['admin', 'audit'] })
+    },
+  })
+}
+export const useSetContentHold = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (a: { contentType: string; contentId: string; onHold: boolean; note?: string }) =>
+      call<{ content_type: string; content_id: string; on_hold: boolean; held: boolean }>(
+        'admin_set_content_hold',
+        {
+          p_content_type: a.contentType,
+          p_content_id: a.contentId,
+          p_on_hold: a.onHold,
+          p_note: a.note || null,
+        },
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin', 'reports'] })
+      void qc.invalidateQueries({ queryKey: ['admin', 'audit'] })
+    },
+  })
+}
