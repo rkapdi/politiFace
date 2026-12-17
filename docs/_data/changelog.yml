@@ -19,6 +19,17 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: ios-report-a-problem
+  date: 2026-12-17
+  platform: iOS
+  version: 1.3.5
+  build: 40
+  title: Report a problem with any fact
+  items:
+    - A flag next to questions, explanations, Today's 5 answers, Pulse stories, executive orders, bills, profiles and vocabulary lets you report something you think is wrong, out of date or one-sided.
+    - Each report goes straight to the people who check the facts, and a report made offline is sent when you reconnect.
+    - Mock FCLE results now end with a review of your answers, starting with the ones you missed.
+
 - id: ios-washington-instant
   date: 2026-12-17
   platform: iOS
