@@ -24,6 +24,7 @@
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -34,8 +35,11 @@ import 'package:politiface/core/database/drift/app_database.dart';
 import 'package:politiface/features/atlas/data/people_seed_service.dart';
 import 'package:politiface/features/government/data/government_seed_service.dart';
 import 'package:politiface/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:politiface/features/pulse/presentation/bill_detail_screen.dart';
+import 'package:politiface/features/pulse/presentation/order_reader_screen.dart';
 import 'package:politiface/features/session/data/delegation_deck_service.dart';
 import 'package:politiface/features/session/data/yaml_seed_service.dart';
+import 'package:politiface/features/shared/widgets/report_problem_button.dart';
 import 'package:politiface/features/shared/widgets/state_views.dart';
 
 import '../helpers/fake_sound_service.dart';
@@ -92,6 +96,76 @@ void main() {
     await app.stop();
     // Guards against the walk silently finding nothing.
     expect(locations, containsAll(['/', '/fcle', '/endless', '/map']));
+    expect(app.failures, isEmpty, reason: app.failures.join('\n\n'));
+  });
+
+  // Every screen that states facts lets a student report one as wrong.
+  // Practice, Mock FCLE review and Today's 5 are covered by their own
+  // tests, since the flag shows only after an answer.
+  testWidgets('fact screens offer Report a problem', (tester) async {
+    // An asset future cached by an earlier test belongs to that test's
+    // fake clock and never completes in this one.
+    rootBundle.clear();
+    final app = await _App.start(tester, db, onboarded: true);
+    final samples = await tester.runAsync(app._sampleIds) ?? const {};
+    final flag = find.byType(ReportProblemButton);
+    final missing = <String>[];
+
+    Future<void> check(String where, {Object? extra}) async {
+      if (extra == null) {
+        await app.open(where);
+      } else {
+        app.router.go(where, extra: extra);
+        await app._settle(where);
+      }
+      if (flag.evaluate().isEmpty) missing.add(where);
+    }
+
+    await check(samples['/person/:id']!);
+    await check(samples['/politician/:cardId']!);
+    await check('/pulse/action?t=Example&k=executive_order&d=2026-12-01');
+    await check('/pulse/action?t=A%20nominee%20confirmed&k=confirmed&d=2026-12-01');
+    await check(
+      '/pulse/order',
+      extra: const OrderReaderArgs(
+        title: 'Example order',
+        url: 'https://www.federalregister.gov/',
+        number: 14000,
+        signingDate: '2026-12-01',
+      ),
+    );
+    await check(
+      '/pulse/bill',
+      extra: const BillDetailArgs(
+        bill: 'HR 1',
+        title: 'An example bill',
+        action: 'Introduced in House',
+        actionDate: '2026-12-01',
+        url: 'https://www.congress.gov/',
+      ),
+    );
+
+    // Vocabulary: the flag sits with each definition, once it is open.
+    await app.open('/atlas/vocabulary');
+    final terms = find.byType(ExpansionTile);
+    // The vocabulary file is large and loads off the main isolate, so give
+    // it real time, not just frames.
+    for (var i = 0; i < 100 && terms.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    if (terms.evaluate().isEmpty) {
+      missing.add('/atlas/vocabulary (no terms shown)');
+    } else {
+      await tester.tap(terms.first);
+      await app._settle('/atlas/vocabulary (open)');
+      if (flag.evaluate().isEmpty) missing.add('/atlas/vocabulary');
+    }
+
+    await app.stop();
+    expect(missing, isEmpty, reason: 'no Report a problem flag on $missing');
     expect(app.failures, isEmpty, reason: app.failures.join('\n\n'));
   });
 }

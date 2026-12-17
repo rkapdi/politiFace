@@ -33,6 +33,8 @@ class _RecordingTransport implements SyncTransport {
   Future<void> upsertCardState(OutboxEvent e) => _send(e);
   @override
   Future<void> upsertAppState(OutboxEvent e) => _send(e);
+  @override
+  Future<void> submitContentReport(Map<String, Object?> payload) async {}
 }
 
 Future<void> _seedCard(

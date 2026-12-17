@@ -38,10 +38,14 @@ class _MockExamScreenState extends ConsumerState<MockExamScreen> {
   /// waits for every answer to settle so finalize cannot race a submit.
   final _pending = <Future<void>>[];
 
+  /// What was chosen for each question, for the review after scoring.
+  final _chosen = <String, String>{};
+
   Future<void> _next(MockSession session) async {
     final chosen = _selectedKey;
     if (chosen == null || _finishing) return;
     final q = session.questions[_index];
+    _chosen[q.id] = chosen;
 
     if (_index + 1 < session.questions.length) {
       setState(() {
@@ -63,7 +67,11 @@ class _MockExamScreenState extends ConsumerState<MockExamScreen> {
       final MockResult result;
       try {
         await Future.wait(_pending);
-        result = await session.finish();
+        result = (await session.finish()).withReview([
+          for (final question in session.questions)
+            if (_chosen[question.id] case final key?)
+              MockReviewItem(question: question, chosenKey: key),
+        ]);
       } finally {
         feedback.stopThinking();
       }

@@ -44,6 +44,18 @@ class FakeTransport implements SyncTransport {
   Future<void> upsertCardState(OutboxEvent e) => _send(e);
   @override
   Future<void> upsertAppState(OutboxEvent e) => _send(e);
+
+  /// Content reports delivered, by payload. [reportError] fails the next
+  /// direct or replayed report.
+  final reports = <Map<String, Object?>>[];
+  Exception? reportError;
+  @override
+  Future<void> submitContentReport(Map<String, Object?> payload) async {
+    if (offline) throw Exception('network down');
+    final err = reportError;
+    if (err != null) throw err;
+    reports.add(payload);
+  }
 }
 
 void main() {
@@ -383,5 +395,61 @@ void main() {
         transport.deliveredEvents.singleWhere((e) => e.type == 'review');
     expect(review.questionId, 'q2-uuid');
     expect(review.grade, 'good');
+  });
+
+  group('content reports', () {
+    const payload = <String, Object?>{
+      'content_type': 'question',
+      'content_id': 'q-1',
+      'reason': 'wrong_fact',
+      'note': null,
+      'content_version': 'abc',
+      'surface': 'practice',
+      'app_version': '1.3.5 (39)',
+    };
+
+    test('online: sent straight away, nothing queued', () async {
+      final t = FakeTransport();
+      final engine = SyncEngine(db, t);
+      expect(await engine.reportContent(payload), DeliveryOutcome.sent);
+      expect(t.reports, [payload]);
+      expect(await db.outboxDao.pendingCount(), 0);
+    });
+
+    test('offline: queued, then delivered by the next flush', () async {
+      final t = FakeTransport()..offline = true;
+      final engine = SyncEngine(db, t);
+      expect(await engine.reportContent(payload), DeliveryOutcome.queued);
+      expect(await db.outboxDao.pendingCount(), 1);
+      final row = (await db.outboxDao.pending()).single;
+      expect(row.type, 'content_report');
+      expect(jsonDecode(row.payload), payload);
+
+      t.offline = false;
+      await engine.flush();
+      expect(t.reports, [payload]);
+      expect(await db.outboxDao.pendingCount(), 0);
+    });
+
+    test('a server refusal is reported, not queued', () async {
+      final t = FakeTransport()
+        ..reportError = PermanentSyncError('too many reports');
+      final engine = SyncEngine(db, t);
+      expect(await engine.reportContent(payload), DeliveryOutcome.rejected);
+      expect(await db.outboxDao.pendingCount(), 0);
+    });
+
+    test('signed out or unconfigured: nothing sent or saved', () async {
+      expect(
+        await SyncEngine(db, FakeTransport(signedIn: false))
+            .reportContent(payload),
+        DeliveryOutcome.signedOut,
+      );
+      expect(
+        await SyncEngine(db, null).reportContent(payload),
+        DeliveryOutcome.signedOut,
+      );
+      expect(await db.outboxDao.pendingCount(), 0);
+    });
   });
 }

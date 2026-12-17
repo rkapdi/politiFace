@@ -5,8 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/database/drift/app_database.dart';
+import '../../../core/reports/content_report.dart';
 import '../../shared/widgets/card_avatar.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../../shared/widgets/state_views.dart';
 
 /// Library-style detail page for a single politician (card).
@@ -47,6 +49,16 @@ class PoliticianDetailScreen extends ConsumerWidget {
           },
         ),
         title: const Text('Politician'),
+        actions: [
+          ReportProblemButton(
+            target: ContentReportTarget(
+              type: ReportContentType.member,
+              id: cardId,
+              surface: 'politician',
+            ),
+          ),
+          const SizedBox(width: PfSpace.sm),
+        ],
       ),
       body: cardAsync.when(
         loading: () => const AppLoadingView(),

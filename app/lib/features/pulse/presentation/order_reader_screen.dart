@@ -22,9 +22,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/reports/content_report.dart';
 import '../../atlas/data/atlas_reference_loader.dart';
 import '../../shared/widgets/card_avatar.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../../today/application/today_providers.dart';
 import '../data/pulse_live_service.dart';
 import '../domain/order_digest.dart';
@@ -96,6 +98,12 @@ class OrderReaderScreen extends StatelessWidget {
       ].join(', '),
       portraitName: president,
       abstractText: args.abstractText,
+      reportTarget: ContentReportTarget(
+        type: ReportContentType.executiveOrder,
+        id: args.number?.toString() ?? args.url,
+        surface: 'order_reader',
+        version: args.signingDate.isEmpty ? null : args.signingDate,
+      ),
       sourceNote: 'Source: Federal Register. This is the official text, '
           'word for word.',
     );
@@ -114,6 +122,7 @@ class OfficialTextReader extends ConsumerWidget {
     this.byline = '',
     this.portraitName,
     this.abstractText,
+    this.reportTarget,
     super.key,
   });
 
@@ -136,6 +145,9 @@ class OfficialTextReader extends ConsumerWidget {
 
   /// Where the text comes from, in a sentence.
   final String sourceNote;
+
+  /// What the "Report a problem" flag reports. No flag when null.
+  final ContentReportTarget? reportTarget;
 
   void _openOfficial() {
     final uri = Uri.tryParse(url);
@@ -169,6 +181,8 @@ class OfficialTextReader extends ConsumerWidget {
                 _openOfficial();
               },
             ),
+          if (reportTarget case final target?)
+            ReportProblemButton(target: target),
           const SizedBox(width: PfSpace.sm),
         ],
       ),

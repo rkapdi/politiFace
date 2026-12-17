@@ -17,6 +17,11 @@
 // content id) and 'app_state' (chapter position, XP, deck subscriptions).
 // Upserts are idempotent by nature and FIFO order makes the newest snapshot
 // win, so retries and replays are harmless.
+//
+// "Report a problem" reports try the server straight away and fall back to
+// the outbox as 'content_report' when the network fails (see
+// [SyncEngine.reportContent]). The server answers a repeat with the same
+// ticket, so a replay never files a second report.
 
 import 'dart:async';
 import 'dart:convert';
@@ -47,6 +52,26 @@ abstract class SyncTransport {
   /// snapshot lands last and wins.
   Future<void> upsertCardState(OutboxEvent e);
   Future<void> upsertAppState(OutboxEvent e);
+
+  /// Files a content report through submit_content_report. [payload] holds
+  /// the RPC's arguments without the p_ prefix.
+  Future<void> submitContentReport(Map<String, Object?> payload);
+}
+
+/// What happened to something sent straight away with the outbox as the
+/// fallback.
+enum DeliveryOutcome {
+  /// The server has it.
+  sent,
+
+  /// Saved on the phone; it goes out on the next connection.
+  queued,
+
+  /// Nobody is signed in (or no backend), so nothing was sent or saved.
+  signedOut,
+
+  /// The server refused it; retrying cannot help.
+  rejected,
 }
 
 /// Thrown by transports for errors that will not succeed on retry (the
@@ -151,6 +176,22 @@ class SupabaseTransport implements SyncTransport {
           onConflict: 'user_id',
         );
       });
+
+  @override
+  Future<void> submitContentReport(Map<String, Object?> payload) => _guard(
+        () => _client.rpc<void>(
+          'submit_content_report',
+          params: {
+            'p_content_type': payload['content_type'],
+            'p_content_id': payload['content_id'],
+            'p_reason': payload['reason'],
+            'p_note': payload['note'],
+            'p_content_version': payload['content_version'],
+            'p_surface': payload['surface'],
+            'p_app_version': payload['app_version'],
+          },
+        ),
+      );
 
   /// PostgrestExceptions are server verdicts (bad payload, RLS, missing
   /// content): retrying cannot fix them. Everything else (socket, timeout)
@@ -268,6 +309,24 @@ class SyncEngine {
 
   Future<void> _enqueueSession(String type) => _enqueue(type: type);
 
+  /// Sends a content report now, or queues it when the network fails.
+  /// [payload] is what [SyncTransport.submitContentReport] takes.
+  Future<DeliveryOutcome> reportContent(Map<String, Object?> payload) async {
+    final transport = _transport;
+    if (transport == null || !transport.isSignedIn) {
+      return DeliveryOutcome.signedOut;
+    }
+    try {
+      await transport.submitContentReport(payload);
+      return DeliveryOutcome.sent;
+    } on PermanentSyncError {
+      return DeliveryOutcome.rejected;
+    } catch (_) {
+      await _enqueue(type: 'content_report', payload: payload);
+      return DeliveryOutcome.queued;
+    }
+  }
+
   Future<void> _enqueue({
     required String type,
     String? questionId,
@@ -323,6 +382,10 @@ class SyncEngine {
               await transport.upsertCardState(event);
             case 'app_state':
               await transport.upsertAppState(event);
+            case 'content_report':
+              await transport.submitContentReport(
+                (jsonDecode(event.payload) as Map).cast<String, Object?>(),
+              );
             default:
               await transport.sendSessionEvent(event);
           }

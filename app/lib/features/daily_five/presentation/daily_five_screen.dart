@@ -22,12 +22,14 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/feedback/pf_feedback.dart';
+import '../../../core/reports/content_report.dart';
 import '../../fcle/application/fcle_providers.dart';
 import '../../fcle/domain/fcle_question.dart';
 import '../../fcle/domain/server_ids.dart';
 import '../../leaderboard/application/leaderboard_providers.dart';
 import '../../shared/widgets/feedback_motion.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../application/daily_five_providers.dart';
 import 'daily_five_result_screen.dart';
 
@@ -320,6 +322,16 @@ class _DailyFiveScreenState extends ConsumerState<DailyFiveScreen> {
                       onOpenSource: () => launchUrl(
                         Uri.parse(q.citation),
                         mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: ReportProblemButton(
+                        target: ContentReportTarget.question(
+                          q,
+                          surface: 'daily_five',
+                          type: ReportContentType.dailyFive,
+                        ),
                       ),
                     ),
                   ],

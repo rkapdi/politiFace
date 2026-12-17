@@ -25,6 +25,20 @@ class DomainScore {
   final int total;
 }
 
+/// One question of a finished mock as the student answered it, for the
+/// review on the results screen.
+class MockReviewItem {
+  const MockReviewItem({required this.question, required this.chosenKey});
+
+  final FcleQuestion question;
+  final String chosenKey;
+
+  /// Null when the app has no key for the question (a server question
+  /// newer than this build); the server graded it.
+  bool? get correct =>
+      question.answerKey.isEmpty ? null : question.isCorrect(chosenKey);
+}
+
 class MockResult {
   const MockResult({
     required this.score,
@@ -32,7 +46,21 @@ class MockResult {
     required this.passed,
     required this.perDomain,
     this.pendingSync = false,
+    this.review = const [],
   });
+
+  /// Every answered question in the order shown. Filled by the exam screen
+  /// after scoring; empty when a result is built elsewhere.
+  final List<MockReviewItem> review;
+
+  MockResult withReview(List<MockReviewItem> review) => MockResult(
+        score: score,
+        total: total,
+        passed: passed,
+        perDomain: perDomain,
+        pendingSync: pendingSync,
+        review: review,
+      );
 
   final int score;
   final int total;

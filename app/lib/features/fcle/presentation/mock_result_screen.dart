@@ -15,8 +15,10 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/feedback/pf_feedback.dart';
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/reports/content_report.dart';
 import '../../shared/widgets/feedback_motion.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../../shared/widgets/share_card_renderer.dart';
 import '../domain/mock_engine.dart';
 import 'fcle_share_card.dart';
@@ -246,6 +248,10 @@ class _MockResultScreenState extends ConsumerState<MockResultScreen> {
                     ],
                   ),
                 ),
+                if (result.review.isNotEmpty) ...[
+                  const SizedBox(height: PfSpace.xxl),
+                  _AnswerReview(items: result.review),
+                ],
                 const SizedBox(height: PfSpace.xxl),
                 PfButton(
                   key: _shareButtonKey,
@@ -340,6 +346,152 @@ class _DomainBar extends StatelessWidget {
               value: fraction,
               target: passFraction,
               below: below,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The answers, after the exam: the missed ones first, all of them on
+/// request. Each has the correct answer, the explanation and a "Report a
+/// problem" flag. Never shown during the timed exam.
+class _AnswerReview extends StatefulWidget {
+  const _AnswerReview({required this.items});
+
+  final List<MockReviewItem> items;
+
+  @override
+  State<_AnswerReview> createState() => _AnswerReviewState();
+}
+
+class _AnswerReviewState extends State<_AnswerReview> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final numbered = [
+      for (final (i, item) in widget.items.indexed) (i + 1, item),
+    ];
+    final missed = numbered.where((e) => e.$2.correct != true).toList();
+    final shown = _all ? numbered : missed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PfSectionTitle('Review your answers'),
+        const SizedBox(height: PfSpace.xs),
+        Text(
+          missed.isEmpty
+              ? 'You got every question right.'
+              : _all
+                  ? 'All ${numbered.length} questions.'
+                  : '${missed.length} to look at again.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: PfSpace.md),
+        for (final (n, item) in shown) ...[
+          _ReviewCard(number: n, item: item),
+          const SizedBox(height: PfSpace.sm),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => setState(() => _all = !_all),
+            child: Text(
+              _all ? 'Show only the ones I missed' : 'Show all answers',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReviewCard extends StatelessWidget {
+  const _ReviewCard({required this.number, required this.item});
+
+  final int number;
+  final MockReviewItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = context.pf;
+    final q = item.question;
+    final correct = item.correct;
+    String optionText(String key) {
+      for (final o in q.options) {
+        if (o.key == key) return '${o.key.toUpperCase()}. ${o.text}';
+      }
+      return key.toUpperCase();
+    }
+
+    return PfPanel(
+      padding: const EdgeInsets.fromLTRB(
+        PfSpace.lg,
+        PfSpace.xs,
+        PfSpace.xs,
+        PfSpace.lg,
+      ),
+      radius: PfRadius.lg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: PfEyebrow('Question $number, ${q.domain.label}'),
+              ),
+              ReportProblemButton(
+                target: ContentReportTarget.question(q, surface: 'mock_review'),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: PfSpace.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(q.stem, style: theme.textTheme.titleMedium),
+                const SizedBox(height: PfSpace.sm),
+                Row(
+                  children: [
+                    Icon(
+                      switch (correct) {
+                        true => Icons.check_circle_rounded,
+                        false => Icons.cancel_outlined,
+                        null => Icons.help_outline_rounded,
+                      },
+                      size: 18,
+                      color: (correct ?? false) ? c.pass : c.ink2,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Your answer: ${optionText(item.chosenKey)}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                if (correct == false) ...[
+                  const SizedBox(height: PfSpace.xs),
+                  Text(
+                    'Correct answer: ${optionText(q.answerKey)}',
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+                if (q.explanation.isNotEmpty) ...[
+                  const SizedBox(height: PfSpace.sm),
+                  Text(
+                    q.explanation,
+                    style: theme.textTheme.bodySmall?.copyWith(color: c.ink2),
+                  ),
+                ],
+              ],
             ),
           ),
         ],

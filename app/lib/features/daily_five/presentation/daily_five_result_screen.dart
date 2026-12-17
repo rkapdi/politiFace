@@ -14,9 +14,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/feedback/pf_feedback.dart';
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/reports/content_report.dart';
 import '../../fcle/domain/fcle_question.dart';
 import '../../fcle/domain/server_ids.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../application/daily_five_providers.dart';
 import '../data/daily_five_api.dart';
 
@@ -315,8 +317,20 @@ class _DailyFiveResultScreenState extends ConsumerState<DailyFiveResultScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PfEyebrow('Question $number, ${q.domain.label}'),
-                const SizedBox(height: PfSpace.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PfEyebrow('Question $number, ${q.domain.label}'),
+                    ),
+                    ReportProblemButton(
+                      target: ContentReportTarget.question(
+                        q,
+                        surface: 'daily_five_result',
+                        type: ReportContentType.dailyFive,
+                      ),
+                    ),
+                  ],
+                ),
                 Text(q.stem, style: theme.textTheme.titleLarge),
                 const SizedBox(height: PfSpace.lg),
                 PfEyebrow(

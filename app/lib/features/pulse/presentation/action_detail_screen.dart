@@ -11,7 +11,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/reports/content_report.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../data/pulse_live_service.dart';
 import '../domain/order_document.dart';
 import 'order_reader_screen.dart';
@@ -83,6 +85,7 @@ class ActionDetailScreen extends StatelessWidget {
       title: args.title,
       url: args.url,
       byline: day.isEmpty ? '' : 'Announced $day',
+      reportTarget: _reportTarget(args, 'action_detail'),
       sourceNote: nomination
           ? 'Source: The White House. The Senate decides whether to '
               'confirm each nominee.'
@@ -92,6 +95,15 @@ class ActionDetailScreen extends StatelessWidget {
     );
   }
 }
+
+/// A Pulse story is reported by its link, the one stable id it carries.
+ContentReportTarget _reportTarget(ActionDetailArgs args, String surface) =>
+    ContentReportTarget(
+      type: ReportContentType.pulseStory,
+      id: args.url.isEmpty ? args.title : args.url,
+      surface: surface,
+      version: args.date.isEmpty ? null : args.date,
+    );
 
 /// What a people event means, in a sentence or two of plain civics. Kept
 /// factual: it explains the process, never the politics.
@@ -151,7 +163,13 @@ class _PersonEventScreen extends StatelessWidget {
     final meaning = _whatItMeans(args.kind);
     final detail = args.detail;
     return Scaffold(
-      appBar: AppBar(title: const Text('Washington')),
+      appBar: AppBar(
+        title: const Text('Washington'),
+        actions: [
+          ReportProblemButton(target: _reportTarget(args, 'person_event')),
+          const SizedBox(width: PfSpace.sm),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           PfSpace.page,

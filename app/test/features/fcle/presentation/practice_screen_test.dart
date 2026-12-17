@@ -7,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:politiface/app/providers.dart';
 import 'package:politiface/core/database/drift/app_database.dart';
+import 'package:politiface/core/reports/content_report.dart';
 import 'package:politiface/features/fcle/application/fcle_providers.dart';
 import 'package:politiface/features/fcle/data/question_bank_loader.dart';
 import 'package:politiface/features/fcle/domain/fcle_question.dart';
+import 'package:politiface/features/fcle/domain/server_ids.dart';
 import 'package:politiface/features/fcle/presentation/practice_screen.dart';
 import 'package:politiface/features/shared/widgets/feedback_motion.dart';
+import 'package:politiface/features/shared/widgets/report_problem_button.dart';
 
 /// Two questions in one domain, both with the same two options, so the
 /// walk below can answer the first correctly and the second incorrectly.
@@ -98,6 +101,38 @@ void main() {
     expect(_reactionWithKind(AnswerReactionKind.correct), findsNothing);
 
     // Flush any pending drift work before teardown closes the database.
+    await tester.runAsync(() => db.fcleAnswersDao.answerCount('american_democracy'));
+  });
+
+  testWidgets('the explanation offers Report a problem, not before',
+      (tester) async {
+    await tester.pumpWidget(host());
+    for (var f = 0; f < 4; f++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    // Not while the question is still open.
+    expect(find.byType(ReportProblemButton), findsNothing);
+
+    await tester.tap(find.text('Right answer'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
+    for (var f = 0; f < 4; f++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final flag = find.byType(ReportProblemButton);
+    expect(flag, findsOneWidget);
+    final target = tester.widget<ReportProblemButton>(flag).target;
+    expect(target.type, ReportContentType.question);
+    expect(target.surface, 'practice');
+    expect(
+      target.id,
+      anyOf(
+        serverUuidForQuestion('ad-practice-q0'),
+        serverUuidForQuestion('ad-practice-q1'),
+      ),
+    );
+
     await tester.runAsync(() => db.fcleAnswersDao.answerCount('american_democracy'));
   });
 }

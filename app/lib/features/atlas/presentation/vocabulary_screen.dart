@@ -7,7 +7,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/reports/content_report.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../data/atlas_reference_loader.dart';
 
 class VocabularyScreen extends ConsumerWidget {
@@ -90,36 +92,61 @@ class _TermTile extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(color: c.ink2),
             ),
             const SizedBox(height: PfSpace.xs),
-            Semantics(
-              link: true,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(PfRadius.sm),
-                onTap: () => launchUrl(
-                  Uri.parse(term.citation),
-                  mode: LaunchMode.externalApplication,
+            Row(
+              children: [
+                Expanded(child: _SourceLink(term: term)),
+                ReportProblemButton(
+                  target: ContentReportTarget(
+                    type: ReportContentType.vocabulary,
+                    id: term.id,
+                    surface: 'vocabulary',
+                    version: contentHash([term.term, term.definition]),
+                  ),
                 ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Row(
-                    children: [
-                      Icon(Icons.link_rounded, size: 16, color: c.ink2),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Source: ${pfSourceHost(term.citation)}',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: c.ink,
-                            decoration: TextDecoration.underline,
-                            decorationColor: c.fieldLine,
-                          ),
-                        ),
-                      ),
-                    ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceLink extends StatelessWidget {
+  const _SourceLink({required this.term});
+
+  final CivicTerm term;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = context.pf;
+    return Semantics(
+      link: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(PfRadius.sm),
+        onTap: () => launchUrl(
+          Uri.parse(term.citation),
+          mode: LaunchMode.externalApplication,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Row(
+            children: [
+              Icon(Icons.link_rounded, size: 16, color: c.ink2),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Source: ${pfSourceHost(term.citation)}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: c.ink,
+                    decoration: TextDecoration.underline,
+                    decorationColor: c.fieldLine,
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

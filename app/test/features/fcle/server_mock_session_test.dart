@@ -284,6 +284,8 @@ class _RecordingSignedInTransport implements SyncTransport {
   Future<void> upsertCardState(OutboxEvent e) => _send(e);
   @override
   Future<void> upsertAppState(OutboxEvent e) => _send(e);
+  @override
+  Future<void> submitContentReport(Map<String, Object?> payload) async {}
 }
 
 /// Signed in, but nothing gets through until [stuck] is cleared (a
@@ -312,4 +314,6 @@ class _StuckTransport implements SyncTransport {
   Future<void> upsertCardState(OutboxEvent e) => _send(e);
   @override
   Future<void> upsertAppState(OutboxEvent e) => _send(e);
+  @override
+  Future<void> submitContentReport(Map<String, Object?> payload) async {}
 }

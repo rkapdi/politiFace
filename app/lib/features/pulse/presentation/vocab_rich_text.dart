@@ -13,8 +13,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/reports/content_report.dart';
 import '../../atlas/data/atlas_reference_loader.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 
 class VocabRichText extends StatefulWidget {
   const VocabRichText({
@@ -97,9 +99,24 @@ class _VocabRichTextState extends State<VocabRichText> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(term.term, style: theme.textTheme.titleLarge),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child:
+                            Text(term.term, style: theme.textTheme.titleLarge),
+                      ),
+                    ),
+                    ReportProblemButton(
+                      target: ContentReportTarget(
+                        type: ReportContentType.vocabulary,
+                        id: term.id,
+                        surface: 'vocab_sheet',
+                        version: contentHash([term.term, term.definition]),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: PfSpace.sm),
                 Text(term.definition, style: theme.textTheme.bodyLarge),
