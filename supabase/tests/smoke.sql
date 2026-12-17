@@ -4175,8 +4175,8 @@ declare
 begin
   v_set := app.daily_five_set(v_day);
   delete from app.daily_five_sets where day = v_day;
-  insert into app.content_item_holds (content_type, content_id)
-  values ('question', v_set[1]::text);
+  insert into app.content_item_holds (content_type, content_id, on_hold)
+  values ('question', v_set[1]::text, true);
   v_next := app.daily_five_set(v_day);
   if v_set[1] = any (v_next) then
     raise exception 'FAIL: Today''s 5 picked a held question';
@@ -4277,8 +4277,21 @@ begin
   if r ->> 'status' <> 'in_review' or r ->> 'resolved_at' is not null then
     raise exception 'FAIL: in_review is wrong: %', r;
   end if;
+  -- A message to the student: no long dashes, at most 500 characters.
+  begin
+    perform public.admin_set_content_report_status(v_rep, 'fixed', null, true,
+      'We fixed it — thanks.');
+    raise exception 'FAIL: accepted a long dash in the message to the student';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.admin_set_content_report_status(v_rep, 'fixed', null, true,
+      repeat('a', 501));
+    raise exception 'FAIL: accepted a message to the student over 500';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
   r := public.admin_set_content_report_status(v_rep, 'fixed',
-         'Answer key corrected.', true);
+         'Answer key corrected.', true, 'The answer key now says C.');
   if r ->> 'status' <> 'fixed' or r ->> 'resolved_at' is null
      or (r ->> 'updated')::int <> 2 then
     raise exception 'FAIL: fixing the item is wrong: %', r;
@@ -4297,6 +4310,12 @@ begin
     raise exception 'FAIL: reopening kept resolved_at: %', r;
   end if;
   perform public.admin_set_content_report_status(v_rep, 'not_an_error', 'Checked.');
+  -- A duplicate close never carries a message to the student.
+  perform public.admin_set_content_report_status(
+    (select (e ->> 'id')::uuid from jsonb_array_elements(
+       public.admin_content_reports('new') -> 'items') e
+      where e ->> 'content_id' = 'term-9'),
+    'duplicate', null, false, 'This should not be kept.');
 
   -- An admin hold, then release.
   r := public.admin_set_content_hold('pulse_story', 'story-1', true, 'Checking dates.');
@@ -4314,6 +4333,182 @@ begin
   if (select count(*) from public.admin_audit_list(null, 50) x
        where x.action in ('content_hold', 'content_release')) <> 2 then
     raise exception 'FAIL: hold and release were not audited';
+  end if;
+end $$;
+
+-- What was stored: the message to the student went on both reports the
+-- cascade fixed; the duplicate kept none; the internal note is separate.
+reset role;
+do $$
+begin
+  if (select count(*) from public.content_reports
+       where content_id = current_setting('app.cr_q1')
+         and content_type = 'question'
+         and public_reply = 'The answer key now says C.') <> 1 then
+    raise exception 'FAIL: the message to the student is not on the fixed report';
+  end if;
+  if exists (select 1 from public.content_reports
+              where content_id = 'term-9' and public_reply is not null) then
+    raise exception 'FAIL: a duplicate close kept a message to the student';
+  end if;
+end $$;
+
+-- Release means "checked, it stays in": it clears the automatic hold, and
+-- only fresh reports from 2 people after it can hold the item again.
+reset role;
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000c3', 'cr3@example.edu'),
+  ('00000000-0000-0000-0000-0000000000c4', 'cr4@example.edu'),
+  ('00000000-0000-0000-0000-0000000000c5', 'cr5@example.edu'),
+  ('00000000-0000-0000-0000-0000000000c6', 'cr6@example.edu');
+set role authenticated;
+set app.test_uid = '00000000-0000-0000-0000-0000000000c3';
+select public.submit_content_report('bill', '119-HR 9', 'outdated') \g /dev/null
+set app.test_uid = '00000000-0000-0000-0000-0000000000c4';
+do $$
+begin
+  perform public.submit_content_report('bill', '119-HR 9', 'wrong_fact');
+  if not exists (select 1 from public.content_holds()
+                  where content_type = 'bill' and content_id = '119-HR 9') then
+    raise exception 'FAIL: two reports did not hold the bill';
+  end if;
+end $$;
+
+set app.test_uid = :f_uid;
+do $$
+declare r jsonb;
+begin
+  r := public.admin_set_content_hold('bill', '119-HR 9', false);
+  if (r ->> 'held')::boolean or r ->> 'released_at' is null then
+    raise exception 'FAIL: release did not clear the automatic hold: %', r;
+  end if;
+  if exists (select 1 from public.content_holds()
+              where content_type = 'bill' and content_id = '119-HR 9') then
+    raise exception 'FAIL: content_holds still lists a released item';
+  end if;
+  -- The reports themselves stay open for triage.
+  if not exists (
+       select 1 from jsonb_array_elements(public.admin_content_reports('new') -> 'items') e
+        where e ->> 'content_id' = '119-HR 9'
+          and e ->> 'released_at' is not null
+          and not (e ->> 'held')::boolean) then
+    raise exception 'FAIL: the queue does not show the release';
+  end if;
+end $$;
+
+-- One fresh report after the release is not enough.
+set app.test_uid = '00000000-0000-0000-0000-0000000000c5';
+do $$
+begin
+  perform public.submit_content_report('bill', '119-HR 9', 'outdated');
+  if exists (select 1 from public.content_holds()
+              where content_type = 'bill' and content_id = '119-HR 9') then
+    raise exception 'FAIL: one fresh report re-held a released item';
+  end if;
+end $$;
+-- Two fresh reports hold it again.
+set app.test_uid = '00000000-0000-0000-0000-0000000000c6';
+do $$
+begin
+  perform public.submit_content_report('bill', '119-HR 9', 'outdated');
+  if not exists (select 1 from public.content_holds()
+                  where content_type = 'bill' and content_id = '119-HR 9') then
+    raise exception 'FAIL: two fresh reports did not hold a released item';
+  end if;
+end $$;
+
+-- The reporter email: service role only, decided once, capped per person.
+set app.test_uid = :s1_uid;
+do $$
+begin
+  begin
+    perform public.content_report_notify_claim(current_setting('app.cr_s1_report')::uuid);
+    raise exception 'FAIL: a student called the notify claim';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.content_report_notify_done(current_setting('app.cr_s1_report')::uuid, 'sent');
+    raise exception 'FAIL: a student called notify_done';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+end $$;
+
+reset role;
+select set_config('app.cr_s2_report', (
+  select id::text from public.content_reports
+   where reporter = '00000000-0000-0000-0000-000000000002'
+     and content_type = 'question' and content_id = current_setting('app.cr_q1')),
+  false) \g /dev/null
+select set_config('app.cr_term1', (select id::text from public.content_reports
+                                    where content_id = 'term-1'), false) \g /dev/null
+-- s1 already got 5 outcome emails today.
+insert into public.content_reports
+  (reporter, content_type, content_id, reason, status, notified_at, notify_result)
+select '00000000-0000-0000-0000-000000000001', 'other', 'capped-' || g,
+       'other', 'fixed', now(), 'sent'
+  from generate_series(1, 5) g;
+-- A report whose reporter deleted their account.
+insert into public.content_reports (reporter, content_type, content_id, reason, status)
+values (null, 'other', 'orphan', 'other', 'fixed');
+select set_config('app.cr_orphan', (select id::text from public.content_reports
+                                     where content_id = 'orphan'), false) \g /dev/null
+set role service_role;
+do $$
+declare
+  r jsonb;
+  v_s2 uuid := current_setting('app.cr_s2_report')::uuid;
+begin
+  r := public.content_report_notify_claim(v_s2);
+  if not (r ->> 'send')::boolean or r ->> 'email' <> 's2@example.edu'
+     or r ->> 'status' <> 'fixed' or r ->> 'label' is null
+     or r ->> 'public_reply' <> 'The answer key now says C.' then
+    raise exception 'FAIL: the first notify claim is wrong: %', r;
+  end if;
+  if r ? 'resolution_note' or r::text like '%Answer key corrected%' then
+    raise exception 'FAIL: the internal note would be emailed';
+  end if;
+  r := public.content_report_notify_claim(v_s2);
+  if (r ->> 'send')::boolean or r ->> 'reason' <> 'already notified' then
+    raise exception 'FAIL: a report could be emailed twice: %', r;
+  end if;
+  perform public.content_report_notify_done(v_s2, 'sent');
+
+  -- Over the daily cap: skipped, and decided for good.
+  r := public.content_report_notify_claim(current_setting('app.cr_s1_report')::uuid);
+  if (r ->> 'send')::boolean or r ->> 'reason' <> 'daily cap' then
+    raise exception 'FAIL: the daily cap did not hold: %', r;
+  end if;
+  r := public.content_report_notify_claim(current_setting('app.cr_s1_report')::uuid);
+  if r ->> 'reason' <> 'already notified' then
+    raise exception 'FAIL: a capped report was not marked: %', r;
+  end if;
+
+  r := public.content_report_notify_claim(current_setting('app.cr_term1')::uuid);
+  if (r ->> 'send')::boolean or r ->> 'reason' <> 'not closed' then
+    raise exception 'FAIL: an open report was claimed for email: %', r;
+  end if;
+  r := public.content_report_notify_claim(current_setting('app.cr_orphan')::uuid);
+  if (r ->> 'send')::boolean or r ->> 'reason' <> 'no reporter' then
+    raise exception 'FAIL: a report with no reporter was claimed: %', r;
+  end if;
+end $$;
+reset role;
+do $$
+begin
+  if (select notify_result from public.content_reports
+       where id = current_setting('app.cr_s2_report')::uuid) <> 'sent'
+     or (select notify_result from public.content_reports
+          where id = current_setting('app.cr_s1_report')::uuid) <> 'skipped_cap' then
+    raise exception 'FAIL: notify results were not recorded';
+  end if;
+  -- Reopening and closing again never re-arms the email.
+  update public.content_reports set status = 'new'
+   where id = current_setting('app.cr_s2_report')::uuid;
+  update public.content_reports set status = 'fixed'
+   where id = current_setting('app.cr_s2_report')::uuid;
+  if (select notified_at from public.content_reports
+       where id = current_setting('app.cr_s2_report')::uuid) is null then
+    raise exception 'FAIL: reopening cleared notified_at';
   end if;
 end $$;
 
