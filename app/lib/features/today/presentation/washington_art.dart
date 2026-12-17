@@ -17,7 +17,7 @@ import '../../shared/widgets/pf/pf_kit.dart';
 import '../domain/washington_story.dart';
 
 class WashingtonArt extends StatelessWidget {
-  const WashingtonArt({required this.kind, this.height = 132, super.key});
+  const WashingtonArt({required this.kind, this.height = 168, super.key});
 
   final WashingtonKind kind;
   final double height;
@@ -58,14 +58,19 @@ class WashingtonArtPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
+    // Nothing is drawn outside the picture's own box.
+    canvas.clipRect(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, Paint()..color = sky);
 
     final ground = h - 14;
+    // The card's labels sit over the top of the picture; the building stays
+    // below them.
+    const labels = 46.0;
     final dome = kind != WashingtonKind.executive;
     // Each building is drawn on a grid of units; the unit is as large as
     // fits both the card's width and the room above the ground.
     final tall = dome ? 76.0 : 58.0;
-    final u = [w * (dome ? 0.62 : 0.56) / 100, (ground - 10) / tall]
+    final u = [w * (dome ? 0.62 : 0.56) / 100, (ground - labels) / tall]
         .reduce((a, b) => a < b ? a : b);
     final left = (w - 100 * u) / 2;
     Rect r(double x0, double y0, double x1, double y1) => Rect.fromLTRB(
@@ -76,7 +81,10 @@ class WashingtonArtPainter extends CustomPainter {
         );
     Offset p(double x, double y) => Offset(left + x * u, ground + y * u);
 
-    // The sun rises behind the building, with a soft halo.
+    // The sun rises behind the building, with a soft halo that stays above
+    // the ground line.
+    canvas.save();
+    canvas.clipRect(Rect.fromLTRB(0, 0, w, ground));
     final sunCentre = Offset(w / 2, ground - tall * u * 0.56);
     final radius = tall * u * 0.5;
     canvas.drawCircle(
@@ -90,6 +98,7 @@ class WashingtonArtPainter extends CustomPainter {
       Paint()..color = sun.withOpacity(0.22),
     );
     canvas.drawCircle(sunCentre, radius, Paint()..color = sun);
+    canvas.restore();
 
     final ink = Paint()
       ..color = Color.alphaBlend(building.withOpacity(0.9), sky);
