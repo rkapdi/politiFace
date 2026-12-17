@@ -425,3 +425,8 @@ verify_jwt = false
 # X-Cron-Secret like push-washington.
 [functions.content-report-alert]
 verify_jwt = false
+
+# Called by a database trigger when a report is closed; gates itself with
+# X-Cron-Secret like push-washington.
+[functions.content-report-notify]
+verify_jwt = false
