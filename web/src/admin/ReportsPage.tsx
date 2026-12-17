@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
+  EMAILED_REPORT_STATUSES,
   REPORT_STATUSES,
   TERMINAL_REPORT_STATUSES,
   useContentReports,
@@ -40,16 +41,24 @@ function StatusForm({
     report.status === 'new' ? 'in_review' : report.status,
   )
   const [note, setNote] = useState('')
+  const [reply, setReply] = useState('')
   const [allOpen, setAllOpen] = useState(true)
   const selectRef = useRef<HTMLSelectElement>(null)
   useEffect(() => selectRef.current?.focus(), [])
 
   const terminal = TERMINAL_REPORT_STATUSES.includes(status)
   const offerAllOpen = terminal && report.open_reporters > 1
+  const emailed = EMAILED_REPORT_STATUSES.includes(status)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setStatus.mutate(
-      { id: report.id, status, note: note.trim(), allOpen: offerAllOpen && allOpen },
+      {
+        id: report.id,
+        status,
+        note: note.trim(),
+        allOpen: offerAllOpen && allOpen,
+        reply: emailed ? reply.trim() : '',
+      },
       { onSuccess: onDone },
     )
   }
@@ -83,6 +92,22 @@ function StatusForm({
           className={field}
         />
       </label>
+      {emailed ? (
+        <label className="flex flex-col">
+          <span className="admin-label">{A.reports.replyLabel}</span>
+          <textarea
+            value={reply}
+            onChange={e => setReply(e.target.value)}
+            maxLength={500}
+            rows={3}
+            aria-describedby={`reply-hint-${id}`}
+            className={field}
+          />
+          <span id={`reply-hint-${id}`} className="text-[12px] text-[var(--a-muted)]">
+            {A.reports.replyHint} {A.reports.replyCount(reply.length)}
+          </span>
+        </label>
+      ) : null}
       {offerAllOpen ? (
         <label className="flex items-center gap-2" htmlFor={`all-open-${id}`}>
           <input
@@ -159,6 +184,22 @@ function ReportRow({ report, now }: { report: ContentReport; now: number }) {
           </span>
         ) : null}
         {r.resolution_note ? <span className="block text-[12px]">{r.resolution_note}</span> : null}
+        {r.public_reply ? (
+          <span className="block text-[12px]">
+            <span className="admin-label">{A.reports.publicReply}</span>
+            <span className="block whitespace-pre-wrap">{r.public_reply}</span>
+          </span>
+        ) : null}
+        {r.notify_result && A.reports.notify[r.notify_result] ? (
+          <span className={`block text-[12px] ${r.notify_result === 'failed' ? 'sev-fail' : ''}`}>
+            {A.reports.notify[r.notify_result]}
+          </span>
+        ) : null}
+        {r.released_at ? (
+          <span className="block text-[12px] text-[var(--a-muted)]">
+            {A.reports.released(ageMinutes(r.released_at, now))}
+          </span>
+        ) : null}
       </td>
       <td className="p-1">
         <div role="group" aria-label={A.reports.actionsFor(type, r.content_id)} className="flex flex-wrap gap-2">
@@ -167,17 +208,25 @@ function ReportRow({ report, now }: { report: ContentReport; now: number }) {
               {A.reports.setStatus}
             </button>
           ) : null}
+          {/* A held item, by an admin or by enough reports, can be released:
+              an admin checked it and it stays in. */}
           <button
             type="button"
             disabled={hold.isPending}
+            aria-describedby={r.held ? `release-help-${r.id}` : undefined}
             onClick={() =>
-              hold.mutate({ contentType: r.content_type, contentId: r.content_id, onHold: !r.on_hold })
+              hold.mutate({ contentType: r.content_type, contentId: r.content_id, onHold: !r.held })
             }
-            className={`${button} ${r.on_hold ? '' : 'text-[var(--a-fail)]'}`}
+            className={`${button} ${r.held ? '' : 'text-[var(--a-fail)]'}`}
           >
-            {r.on_hold ? A.reports.release : A.reports.putOnHold}
+            {r.held ? A.reports.release : A.reports.putOnHold}
           </button>
         </div>
+        {r.held ? (
+          <p id={`release-help-${r.id}`} className="mt-1 max-w-[28ch] text-[12px] text-[var(--a-muted)]">
+            {A.reports.releaseHelp}
+          </p>
+        ) : null}
         {hold.error ? <p className="sev-fail" role="alert">{hold.error.message}</p> : null}
         {editing ? <StatusForm report={r} onDone={() => setEditing(false)} /> : null}
       </td>

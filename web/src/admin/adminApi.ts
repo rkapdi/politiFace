@@ -426,7 +426,20 @@ export type ContentReport = {
   on_hold: boolean
   held: boolean
   label: string | null
+  released_at: string | null
+  public_reply: string | null
+  notified_at: string | null
+  notify_result: NotifyResult | null
 }
+export type NotifyResult =
+  | 'sending'
+  | 'sent'
+  | 'failed'
+  | 'skipped_cap'
+  | 'skipped_no_email'
+  | 'skipped_no_reporter'
+// Outcomes that email the student (with the optional message).
+export const EMAILED_REPORT_STATUSES: readonly ReportStatus[] = ['fixed', 'not_an_error']
 export type ContentReportList = {
   items: ContentReport[]
   counts: Record<ReportStatus, number>
@@ -450,10 +463,23 @@ export const useContentReportCount = (enabled = true) =>
 export const useSetReportStatus = () => {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (a: { id: string; status: ReportStatus; note: string; allOpen: boolean }) =>
+    mutationFn: (a: {
+      id: string
+      status: ReportStatus
+      note: string
+      allOpen: boolean
+      reply: string
+    }) =>
       call<{ id: string; status: ReportStatus; resolved_at: string | null; updated: number }>(
         'admin_set_content_report_status',
-        { p_id: a.id, p_status: a.status, p_note: a.note || null, p_all_open: a.allOpen },
+        {
+          p_id: a.id,
+          p_status: a.status,
+          p_note: a.note || null,
+          p_all_open: a.allOpen,
+          // The server emails this only with a fixed or not_an_error outcome.
+          p_reply: a.reply || null,
+        },
       ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin', 'reports'] })
@@ -465,7 +491,13 @@ export const useSetContentHold = () => {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (a: { contentType: string; contentId: string; onHold: boolean; note?: string }) =>
-      call<{ content_type: string; content_id: string; on_hold: boolean; held: boolean }>(
+      call<{
+        content_type: string
+        content_id: string
+        on_hold: boolean
+        held: boolean
+        released_at: string | null
+      }>(
         'admin_set_content_hold',
         {
           p_content_type: a.contentType,

@@ -28,8 +28,12 @@ const base: ContentReport = {
   reporters: 3,
   open_reporters: 2,
   on_hold: false,
-  held: true,
+  held: false,
   label: 'Which article of the Constitution creates Congress?',
+  released_at: null,
+  public_reply: null,
+  notified_at: null,
+  notify_result: null,
 }
 const items: ContentReport[] = [
   base,
@@ -49,11 +53,41 @@ const items: ContentReport[] = [
     held: true,
     label: null,
   },
+  {
+    ...base,
+    id: 'r3',
+    content_type: 'bill',
+    content_id: 'hr-1234-119',
+    reason: 'outdated',
+    note: null,
+    status: 'fixed',
+    resolved_at: '2026-12-16T10:00:00Z',
+    resolved_by: 'editor_one',
+    public_reply: 'Thanks, we updated the bill status.',
+    notified_at: '2026-12-16T10:00:05Z',
+    notify_result: 'sent',
+    on_hold: false,
+    held: true,
+    released_at: new Date(Date.now() - 5 * 60_000).toISOString(),
+    label: null,
+  },
+  {
+    ...base,
+    id: 'r4',
+    content_type: 'member',
+    content_id: 'bioguide-X000001',
+    reason: 'wrong_fact',
+    note: null,
+    status: 'not_an_error',
+    notify_result: 'skipped_cap',
+    label: null,
+  },
 ]
 
 vi.mock('./adminApi', () => ({
   REPORT_STATUSES: ['new', 'in_review', 'fixed', 'not_an_error', 'duplicate'],
   TERMINAL_REPORT_STATUSES: ['fixed', 'not_an_error', 'duplicate'],
+  EMAILED_REPORT_STATUSES: ['fixed', 'not_an_error'],
   useContentReports: (status?: string) => {
     m.listArg = status
     return {
@@ -78,7 +112,7 @@ describe('ReportsPage', () => {
   it('shows each report with plain labels, newest first', () => {
     render(<ReportsPage />)
     const rows = screen.getAllByRole('row').slice(1)
-    expect(rows).toHaveLength(2)
+    expect(rows).toHaveLength(4)
     const first = within(rows[0])
     expect(first.getByText('Question')).toBeInTheDocument()
     expect(first.getByText(base.content_id)).toBeInTheDocument()
@@ -88,13 +122,34 @@ describe('ReportsPage', () => {
     expect(first.getByText('3 people, 2 open')).toBeInTheDocument()
     expect(first.getByText('2h')).toBeInTheDocument()
     expect(first.getByText(/Seen on practice, app 1\.3\.5 \(39\), version a1b2c3d4e5f6/)).toBeInTheDocument()
-    expect(first.getByText('Held (2 or more open reports)')).toBeInTheDocument()
+    expect(first.getByText('Live')).toBeInTheDocument()
     const second = within(rows[1])
     expect(second.getByText('Vocabulary')).toBeInTheDocument()
     expect(second.getByText('Seems one-sided')).toBeInTheDocument()
     expect(second.getByText('No note.')).toBeInTheDocument()
     expect(second.getByText('3d')).toBeInTheDocument()
     expect(second.getByText('On hold')).toBeInTheDocument()
+  })
+
+  it('shows the message to the student, the email outcome and a release', () => {
+    render(<ReportsPage />)
+    const bill = within(rowOf('hr-1234-119'))
+    expect(bill.getByText('Held (2 or more open reports)')).toBeInTheDocument()
+    expect(bill.getByText('Message to the student')).toBeInTheDocument()
+    expect(bill.getByText('Thanks, we updated the bill status.')).toBeInTheDocument()
+    expect(bill.getByText('Student emailed')).toBeInTheDocument()
+    expect(bill.getByText('Released 5m ago')).toBeInTheDocument()
+    expect(within(rowOf('bioguide-X000001')).getByText('No email: daily limit reached')).toBeInTheDocument()
+    expect(within(rowOf(base.label!)).queryByText(/^No email|Student emailed|Email failed/)).toBeNull()
+  })
+
+  it('explains Release next to it, only on held items', () => {
+    render(<ReportsPage />)
+    const help = 'Release means you checked it and it stays in. Two new reports will hold it again.'
+    const bill = within(rowOf('hr-1234-119'))
+    expect(bill.getByRole('button', { name: 'Release' })).toHaveAccessibleDescription(help)
+    expect(bill.getByText(help)).toBeInTheDocument()
+    expect(within(rowOf(base.label!)).queryByText(help)).toBeNull()
   })
 
   it('opens on new reports and filters by status, with counts', async () => {
@@ -118,15 +173,24 @@ describe('ReportsPage', () => {
     const form = screen.getByRole('form', { name: `Set status for Question ${base.content_id}` })
     const select = within(form).getByLabelText(/new status/i)
     expect(select).toHaveFocus()
-    // Not terminal: no offer to close the others.
+    // Not terminal: no offer to close the others, and nothing is emailed.
     expect(within(form).queryByLabelText(/also close/i)).toBeNull()
+    expect(within(form).queryByLabelText(/message to the student/i)).toBeNull()
+    await userEvent.selectOptions(select, 'duplicate')
+    expect(within(form).queryByLabelText(/message to the student/i)).toBeNull()
     await userEvent.selectOptions(select, 'fixed')
     const allOpen = within(form).getByLabelText(/also close the other open reports/i)
     expect(allOpen).toBeChecked()
-    await userEvent.type(within(form).getByLabelText(/resolution note/i), 'Key corrected to C.')
+    await userEvent.type(within(form).getByLabelText(/^internal note/i), 'Key corrected to C.')
+    await userEvent.type(
+      within(form).getByLabelText(/message to the student/i),
+      'Thanks, the answer is now C.',
+    )
+    expect(within(form).getByText(/The internal note above is never sent\./)).toBeInTheDocument()
     await userEvent.click(within(form).getByRole('button', { name: 'Save' }))
     expect(m.setStatus.mock.calls[0][0]).toEqual({
       id: 'r1', status: 'fixed', note: 'Key corrected to C.', allOpen: true,
+      reply: 'Thanks, the answer is now C.',
     })
     // The form closes and focus returns to the row's button.
     expect(screen.queryByRole('form')).toBeNull()
@@ -142,7 +206,7 @@ describe('ReportsPage', () => {
     await userEvent.click(within(form).getByLabelText(/also close/i))
     await userEvent.click(within(form).getByRole('button', { name: 'Save' }))
     expect(m.setStatus.mock.calls[0][0]).toEqual({
-      id: 'r1', status: 'not_an_error', note: '', allOpen: false,
+      id: 'r1', status: 'not_an_error', note: '', allOpen: false, reply: '',
     })
   })
 
@@ -158,6 +222,14 @@ describe('ReportsPage', () => {
     m.hold.mockClear()
     render(<ReportsPage />)
     await userEvent.click(within(rowOf(base.label!)).getByRole('button', { name: 'Put on hold' }))
+    expect(m.hold).toHaveBeenLastCalledWith({
+      contentType: 'question', contentId: base.content_id, onHold: true,
+    })
+    // An item held by reports alone can be released too.
+    await userEvent.click(within(rowOf('hr-1234-119')).getByRole('button', { name: 'Release' }))
+    expect(m.hold).toHaveBeenLastCalledWith({
+      contentType: 'bill', contentId: 'hr-1234-119', onHold: false,
+    })
     expect(m.hold).toHaveBeenCalledWith({
       contentType: 'question', contentId: base.content_id, onHold: true,
     })
@@ -170,6 +242,8 @@ describe('ReportsPage', () => {
   it('has no axe violations, with a status form open', async () => {
     const { container } = render(<div className="admin-root"><ReportsPage /></div>)
     await userEvent.click(within(rowOf(base.label!)).getByRole('button', { name: 'Set status' }))
+    await userEvent.selectOptions(screen.getByLabelText(/new status/i), 'fixed')
+    expect(screen.getByLabelText(/message to the student/i)).toBeInTheDocument()
     const results = await axe(container)
     expect(results.violations).toEqual([])
   })
