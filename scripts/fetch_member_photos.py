@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parent.parent
 LEGISLATORS = REPO / "content" / "people" / "legislators.yaml"
 OUT_DIR = REPO / "app" / "assets" / "content" / "portraits" / "congress"
 IMG_URL = "https://unitedstates.github.io/images/congress/225x275/{bioguide}.jpg"
-USER_AGENT = "politiface-content-pipeline (rkapdi4@gmail.com)"
+USER_AGENT = "politiface-content-pipeline (+https://politiface.app)"
 
 
 def _get(url: str) -> bytes:

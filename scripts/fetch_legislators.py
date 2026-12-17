@@ -26,7 +26,7 @@ import yaml
 
 BASE = "https://unitedstates.github.io/congress-legislators"
 OUT = Path(__file__).resolve().parent.parent / "content" / "people" / "legislators.yaml"
-USER_AGENT = "politiface-content-pipeline (rkapdi4@gmail.com)"
+USER_AGENT = "politiface-content-pipeline (+https://politiface.app)"
 
 PARTY_NAMES = {
     "Democrat": "Democrat",

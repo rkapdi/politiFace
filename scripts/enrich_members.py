@@ -30,7 +30,7 @@ REPO = Path(__file__).resolve().parent.parent
 LEGISLATORS = REPO / "content" / "people" / "legislators.yaml"
 OUT = REPO / "content" / "people" / "enrichment.yaml"
 API = "https://api.congress.gov/v3/member/{bioguide}"
-USER_AGENT = "politiface-content-pipeline (rkapdi4@gmail.com)"
+USER_AGENT = "politiface-content-pipeline (+https://politiface.app)"
 
 
 def fetch_member(bioguide: str, key: str) -> dict:
