@@ -1,7 +1,8 @@
 // lib/features/today/application/today_providers.dart
 //
 // What the Today screen needs beyond Home's own providers: the lead
-// Washington story and the portrait that goes with it.
+// Washington story, and the index of bundled portraits that the order
+// reader uses. The lead card itself never shows a portrait.
 //
 // Portraits are only ever bundled assets. Two sets exist:
 //   - assets/portraits/: large official portraits of the top officials
@@ -9,7 +10,6 @@
 //     found by name through the manifest beside them.
 //   - assets/content/portraits/congress/: small portraits of every member
 //     of Congress, named by bioguide id.
-// A story with neither gets no picture; the card says so with an icon.
 
 import 'dart:convert';
 
@@ -17,7 +17,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../atlas/data/atlas_reference_loader.dart';
-import '../../pulse/data/pulse_live_service.dart';
 import '../../pulse/presentation/pulse_screen.dart' show pulseLiveProvider;
 import '../domain/washington_story.dart';
 
@@ -111,51 +110,34 @@ final portraitIndexProvider = FutureProvider<PortraitIndex>(
 );
 
 class WashingtonLead {
-  const WashingtonLead({
-    required this.story,
-    required this.portrait,
-    required this.storiesToday,
-  });
+  const WashingtonLead({required this.story, required this.storiesToday});
 
   final WashingtonStory story;
-  final WashingtonPortrait? portrait;
 
   /// How many stories share the lead's day, the lead included.
   final int storiesToday;
 }
 
 /// The story Today leads with, or null when there is nothing to show.
-/// Works offline from the bundled content; the live feed only freshens it.
+/// It comes from the bundled content straight away; when the live feed
+/// answers, the provider rebuilds and the card freshens in place. Nothing
+/// here waits on the network.
 final washingtonLeadProvider =
     FutureProvider.autoDispose<WashingtonLead?>((ref) async {
+  // Not awaited: whatever the feed has so far (nothing, on a cold start).
+  final live = ref.watch(pulseLiveProvider).valueOrNull;
   AtlasReference? reference;
   try {
     reference = await ref.watch(atlasReferenceProvider.future);
   } catch (_) {
     // Bundled content unreadable: the live feed may still have a story.
   }
-  LivePulse? live;
-  try {
-    live = await ref.watch(pulseLiveProvider.future);
-  } catch (_) {
-    // Offline: the bundled content covers it.
-  }
-  var index = PortraitIndex.empty;
-  try {
-    index = await ref.watch(portraitIndexProvider.future);
-  } catch (_) {
-    // No portraits: the card falls back to its icon.
-  }
 
   final stories = washingtonStories(reference: reference, live: live);
-  final lead = pickLeadStory(
-    stories,
-    hasPortrait: (s) => index.forStory(s) != null,
-  );
+  final lead = pickLeadStory(stories);
   if (lead == null) return null;
   return WashingtonLead(
     story: lead,
-    portrait: index.forStory(lead),
     storiesToday: stories.where((s) => s.day == lead.day).length,
   );
 });

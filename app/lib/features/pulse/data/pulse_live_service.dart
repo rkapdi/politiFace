@@ -189,7 +189,8 @@ bool isDeskEventKind(String kind) =>
 
 /// True for the kinds [personEventLabel] names: people events and the
 /// White House's nominations notices.
-bool isPersonEventKind(String kind) => const {
+bool isPersonEventKind(String kind) =>
+    const {
       'confirmed',
       'rejected',
       'withdrawn',
@@ -218,8 +219,8 @@ List<LivePersonEvent> parsePeopleEvents(Map<String, dynamic> data) => [
             person: e['person'] as String? ?? '',
             office: e['office'] as String? ?? '',
             major: e['major'] == true,
-            reported: e['reported'] == true ||
-                isDeskEventKind(e['kind'] as String),
+            reported:
+                e['reported'] == true || isDeskEventKind(e['kind'] as String),
             detail: (e['detail'] as String?)?.trim().isEmpty ?? true
                 ? null
                 : (e['detail'] as String).trim(),
@@ -496,24 +497,28 @@ class PulseLiveService {
   }
 
   /// Everything live that is reachable right now. Sources fail
-  /// independently: EOs can be live while bills ride the bundle.
+  /// independently: EOs can be live while bills ride the bundle. The four
+  /// requests run at the same time, so the slowest one sets the wait, not
+  /// the sum of all four.
   Future<LivePulse> fetch() async {
-    var orders = const <LiveOrder>[];
-    var bills = const <LiveBillAction>[];
-    var actions = const <LiveWhAction>[];
-    try {
-      orders = await fetchRecentOrders();
-    } catch (_) {/* offline or blocked: bundled EOs cover it */}
-    try {
-      bills = await fetchRecentBills();
-    } catch (_) {/* no backend yet or offline */}
-    try {
-      actions = await fetchPresidentialActions();
-    } catch (_) {/* no backend yet or offline */}
-    var people = const <LivePersonEvent>[];
-    try {
-      people = await fetchPeopleEvents();
-    } catch (_) {/* no backend yet, an older server, or offline */}
+    Future<List<T>> orNone<T>(Future<List<T>> Function() get) async {
+      try {
+        return await get();
+      } catch (_) {
+        // Offline, blocked, no backend yet or an older server: the bundle
+        // covers it.
+        return <T>[];
+      }
+    }
+
+    final ordersF = orNone(fetchRecentOrders);
+    final billsF = orNone(fetchRecentBills);
+    final actionsF = orNone(fetchPresidentialActions);
+    final peopleF = orNone(fetchPeopleEvents);
+    final orders = await ordersF;
+    final bills = await billsF;
+    final actions = await actionsF;
+    final people = await peopleF;
     return LivePulse(
       orders: orders,
       bills: bills,
