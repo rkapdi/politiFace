@@ -15,10 +15,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/content/us_states.dart';
 import '../../../core/database/drift/app_database.dart';
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/reports/content_report.dart';
 import '../../decks/application/deck_providers.dart';
 import '../../decks/presentation/deck_browser_screen.dart';
 import '../../shared/widgets/card_avatar.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../application/people_providers.dart';
 
 class PersonScreen extends ConsumerWidget {
@@ -30,7 +32,19 @@ class PersonScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final person = ref.watch(personProvider(personId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
+          ReportProblemButton(
+            target: ContentReportTarget(
+              type: ReportContentType.member,
+              id: personId,
+              surface: 'person',
+            ),
+          ),
+          const SizedBox(width: PfSpace.sm),
+        ],
+      ),
       body: person.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => const Center(child: Text('Could not load profile.')),

@@ -11,6 +11,7 @@ import 'package:politiface/app/router.dart';
 import 'package:politiface/core/audio/sound_service.dart';
 import 'package:politiface/core/database/drift/app_database.dart';
 import 'package:politiface/core/haptics/pf_haptics.dart';
+import 'package:politiface/core/reports/content_report.dart';
 import 'package:politiface/features/daily_five/application/daily_five_providers.dart';
 import 'package:politiface/features/daily_five/data/daily_five_api.dart';
 import 'package:politiface/features/daily_five/presentation/daily_five_result_screen.dart';
@@ -19,6 +20,7 @@ import 'package:politiface/features/fcle/application/fcle_providers.dart';
 import 'package:politiface/features/fcle/data/question_bank_loader.dart';
 import 'package:politiface/features/fcle/domain/fcle_question.dart';
 import 'package:politiface/features/fcle/domain/server_ids.dart';
+import 'package:politiface/features/shared/widgets/report_problem_button.dart';
 
 import '../../helpers/fake_sound_service.dart';
 
@@ -153,8 +155,10 @@ void main() {
       for (var i = 0; i < 5; i++) {
         // Miss the third; get the rest.
         await answer(tester, i == 2 ? 'Wrong answer' : 'Right answer');
-        // The verdict and explanation show after every answer.
+        // The verdict and explanation show after every answer, with a way
+        // to report the question.
         expect(find.textContaining('Because the Constitution'), findsOneWidget);
+        expect(find.byType(ReportProblemButton), findsOneWidget);
         await tester.tap(
           find.text(i == 4 ? 'See your result' : 'Next question'),
         );
@@ -262,6 +266,29 @@ void main() {
       expect(find.byType(DailyFiveResultScreen), findsOneWidget);
       expect(find.text('5 of 5'), findsOneWidget);
       expect(find.text('Question 1 of 5'), findsNothing);
+    } finally {
+      await tester.runAsync(() => db.metaDao.get('flush'));
+    }
+  });
+
+  testWidgets('each answer in the result can be reported', (tester) async {
+    try {
+      api.current = _state(
+        graded: {for (var i = 0; i < 5; i++) _id(i): i == 0 ? 'b' : 'a'},
+      );
+      await pump(tester);
+      await tester.tap(find.text('Daily question 0?'));
+      await settle(tester, 3);
+      final flag = find.byType(ReportProblemButton);
+      expect(flag, findsOneWidget);
+      final target = tester.widget<ReportProblemButton>(flag).target;
+      expect(target.type, ReportContentType.dailyFive);
+      expect(target.id, _id(0));
+      expect(target.surface, 'daily_five_result');
+      expect(target.version, isNotNull);
+      await tester.tap(flag);
+      await settle(tester, 3);
+      expect(find.text("What's wrong?"), findsOneWidget);
     } finally {
       await tester.runAsync(() => db.metaDao.get('flush'));
     }

@@ -10,6 +10,7 @@ import 'package:politiface/features/fcle/domain/fcle_question.dart';
 import 'package:politiface/features/fcle/domain/mock_engine.dart';
 import 'package:politiface/features/fcle/presentation/mock_result_screen.dart';
 import 'package:politiface/features/shared/widgets/feedback_motion.dart';
+import 'package:politiface/features/shared/widgets/report_problem_button.dart';
 
 import '../../../helpers/fake_sound_service.dart';
 
@@ -64,5 +65,50 @@ void main() {
     );
     expect(burst.fire, false);
     expect(sound.played, [SoundEffect.complete]);
+  });
+
+  testWidgets('the review lists missed answers, each with Report a problem',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 4000);
+    addTearDown(tester.view.reset);
+    FcleQuestion q(int i) => FcleQuestion(
+          id: 'mock-q$i',
+          domain: FcleDomain.usConstitution,
+          stem: 'Mock question $i?',
+          options: const [
+            FcleOption(key: 'a', text: 'Right answer'),
+            FcleOption(key: 'b', text: 'Wrong answer'),
+          ],
+          answerKey: 'a',
+          explanation: 'Article I says so.',
+          citation: 'https://constitution.congress.gov/',
+          difficulty: 2,
+        );
+    final result = _result(passed: false).withReview([
+      MockReviewItem(question: q(0), chosenKey: 'b'),
+      MockReviewItem(question: q(1), chosenKey: 'a'),
+    ]);
+    await tester.pumpWidget(_host(result, FakeSoundService()));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 3));
+
+    expect(find.text('Review your answers'), findsOneWidget);
+    // Missed only, at first: one question, its correct answer and a flag.
+    expect(find.text('Mock question 0?'), findsOneWidget);
+    expect(find.text('Mock question 1?'), findsNothing);
+    expect(find.text('Correct answer: A. Right answer'), findsOneWidget);
+    expect(find.byType(ReportProblemButton), findsOneWidget);
+    expect(
+      tester.widget<ReportProblemButton>(find.byType(ReportProblemButton))
+          .target
+          .surface,
+      'mock_review',
+    );
+
+    await tester.tap(find.text('Show all answers'));
+    await tester.pump();
+    expect(find.text('Mock question 1?'), findsOneWidget);
+    expect(find.byType(ReportProblemButton), findsNWidgets(2));
   });
 }

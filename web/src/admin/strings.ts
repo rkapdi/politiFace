@@ -14,6 +14,8 @@ export const A = {
     search: 'Search',
     invites: 'Invites',
     audit: 'Audit',
+    reports: 'Reports',
+    reportsBadge: (n: number) => `${n} new ${n === 1 ? 'report' : 'reports'}`,
     rail: 'Console',
     backToClasses: 'Back to your classes',
   },
@@ -25,6 +27,7 @@ export const A = {
     session: 'Session',
     invites: 'Invites and requests',
     audit: 'Audit log',
+    reports: 'Content reports',
   },
   comingIn2b: 'Coming in 2b',
   loading: 'Loading',
@@ -274,6 +277,93 @@ export const A = {
     actorFilterLabel: 'Actor',
     actorFilterAll: 'All actors',
   },
+
+  reports: {
+    intro: 'Every report is P0: students think a fact is wrong. Newest first.',
+    filterLabel: 'Status',
+    filterAll: 'All',
+    countSuffix: (n: number) => `(${n})`,
+    empty: 'No reports here.',
+    colItem: 'Item',
+    colReason: 'Reason and note',
+    colReporters: 'Reporters',
+    colAge: 'Age',
+    colState: 'Status',
+    colActions: 'Actions',
+    noNote: 'No note.',
+    surface: (s: string) => `Seen on ${s}`,
+    appVersion: (v: string) => `app ${v}`,
+    contentVersion: (v: string) => `version ${v}`,
+    reporters: (all: number, open: number) =>
+      `${all} ${all === 1 ? 'person' : 'people'}, ${open} open`,
+    heldAuto: 'Held (2 or more open reports)',
+    onHold: 'On hold',
+    notHeld: 'Live',
+    resolvedBy: (who: string | null, when: string) => `by ${who ?? 'unknown'}, ${when}`,
+    setStatus: 'Set status',
+    statusLabel: 'New status',
+    noteLabel: 'Internal note (optional, never sent)',
+    replyLabel: 'Message to the student (optional)',
+    replyHint:
+      'Emailed to the student who reported this, with the outcome. The internal note above is never sent.',
+    replyCount: (n: number) => `${n} of 500`,
+    publicReply: 'Message to the student',
+    releaseHelp: 'Release means you checked it and it stays in. Two new reports will hold it again.',
+    released: (mins: number) =>
+      mins < 1 ? 'Released just now' : `Released ${A.reports.age(mins)} ago`,
+    notify: {
+      sending: 'Student emailed',
+      sent: 'Student emailed',
+      failed: 'Email failed',
+      skipped_cap: 'No email: daily limit reached',
+      skipped_no_email: 'No email: no address',
+      skipped_no_reporter: 'No email: no address',
+    } as Record<string, string>,
+    allOpen: 'Also close the other open reports for this item',
+    save: 'Save',
+    cancel: 'Cancel',
+    putOnHold: 'Put on hold',
+    release: 'Release',
+    actionsFor: (type: string, id: string) => `Actions for ${type} ${id}`,
+    formFor: (type: string, id: string) => `Set status for ${type} ${id}`,
+    age: (mins: number) =>
+      mins < 1 ? 'just now'
+        : mins < 60 ? `${mins}m`
+          : mins < 60 * 24 ? `${Math.floor(mins / 60)}h`
+            : `${Math.floor(mins / (60 * 24))}d`,
+  },
+}
+
+export const REPORT_STATUS_LABELS: Record<string, string> = {
+  new: 'New',
+  in_review: 'In review',
+  fixed: 'Fixed',
+  not_an_error: 'Not an error',
+  duplicate: 'Duplicate',
+}
+
+// The same wording the app shows students.
+export const REPORT_REASON_LABELS: Record<string, string> = {
+  wrong_fact: 'Wrong fact',
+  outdated: 'Out of date',
+  wrong_answer: 'Wrong answer marked correct',
+  source_mismatch: 'Source does not back it up',
+  unclear: 'Typo or unclear',
+  one_sided: 'Seems one-sided',
+  other: 'Something else',
+}
+
+export const REPORT_TYPE_LABELS: Record<string, string> = {
+  question: 'Question',
+  explanation: 'Explanation',
+  pulse_story: 'Pulse story',
+  executive_order: 'Executive order',
+  bill: 'Bill',
+  member: 'Member',
+  vocabulary: 'Vocabulary',
+  daily_five: "Today's 5",
+  duel_card: 'Duel card',
+  other: 'Other',
 }
 
 // The admin-writable action kinds app.audit() records, for the audit
@@ -288,4 +378,7 @@ export const AUDIT_ACTIONS = [
   'class_archived',
   'class_restored',
   'class_deleted',
+  'content_report_status',
+  'content_hold',
+  'content_release',
 ] as const

@@ -10,8 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/reports/content_report.dart';
 import '../../atlas/data/atlas_reference_loader.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../data/pulse_live_service.dart';
 import 'vocab_rich_text.dart';
 
@@ -220,7 +222,22 @@ class _BillDetailScreenState extends ConsumerState<BillDetailScreen> {
         ref.watch(atlasReferenceProvider).value?.terms ?? const <CivicTerm>[];
 
     return Scaffold(
-      appBar: AppBar(title: Text(args.bill)),
+      appBar: AppBar(
+        title: Text(args.bill),
+        actions: [
+          ReportProblemButton(
+            target: ContentReportTarget(
+              type: ReportContentType.bill,
+              id: args.congress == null
+                  ? args.bill
+                  : '${args.congress}-${args.bill}',
+              surface: 'bill',
+              version: args.actionDate.isEmpty ? null : args.actionDate,
+            ),
+          ),
+          const SizedBox(width: PfSpace.sm),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           PfSpace.page,

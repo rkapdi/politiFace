@@ -14,8 +14,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/feedback/pf_feedback.dart';
+import '../../../core/reports/content_report.dart';
 import '../../shared/widgets/feedback_motion.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
+import '../../shared/widgets/report_problem_button.dart';
 import '../application/fcle_providers.dart';
 import '../domain/fcle_question.dart';
 
@@ -195,6 +197,15 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
                     onOpenSource: () => launchUrl(
                       Uri.parse(q.citation),
                       mode: LaunchMode.externalApplication,
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: ReportProblemButton(
+                      target: ContentReportTarget.question(
+                        q,
+                        surface: 'practice',
+                      ),
                     ),
                   ),
                 ],

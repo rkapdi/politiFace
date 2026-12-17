@@ -420,3 +420,13 @@ verify_jwt = false
 # Cron/service-only; the function gates itself with X-Cron-Secret.
 [functions.push-washington]
 verify_jwt = false
+
+# Called by a database trigger, never by the app; gates itself with
+# X-Cron-Secret like push-washington.
+[functions.content-report-alert]
+verify_jwt = false
+
+# Called by a database trigger when a report is closed; gates itself with
+# X-Cron-Secret like push-washington.
+[functions.content-report-notify]
+verify_jwt = false

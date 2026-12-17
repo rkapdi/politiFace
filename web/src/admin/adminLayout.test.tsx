@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 const s = vi.hoisted(() => ({
   admin: true as boolean | undefined,
   healthy: true,
+  newReports: 3,
   navigate: vi.fn(),
 }))
 vi.mock('../lib/api', () => ({
@@ -19,6 +20,7 @@ vi.mock('./adminApi', () => ({
     data: { live_now: [{ session_id: 's1' }], health: { run_at: '2026-10-04T06:07:00Z', ok: s.healthy, failures: [] } },
   }),
   useAdminOnline: () => ({ data: { total: 14, ios: 11, web: 3, guests: 2, people: [] } }),
+  useContentReportCount: () => ({ data: s.newReports }),
   hitPath: (h: { kind: string; id: string }) =>
     h.kind === 'person'
       ? `/admin/people/${h.id}`
@@ -60,6 +62,20 @@ describe('AdminLayout', () => {
     expect(screen.getByText(/14 online \(iOS 11, web 3\)/)).toBeInTheDocument()
     expect(screen.getByText('System nominal')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to your classes' })).toHaveAttribute('href', '#/')
+  })
+
+  it('the Reports rail item carries the count of new reports', () => {
+    s.admin = true
+    s.newReports = 3
+    const { unmount } = render(<AdminLayout />)
+    const link = screen.getByRole('link', { name: 'Reports, 3 new reports' })
+    expect(link).toHaveAttribute('href', '#/admin/reports')
+    expect(link).toHaveTextContent('3')
+    unmount()
+    s.newReports = 0
+    render(<AdminLayout />)
+    expect(screen.getByRole('link', { name: 'Reports' })).toBeInTheDocument()
+    s.newReports = 3
   })
 
   it('says so in words when the last system check failed', () => {
