@@ -380,7 +380,12 @@ class _AnswerReviewState extends State<_AnswerReview> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PfSectionTitle('Review your answers'),
+        // Not PfSectionTitle: its 4 px inset would push the heading off
+        // the left edge the subtitle and the cards share.
+        Semantics(
+          header: true,
+          child: Text('Review your answers', style: theme.textTheme.titleMedium),
+        ),
         const SizedBox(height: PfSpace.xs),
         Text(
           missed.isEmpty
@@ -398,6 +403,13 @@ class _AnswerReviewState extends State<_AnswerReview> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
+            // No side padding, so the label lines up with the cards; the
+            // vertical padding and minimum height keep a 44 px target.
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: PfSpace.sm),
+              minimumSize: const Size(0, 44),
+              alignment: Alignment.centerLeft,
+            ),
             onPressed: () => setState(() => _all = !_all),
             child: Text(
               _all ? 'Show only the ones I missed' : 'Show all answers',
