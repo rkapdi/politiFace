@@ -226,8 +226,9 @@ class _ReportProblemSheetState extends ConsumerState<ReportProblemSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Add a note (optional)',
-                hintText: 'What should it say? Please leave out personal '
-                    'information.',
+                hintText: 'What should it say?',
+                // Always visible, not only while typing.
+                helperText: 'Please leave out personal information.',
               ),
             ),
             if (!canSend) ...[

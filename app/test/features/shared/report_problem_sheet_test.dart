@@ -149,7 +149,8 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.maxLength, kReportNoteMax);
     expect(kReportNoteMax, 500);
-    expect(field.decoration?.hintText, contains('personal information'));
+    expect(field.decoration?.helperText, contains('personal information'));
+    expect(find.text('Please leave out personal information.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'x' * 600);
     await tester.pump();
     final controller =
