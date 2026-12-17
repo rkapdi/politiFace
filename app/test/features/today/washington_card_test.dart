@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:politiface/app/theme/pf_theme.dart';
-import 'package:politiface/app/theme/pf_tokens.dart';
 import 'package:politiface/core/haptics/pf_haptics.dart';
 import 'package:politiface/features/pulse/presentation/action_detail_screen.dart';
 import 'package:politiface/features/pulse/presentation/bill_detail_screen.dart';
 import 'package:politiface/features/today/application/today_providers.dart';
 import 'package:politiface/features/today/domain/washington_story.dart';
+import 'package:politiface/features/today/presentation/washington_art.dart';
 import 'package:politiface/features/today/presentation/washington_card.dart';
 
 const _bill = WashingtonStory(
@@ -82,10 +82,9 @@ void main() {
     expect(tester.getSize(find.byType(WashingtonCard)).height, 0);
   });
 
-  testWidgets('a story with no portrait says its kind in words',
-      (tester) async {
+  testWidgets('a story says its kind in words', (tester) async {
     await tester.pumpWidget(
-      _app(const WashingtonLead(story: _bill, portrait: null, storiesToday: 3)),
+      _app(const WashingtonLead(story: _bill, storiesToday: 3)),
     );
     await tester.pump();
 
@@ -96,14 +95,13 @@ void main() {
     expect(find.byType(Image), findsNothing);
   });
 
-  testWidgets('it is one button for a screen reader, and names who is shown',
+  testWidgets('it is one button for a screen reader, and names no one',
       (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       _app(
         const WashingtonLead(
           story: _order,
-          portrait: WashingtonPortrait(asset: 'missing.jpg', large: true),
           storiesToday: 1,
         ),
       ),
@@ -116,35 +114,30 @@ void main() {
     expect(
       data.label,
       'Today in Washington. Executive. An order on federal hiring. '
-      'Executive order, Nov 14. Pictured: Pat Example. Opens the story.',
+      'Executive order, Nov 14. Opens the story.',
     );
     handle.dispose();
   });
 
-  testWidgets('the headline over a photo is light on a dark band in both '
+  testWidgets(
+      'every story gets the drawn building, never a photo, in both '
       'themes', (tester) async {
     for (final theme in [buildLightTheme(), buildDarkTheme()]) {
-      await tester.pumpWidget(
-        _app(
-          const WashingtonLead(
-            story: _order,
-            portrait: WashingtonPortrait(asset: 'missing.jpg', large: true),
-            storiesToday: 1,
-          ),
-          theme: theme,
-        ),
-      );
-      await tester.pump();
-      final title = tester.widget<Text>(
-        find.text('An order on federal hiring'),
-      );
-      expect(title.style?.color, PfColors.dark.ink);
+      for (final story in [_bill, _order]) {
+        await tester.pumpWidget(
+          _app(WashingtonLead(story: story, storiesToday: 1), theme: theme),
+        );
+        await tester.pump();
+        expect(find.byType(WashingtonArt), findsOneWidget);
+        expect(find.byType(Image), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
     }
   });
 
   testWidgets('tapping a bill opens its detail screen', (tester) async {
     await tester.pumpWidget(
-      _app(const WashingtonLead(story: _bill, portrait: null, storiesToday: 1)),
+      _app(const WashingtonLead(story: _bill, storiesToday: 1)),
     );
     await tester.pump();
     await tester.tap(find.byType(WashingtonStoryCard));
@@ -161,7 +154,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       _app(
-        const WashingtonLead(story: _order, portrait: null, storiesToday: 1),
+        const WashingtonLead(story: _order, storiesToday: 1),
       ),
     );
     await tester.pump();
@@ -178,7 +171,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
-      _app(const WashingtonLead(story: _bill, portrait: null, storiesToday: 2)),
+      _app(const WashingtonLead(story: _bill, storiesToday: 2)),
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
