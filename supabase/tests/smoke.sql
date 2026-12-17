@@ -3552,7 +3552,6 @@ begin
   end if;
 end $$;
 
-end $$;
 
 -- ── admin operating picture ────────────────────────────────────────────────
 -- Refused for a student, allowed for an admin, never reachable by anon.
@@ -3991,6 +3990,381 @@ begin
     raise exception 'FAIL: delete left enrolments without a class';
   end if;
 end $$;
+
+-- ── content reports (20261217000100) ───────────────────────────────────────
+-- Nobody reaches the table directly; signed-out and anonymous callers are
+-- refused; a repeat returns the same ticket; 10 an hour; holds; Today's 5
+-- skips held questions; admin queue, status and hold are admin-only and
+-- audited; the alert throttle is service-role only.
+reset role;
+select q.id::text as cr_q1 from public.questions q
+ where q.cohort_id is null and q.review_status = 'published'
+ order by q.id limit 1 \gset
+select set_config('app.cr_q1', :'cr_q1', false) \g /dev/null
+
+set role anon;
+set app.test_uid = '';
+do $$
+begin
+  begin
+    perform public.submit_content_report('question', 'x', 'wrong_fact');
+    raise exception 'FAIL: anon filed a content report';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform 1 from public.content_reports;
+    raise exception 'FAIL: anon read content_reports';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  -- Which items are held is public; who reported is not.
+  perform 1 from public.content_holds();
+end $$;
+
+set role authenticated;
+set app.test_uid = '';
+do $$
+begin
+  begin
+    perform public.submit_content_report('question', 'x', 'wrong_fact');
+    raise exception 'FAIL: a signed-out caller filed a content report';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like '%sign in%' then
+      raise exception 'FAIL: signed-out report raised the wrong error: %', sqlerrm;
+    end if;
+  end;
+end $$;
+
+set app.test_uid = :s1_uid;
+set app.test_jwt = '{"is_anonymous": true}';
+do $$
+begin
+  begin
+    perform public.submit_content_report('question', 'x', 'wrong_fact');
+    raise exception 'FAIL: an anonymous session filed a content report';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+end $$;
+set app.test_jwt = '';
+
+do $$
+declare
+  v_q   text := current_setting('app.cr_q1', true);
+  v_id  uuid;
+  v_id2 uuid;
+begin
+  -- No direct access, even signed in.
+  begin
+    perform 1 from public.content_reports;
+    raise exception 'FAIL: a student read content_reports directly';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    insert into public.content_reports (content_type, content_id, reason)
+    values ('question', 'direct', 'wrong_fact');
+    raise exception 'FAIL: a student inserted into content_reports directly';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+
+  -- Bad input is refused.
+  begin
+    perform public.submit_content_report('party', 'x', 'wrong_fact');
+    raise exception 'FAIL: accepted an unknown content type';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.submit_content_report('question', 'x', 'biased_against_me');
+    raise exception 'FAIL: accepted an unknown reason';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.submit_content_report('question', '   ', 'wrong_fact');
+    raise exception 'FAIL: accepted an empty content id';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.submit_content_report('question', 'x', 'wrong_fact', repeat('a', 501));
+    raise exception 'FAIL: accepted a note over 500 characters';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+
+  v_id := public.submit_content_report('question', v_q, 'wrong_answer',
+    'The answer key says B but the text says C.', 'abc123', 'practice', '1.3.5+39');
+  if v_id is null then raise exception 'FAIL: submit returned no id'; end if;
+  -- The same person again: the same ticket, no error.
+  v_id2 := public.submit_content_report('question', v_q, 'wrong_fact');
+  if v_id2 <> v_id then
+    raise exception 'FAIL: a repeat report made a second ticket';
+  end if;
+  perform set_config('app.cr_s1_report', v_id::text, false);
+
+  -- One person is not enough to hold an item.
+  if exists (select 1 from public.content_holds() h
+              where h.content_type = 'question' and h.content_id = v_q) then
+    raise exception 'FAIL: one report held the item';
+  end if;
+end $$;
+
+-- The row is as filed: reporter from the session, top priority, new.
+reset role;
+do $$
+declare r public.content_reports%rowtype;
+begin
+  select * into r from public.content_reports
+   where id = current_setting('app.cr_s1_report')::uuid;
+  if r.reporter <> '00000000-0000-0000-0000-000000000001'
+     or r.priority <> 'p0' or r.status <> 'new'
+     or r.surface <> 'practice' or r.content_version <> 'abc123' then
+    raise exception 'FAIL: the stored report is wrong: %', row_to_json(r);
+  end if;
+  if (select count(*) from public.content_reports) <> 1 then
+    raise exception 'FAIL: expected exactly one report row';
+  end if;
+end $$;
+
+-- A second person: now the item is held.
+set role authenticated;
+set app.test_uid = :s2_uid;
+do $$
+declare v_q text := current_setting('app.cr_q1', true);
+begin
+  perform public.submit_content_report('explanation', v_q, 'source_mismatch');
+  if exists (select 1 from public.content_holds() h
+              where h.content_type = 'question' and h.content_id = v_q) then
+    raise exception 'FAIL: reports on different types were pooled';
+  end if;
+  perform public.submit_content_report('question', v_q, 'wrong_fact');
+  if not exists (select 1 from public.content_holds() h
+                  where h.content_type = 'question' and h.content_id = v_q) then
+    raise exception 'FAIL: two people reporting did not hold the item';
+  end if;
+end $$;
+
+-- Ten an hour per person; a repeat still answers at the limit.
+set app.test_uid = :s1_uid;
+do $$
+declare
+  i int;
+  v_q text := current_setting('app.cr_q1', true);
+begin
+  for i in 1..9 loop
+    perform public.submit_content_report('vocabulary', 'term-' || i, 'unclear');
+  end loop;
+  begin
+    perform public.submit_content_report('vocabulary', 'term-10', 'unclear');
+    raise exception 'FAIL: an 11th report in an hour was accepted';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like '%too many reports%' then
+      raise exception 'FAIL: rate limit raised the wrong error: %', sqlerrm;
+    end if;
+  end;
+  if public.submit_content_report('question', v_q, 'other')
+     <> current_setting('app.cr_s1_report')::uuid then
+    raise exception 'FAIL: a repeat at the limit did not return the ticket';
+  end if;
+end $$;
+
+-- Today's 5 never picks a held question.
+reset role;
+do $$
+declare
+  v_day  date := app.daily_five_day() + 40;
+  v_set  uuid[];
+  v_next uuid[];
+begin
+  v_set := app.daily_five_set(v_day);
+  delete from app.daily_five_sets where day = v_day;
+  insert into app.content_item_holds (content_type, content_id)
+  values ('question', v_set[1]::text);
+  v_next := app.daily_five_set(v_day);
+  if v_set[1] = any (v_next) then
+    raise exception 'FAIL: Today''s 5 picked a held question';
+  end if;
+  if cardinality(v_next) <> 5 then
+    raise exception 'FAIL: holding one question broke the daily five';
+  end if;
+  delete from app.daily_five_sets where day = v_day;
+  delete from app.content_item_holds where content_id = v_set[1]::text;
+
+  -- The reported-by-two question is held as well.
+  if exists (select 1 from unnest(app.daily_five_set(v_day + 1)) x
+              where x::text = current_setting('app.cr_q1')) then
+    raise exception 'FAIL: Today''s 5 picked a question two people reported';
+  end if;
+  delete from app.daily_five_sets where day = v_day + 1;
+end $$;
+
+-- Admin tools are refused to a student.
+set role authenticated;
+set app.test_uid = :s1_uid;
+do $$
+begin
+  begin
+    perform public.admin_content_reports();
+    raise exception 'FAIL: a student read the report queue';
+  exception when others then
+    if sqlerrm like 'FAIL:%' then raise; end if;
+    if sqlerrm not like '%admin only%' then
+      raise exception 'FAIL: queue raised the wrong error: %', sqlerrm;
+    end if;
+  end;
+  begin
+    perform public.admin_content_report_count();
+    raise exception 'FAIL: a student read the report count';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.admin_set_content_report_status(
+      current_setting('app.cr_s1_report')::uuid, 'not_an_error');
+    raise exception 'FAIL: a student resolved a report';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.admin_set_content_hold('question', 'x', true);
+    raise exception 'FAIL: a student held an item';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+  begin
+    perform public.content_report_alert_claim(
+      current_setting('app.cr_s1_report')::uuid);
+    raise exception 'FAIL: a student called the alert claim';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+end $$;
+
+set app.test_uid = :f_uid;   -- an admin
+do $$
+declare
+  v_q    text := current_setting('app.cr_q1', true);
+  v_rep  uuid := current_setting('app.cr_s1_report')::uuid;
+  r      jsonb;
+  it     jsonb;
+begin
+  if public.admin_content_report_count() <> 12 then
+    raise exception 'FAIL: expected 12 new reports, got %',
+      public.admin_content_report_count();
+  end if;
+  r := public.admin_content_reports();
+  if jsonb_array_length(r -> 'items') <> 12 or (r -> 'counts' ->> 'new')::int <> 12 then
+    raise exception 'FAIL: queue size or counts wrong: %', r -> 'counts';
+  end if;
+  -- Newest first.
+  if (r -> 'items' -> 0 ->> 'created_at')::timestamptz
+     < (r -> 'items' -> 11 ->> 'created_at')::timestamptz then
+    raise exception 'FAIL: the queue is not newest first';
+  end if;
+  select e into it from jsonb_array_elements(r -> 'items') e where (e ->> 'id')::uuid = v_rep;
+  if (it ->> 'reporters')::int <> 2 or (it ->> 'open_reporters')::int <> 2
+     or not (it ->> 'held')::boolean or (it ->> 'on_hold')::boolean
+     or it ->> 'label' is null or it ->> 'priority' <> 'p0' then
+    raise exception 'FAIL: queue item is wrong: %', it;
+  end if;
+  if it ? 'reporter' then
+    raise exception 'FAIL: the queue exposes who reported';
+  end if;
+  if jsonb_array_length(public.admin_content_reports('fixed') -> 'items') <> 0 then
+    raise exception 'FAIL: the fixed filter returned open reports';
+  end if;
+  begin
+    perform public.admin_content_reports('closed');
+    raise exception 'FAIL: accepted an unknown status filter';
+  exception when others then if sqlerrm like 'FAIL:%' then raise; end if;
+  end;
+
+  -- In review, then fixed for every open report on the item.
+  r := public.admin_set_content_report_status(v_rep, 'in_review');
+  if r ->> 'status' <> 'in_review' or r ->> 'resolved_at' is not null then
+    raise exception 'FAIL: in_review is wrong: %', r;
+  end if;
+  r := public.admin_set_content_report_status(v_rep, 'fixed',
+         'Answer key corrected.', true);
+  if r ->> 'status' <> 'fixed' or r ->> 'resolved_at' is null
+     or (r ->> 'updated')::int <> 2 then
+    raise exception 'FAIL: fixing the item is wrong: %', r;
+  end if;
+  if exists (select 1 from public.content_holds() h
+              where h.content_type = 'question' and h.content_id = v_q) then
+    raise exception 'FAIL: a fixed item is still held';
+  end if;
+  if (select count(*) from public.admin_audit_list('content_report_status', 50)) <> 2 then
+    raise exception 'FAIL: status changes were not audited';
+  end if;
+
+  -- Reopening clears who resolved it.
+  r := public.admin_set_content_report_status(v_rep, 'new');
+  if r ->> 'resolved_at' is not null then
+    raise exception 'FAIL: reopening kept resolved_at: %', r;
+  end if;
+  perform public.admin_set_content_report_status(v_rep, 'not_an_error', 'Checked.');
+
+  -- An admin hold, then release.
+  r := public.admin_set_content_hold('pulse_story', 'story-1', true, 'Checking dates.');
+  if not (r ->> 'held')::boolean then
+    raise exception 'FAIL: an admin hold did not hold: %', r;
+  end if;
+  if not exists (select 1 from public.content_holds() h
+                  where h.content_type = 'pulse_story' and h.content_id = 'story-1') then
+    raise exception 'FAIL: content_holds misses the admin hold';
+  end if;
+  r := public.admin_set_content_hold('pulse_story', 'story-1', false);
+  if (r ->> 'held')::boolean then
+    raise exception 'FAIL: release left the item held: %', r;
+  end if;
+  if (select count(*) from public.admin_audit_list(null, 50) x
+       where x.action in ('content_hold', 'content_release')) <> 2 then
+    raise exception 'FAIL: hold and release were not audited';
+  end if;
+end $$;
+
+-- The alert throttle: service role only, one per item per 10 minutes,
+-- 30 an hour, and it addresses every admin device.
+reset role;
+insert into public.push_tokens (user_id, token)
+values (:f_uid, 'admin-device-token-0000000000000000000000'),
+       (:s1_uid, 'student-device-token-000000000000000000000');
+set role service_role;
+do $$
+declare
+  v_rep uuid := current_setting('app.cr_s1_report')::uuid;
+  r jsonb;
+begin
+  r := public.content_report_alert_claim(v_rep);
+  if not (r ->> 'send')::boolean or r ->> 'reason' <> 'wrong_answer'
+     or r ->> 'content_type' <> 'question' then
+    raise exception 'FAIL: first alert claim is wrong: %', r;
+  end if;
+  if r -> 'tokens' <> '["admin-device-token-0000000000000000000000"]'::jsonb then
+    raise exception 'FAIL: alert must go to admin devices only: %', r -> 'tokens';
+  end if;
+  r := public.content_report_alert_claim(v_rep);
+  if (r ->> 'send')::boolean or r ->> 'reason' <> 'item throttled' then
+    raise exception 'FAIL: a second alert for the item inside 10 minutes: %', r;
+  end if;
+  r := public.content_report_alert_claim('00000000-0000-0000-0000-0000000000ff');
+  if (r ->> 'send')::boolean then
+    raise exception 'FAIL: claimed an alert for no report';
+  end if;
+end $$;
+reset role;
+insert into app.content_report_alerts (content_type, content_id)
+select 'other', 'filler-' || g from generate_series(1, 30) g;
+select set_config('app.cr_term1', (select id::text from public.content_reports
+                                    where content_id = 'term-1'), false) \g /dev/null
+set role service_role;
+do $$
+declare r jsonb;
+begin
+  r := public.content_report_alert_claim(current_setting('app.cr_term1')::uuid);
+  if (r ->> 'send')::boolean or r ->> 'reason' <> 'hourly cap' then
+    raise exception 'FAIL: the hourly cap did not hold: %', r;
+  end if;
+end $$;
+reset role;
+delete from app.content_report_alerts;
+delete from public.push_tokens
+ where token in ('admin-device-token-0000000000000000000000',
+                 'student-device-token-000000000000000000000');
 
 reset role;
 select 'SMOKE TEST PASSED' as result;
