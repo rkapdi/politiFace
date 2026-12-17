@@ -324,7 +324,7 @@ class PulseLiveService {
 
   final HttpClient _client;
 
-  static const _userAgent = 'politiface-app (rkapdi4@gmail.com)';
+  static const _userAgent = 'politiface-app (+https://politiface.app)';
 
   // The timeout wraps the whole request, not just `close()`: a black-holed
   // connection can hang on `getUrl` (connect) or on reading the response
@@ -379,7 +379,7 @@ class PulseLiveService {
     if (uri == null) {
       throw ArgumentError.value(publicUrl, 'publicUrl', 'not a known page');
     }
-    // A plain client name: the contact address in [_userAgent] is there
+    // A plain client name: the contact link in [_userAgent] is there
     // for the Federal Register's API and is not sent anywhere else.
     final html = await _fetchText(uri, userAgent: 'politiface-app')
         .timeout(const Duration(seconds: 15));

@@ -33,7 +33,7 @@ FIELDS = [
     "executive_order_number", "title", "signing_date", "president",
     "html_url", "citation", "document_number", "abstract",
 ]
-USER_AGENT = "politiface-content-pipeline (rkapdi4@gmail.com)"
+USER_AGENT = "politiface-content-pipeline (+https://politiface.app)"
 
 
 def fetch(since: str) -> list[dict]:

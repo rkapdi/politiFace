@@ -34,7 +34,7 @@ import yaml
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "content" / "atlas" / "recent_bills.yaml"
-USER_AGENT = "politiface-content-pipeline (rkapdi4@gmail.com)"
+USER_AGENT = "politiface-content-pipeline (+https://politiface.app)"
 
 BILL_TYPE_SLUGS = {
     "HR": "house-bill", "S": "senate-bill",
