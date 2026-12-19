@@ -12,5 +12,8 @@ class FakeSoundService extends SoundService {
   Future<void> init() async {}
 
   @override
+  Future<void> loadDuel() async {}
+
+  @override
   void play(SoundEffect effect) => played.add(effect);
 }

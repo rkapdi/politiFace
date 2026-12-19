@@ -19,6 +19,19 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: ios-duel
+  date: 2026-12-19
+  platform: iOS
+  version: 1.4.0
+  build: 42
+  title: Duel against Quill
+  items:
+    - Duel is a best-of-three fight against Quill, a practice bot that adjusts to your level. Find it on the Learn tab.
+    - Right answers land hits, chains hit harder, and a full Gavel earns one big question.
+    - You can play with the standard clock, double time, or no clock at all.
+    - After a duel you can review every question with its answer and source, and report anything that looks wrong.
+    - Duels never cost you your streak and do not count toward exam readiness.
+
 - id: ios-report-a-problem
   date: 2026-12-17
   platform: iOS

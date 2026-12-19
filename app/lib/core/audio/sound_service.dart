@@ -1,6 +1,6 @@
 // lib/core/audio/sound_service.dart
 //
-// Seven short UI sounds. Screens do not call this directly: they name a
+// Seven short UI sounds, plus the Duel set (loaded only when Duel opens). Screens do not call this directly: they name a
 // moment through PfFeedback (core/feedback/pf_feedback.dart), which plays
 // the matching sound and haptic together. The sounds
 // were made by the founders for Politiface (Oct 2026), trimmed and
@@ -41,14 +41,70 @@ enum SoundEffect {
 
   /// Streak milestone: a day-streak milestone, or several right answers in
   /// a row (rimshot).
-  streak('streak.wav', 820);
+  streak('streak.wav', 820),
 
-  const SoundEffect(this.file, this.lengthMs);
+  // ---- Duel (built by scripts/build_duel_sounds.py) ----
+
+  /// A round is called (bell).
+  duelRound('duel_round.wav', 1087, onDemand: true),
+
+  /// "Take the floor!"
+  duelFloor('duel_floor.wav', 382, onDemand: true),
+
+  /// An answer locked in.
+  duelLock('duel_lock.wav', 141, onDemand: true),
+
+  /// One of the last seconds on the clock.
+  duelTick('duel_tick.wav', 155, onDemand: true),
+
+  /// A point lands. The impact is [duelImpactMs] into the file.
+  duelHit('duel_hit.wav', 630, onDemand: true),
+
+  /// A fast point lands.
+  duelHitSnap('duel_hit_snap.wav', 450, onDemand: true),
+
+  /// A wrong answer.
+  duelStumble('duel_stumble.wav', 896, onDemand: true),
+
+  /// Three or more right in a row.
+  duelChain('duel_chain.wav', 431, onDemand: true),
+
+  /// The Gavel is full.
+  duelGavelReady('duel_gavel_ready.wav', 401, onDemand: true),
+
+  /// The Gavel is raised.
+  duelGavelDrop('duel_gavel_drop.wav', 501, onDemand: true),
+
+  /// The Gavel lands.
+  duelGavelLand('duel_gavel_land.wav', 1461, onDemand: true),
+
+  /// The last hit of a round.
+  duelKo('duel_ko.wav', 1146, onDemand: true),
+
+  /// The clock ran out.
+  duelTime('duel_time.wav', 399, onDemand: true),
+
+  /// Quickfire or a tiebreak begins.
+  duelQuickfire('duel_quickfire.wav', 211, onDemand: true),
+
+  /// The duel is won.
+  duelWin('duel_win.wav', 2600, onDemand: true),
+
+  /// The duel is lost.
+  duelLose('duel_lose.wav', 811, onDemand: true);
+
+  const SoundEffect(this.file, this.lengthMs, {this.onDemand = false});
   final String file;
 
   /// Length of the recording in milliseconds, rounded up. PfFeedback uses
   /// it to keep two celebration sounds from playing on top of each other.
   final int lengthMs;
+
+  /// Loaded when Duel opens instead of at launch.
+  final bool onDemand;
+
+  /// How far into a Duel hit the impact sits; the swing comes first.
+  static const duelImpactMs = 180;
 
   /// Asset path relative to the audioplayers asset prefix (`assets/`).
   String get assetPath => 'audio/$file';
@@ -67,6 +123,7 @@ class SoundService {
   bool enabled = true;
 
   bool _initStarted = false;
+  bool _duelLoading = false;
   final Map<SoundEffect, AudioPool> _pools = {};
 
   /// Warm up the audio session and preload every effect so the first real
@@ -93,13 +150,7 @@ class SoundService {
         ),
       );
       for (final effect in SoundEffect.values) {
-        _pools[effect] = await AudioPool.createFromAsset(
-          path: effect.assetPath,
-          maxPlayers:
-              (effect == SoundEffect.correct || effect == SoundEffect.incorrect)
-                  ? 2
-                  : 1,
-        );
+        if (!effect.onDemand) await _load(effect);
       }
     } on Object catch (e) {
       // No plugin (widget tests), asset missing, or session failure:
@@ -107,6 +158,32 @@ class SoundService {
       debugPrint('[sound] init failed, sounds disabled: $e');
       _pools.clear();
     }
+  }
+
+  Future<void> _load(SoundEffect effect) async {
+    _pools[effect] = await AudioPool.createFromAsset(
+      path: effect.assetPath,
+      maxPlayers:
+          (effect == SoundEffect.correct || effect == SoundEffect.incorrect)
+              ? 2
+              : 1,
+    );
+  }
+
+  /// Loads the Duel set. Safe to call each time Duel opens: it loads only
+  /// what is missing. Never throws; a sound that will not load is silent.
+  Future<void> loadDuel() async {
+    if (_duelLoading) return;
+    _duelLoading = true;
+    for (final effect in SoundEffect.values) {
+      if (!effect.onDemand || _pools.containsKey(effect)) continue;
+      try {
+        await _load(effect);
+      } on Object catch (e) {
+        debugPrint('[sound] ${effect.name} unavailable: $e');
+      }
+    }
+    _duelLoading = false;
   }
 
   /// Fire-and-forget playback. Synchronous, never throws, never awaited in
