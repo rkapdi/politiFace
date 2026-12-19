@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:politiface/core/database/drift/app_database.dart';
 import 'package:politiface/features/notifications/data/push_service.dart';
 import 'package:politiface/features/settings/data/settings_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthRetryableFetchException, PostgrestException;
 
 class RegisterCall {
   RegisterCall({required this.token, required this.environment});
@@ -17,11 +21,15 @@ class FakePushTokenApi implements PushTokenApi {
   final registered = <RegisterCall>[];
   final unregistered = <String>[];
 
+  /// Thrown by the next [register] calls while set.
+  Object? failure;
+
   @override
   Future<void> register({
     required String token,
     required String environment,
   }) async {
+    if (failure case final error?) throw error;
     registered.add(RegisterCall(token: token, environment: environment));
   }
 
@@ -194,5 +202,67 @@ void main() {
 
     expect(api.registered, isEmpty);
     expect(permissionRequests, 1);
+  });
+
+  group('a registration that does not get through', () {
+    for (final error in <Object>[
+      // Sentry FLUTTER-4: iOS suspended the app mid-request.
+      ClientException('Bad file descriptor'),
+      // FLUTTER-3: the same, waking after the token ran out.
+      const PostgrestException(message: 'JWT expired', code: 'PGRST303'),
+      // FLUTTER-2.
+      AuthRetryableFetchException(),
+    ]) {
+      test('is tried again later: ${error.runtimeType}', () async {
+        final svc = service();
+        api.failure = error;
+        await svc.onSignedIn();
+        expect(await db.metaDao.get('push.last_token'), isNull);
+
+        api.failure = null;
+        await svc.retryIfNeeded();
+        expect(api.registered.single.token, 'a' * 64);
+
+        // Once it is through, coming back to the app does not repeat it.
+        await svc.retryIfNeeded();
+        expect(api.registered, hasLength(1));
+      });
+    }
+
+    test('is not retried after signing out', () async {
+      final svc = service();
+      api.failure = ClientException('offline');
+      await svc.onSignedIn();
+      await svc.onSignedOut();
+      api.failure = null;
+      await svc.retryIfNeeded();
+      expect(api.registered, isEmpty);
+    });
+
+    test('a fault in the request itself is still reported', () async {
+      api.failure = const PostgrestException(message: 'bad', code: '42883');
+      await expectLater(service().onSignedIn(), throwsA(api.failure));
+    });
+  });
+
+  // Tapping a server-sent alert with the app running used to open the app
+  // and go nowhere: only a cold start read the route.
+  test('a tapped server alert reaches the app as a route', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final bridge = PushChannelBridge.instance;
+    final opened = <String>[];
+    bridge.onOpenRoute = opened.add;
+    addTearDown(() => bridge.onOpenRoute = null);
+    await bridge.takeLaunchRoute(); // startup; begins listening
+
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+      'app.politiface/push',
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('openRoute', '/pulse?alert=eo:14420'),
+      ),
+      (_) {},
+    );
+    expect(opened, ['/pulse?alert=eo:14420']);
   });
 }

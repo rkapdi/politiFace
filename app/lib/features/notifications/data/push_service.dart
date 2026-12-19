@@ -23,6 +23,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../../core/database/drift/app_database.dart';
 import '../../../core/sync/supabase_config.dart';
+import '../../../core/sync/transient_error.dart';
 import '../../settings/data/settings_service.dart';
 import 'notification_service.dart';
 
@@ -77,7 +78,19 @@ class PushChannelBridge {
   /// startup wires it (a push landing in that narrow cold-start window is
   /// a rare race; the belt-and-braces foreground check in main.dart's
   /// bootstrap covers it) and in tests, which never touch this bridge.
-  Future<bool> Function()? onSilentPush;
+  Future<bool> Function()? get onSilentPush => _onSilentPush;
+  Future<bool> Function()? _onSilentPush;
+  set onSilentPush(Future<bool> Function()? handler) {
+    _onSilentPush = handler;
+    // Start listening now: the push that launched the app in the background
+    // is already queued on the channel, and nothing else may ever call in.
+    if (handler != null) _ensureHandler();
+  }
+
+  /// Opens the route of a server-sent alert tapped while the app is
+  /// running. Set by main.dart. (A tap that starts the app is collected
+  /// with [takeLaunchRoute] instead.)
+  void Function(String route)? onOpenRoute;
 
   Stream<String> get onTokenRefresh {
     _ensureHandler();
@@ -90,9 +103,10 @@ class PushChannelBridge {
     return (token == null || token.isEmpty) ? null : token;
   }
 
-  /// One-shot: the deep-link route from a visible push notification that
-  /// launched the app cold (AppDelegate stashes it from launchOptions).
-  /// Null when the app started any other way, or off iOS.
+  /// One-shot: the deep-link route from a notification that launched the
+  /// app cold. Null when the app started any other way, or off iOS. Call it
+  /// on every start: AppDelegate sends later taps to [onOpenRoute] only once
+  /// this has been asked.
   Future<String?> takeLaunchRoute() async {
     _ensureHandler();
     try {
@@ -114,6 +128,10 @@ class PushChannelBridge {
       case 'apnsToken':
         final token = call.arguments as String?;
         if (token != null && token.isNotEmpty) _tokenController.add(token);
+        return null;
+      case 'openRoute':
+        final route = call.arguments as String?;
+        if (route != null && route.isNotEmpty) onOpenRoute?.call(route);
         return null;
       case 'silentPush':
         final handler = onSilentPush;
@@ -177,6 +195,9 @@ class PushService {
 
   StreamSubscription<String>? _refreshSub;
 
+  /// The last registration did not reach the server.
+  bool _retryRegistration = false;
+
   /// Backend configured, and the Washington Watch master switch on. Signed-
   /// in-ness is the caller's job (onSignedIn / onSignedOut below).
   Future<bool> _eligible() async {
@@ -202,13 +223,32 @@ class PushService {
   }
 
   Future<void> _registerToken(String token) async {
-    await _api.register(token: token, environment: environment);
+    _retryRegistration = true;
+    try {
+      await _api.register(token: token, environment: environment);
+    } catch (e) {
+      // Offline, or iOS suspended the app mid-request: [retryIfNeeded] has
+      // another go. Anything else is a fault worth hearing about.
+      if (isTransientNetworkError(e)) return;
+      rethrow;
+    }
+    _retryRegistration = false;
     await _db.metaDao.set(_kLastToken, token);
+  }
+
+  /// Call when the app returns to the foreground or the session is renewed.
+  /// Registers again if the last attempt failed; otherwise does nothing.
+  Future<void> retryIfNeeded() async {
+    if (!_retryRegistration) return;
+    if (!await _eligible()) return;
+    final token = await _tokenSource.currentToken();
+    if (token != null) await _registerToken(token);
   }
 
   /// Call on sign-out: best-effort unregisters the last known token so the
   /// server stops holding a handle tied to no active session.
   Future<void> onSignedOut() async {
+    _retryRegistration = false;
     await _refreshSub?.cancel();
     _refreshSub = null;
     if (!_configured) return;

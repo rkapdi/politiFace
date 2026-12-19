@@ -18,12 +18,19 @@ import workmanager
   private static let pushChannelName = "app.politiface/push"
   private var pushChannel: FlutterMethodChannel?
   private var lastApnsToken: String?
-  // Route from a visible-push tap that launched the app cold. Warm taps
-  // ride flutter_local_notifications' delegate (the alert payload carries
-  // a top-level "payload" route string it understands); cold-start taps
-  // arrive only through launchOptions, so they are stashed here for Dart
-  // to collect during startup.
+  // Routes from tapped notifications. Local notifications are handled by
+  // flutter_local_notifications. It ignores the alerts our server sends
+  // (they lack the fields it marks its own with), so those come through
+  // openRoute(from:): kept here until Dart collects the launch route during
+  // startup ("takeLaunchRoute"), and sent straight to it after that.
   private var pendingLaunchRoute: String?
+  private var launchRouteTaken = false
+
+  // The app's one Flutter engine. It is started at launch and belongs to the
+  // app, not to a window, because iOS also launches the app in the
+  // background with no window at all (a silent push), and Dart has to run
+  // then too. SceneDelegate attaches it to a window when there is one.
+  private let flutterEngine = FlutterEngine(name: "politiface")
 
   // Haptics bridge (see lib/core/haptics/pf_haptic_stream.dart): the soft
   // "thinking" pulse and the light ticks that follow a number counting up.
@@ -39,7 +46,10 @@ import workmanager
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
+    flutterEngine.run()
+    GeneratedPluginRegistrant.register(with: flutterEngine)
+    setUpPushChannel()
+    setUpHapticsChannel()
 
     // Notification taps (and showing a notification while the app is
     // open) reach flutter_local_notifications only through the
@@ -52,89 +62,6 @@ import workmanager
     // finishes, or a tap that launches the app is lost.
     UNUserNotificationCenter.current().delegate =
       self as? UNUserNotificationCenterDelegate
-
-    if let remote =
-      launchOptions?[UIApplication.LaunchOptionsKey.remoteNotification]
-        as? [AnyHashable: Any] {
-      pendingLaunchRoute =
-        (remote["payload"] as? String) ?? (remote["route"] as? String)
-    }
-
-    if let controller = window?.rootViewController as? FlutterViewController {
-      let channel = FlutterMethodChannel(
-        name: AppDelegate.pushChannelName,
-        binaryMessenger: controller.binaryMessenger
-      )
-      channel.setMethodCallHandler { [weak self] call, result in
-        switch call.method {
-        case "getApnsToken":
-          // Answers with whatever token has been seen so far (nil if
-          // registration hasn't completed yet); PushService re-checks on
-          // its next activation rather than blocking on this.
-          result(self?.lastApnsToken)
-        case "takeLaunchRoute":
-          // One-shot: the route from a cold-start notification tap.
-          result(self?.pendingLaunchRoute)
-          self?.pendingLaunchRoute = nil
-        default:
-          result(FlutterMethodNotImplemented)
-        }
-      }
-      pushChannel = channel
-
-      let haptics = FlutterMethodChannel(
-        name: AppDelegate.hapticsChannelName,
-        binaryMessenger: controller.binaryMessenger
-      )
-      haptics.setMethodCallHandler { [weak self] call, result in
-        guard let engine = self?.hapticEngine else {
-          result(false)
-          return
-        }
-        let args = call.arguments as? [String: Any] ?? [:]
-        func number(_ key: String, _ fallback: Double) -> Double {
-          (args[key] as? NSNumber)?.doubleValue ?? fallback
-        }
-        // Every call answers true when the haptic was handed to the
-        // engine and false when it could not be (no haptic hardware, or
-        // the engine would not start), so Dart can fall back to a plain
-        // tap. Nothing here ever throws to Dart.
-        switch call.method {
-        case "isSupported":
-          result(engine.isSupported)
-        case "startThinking":
-          result(engine.startThinking(
-            intensity: Float(number("intensity", 0.45)),
-            period: number("period", 0.9),
-            hold: number("hold", 2.5),
-            fade: number("fade", 1.5)
-          ))
-        case "stopThinking":
-          engine.stopThinking()
-          result(true)
-        case "tick":
-          result(engine.tick(
-            intensity: Float(number("intensity", 0.4)),
-            sharpness: Float(number("sharpness", 0.5))
-          ))
-        case "playPattern":
-          let events = args["events"] as? [[String: Any]] ?? []
-          result(engine.playPattern(events.map { event in
-            (
-              time: (event["t"] as? NSNumber)?.doubleValue ?? 0,
-              intensity: (event["i"] as? NSNumber)?.floatValue ?? 0.4,
-              sharpness: (event["s"] as? NSNumber)?.floatValue ?? 0.5
-            )
-          }))
-        case "stopPattern":
-          engine.stopPattern()
-          result(true)
-        default:
-          result(FlutterMethodNotImplemented)
-        }
-      }
-      hapticsChannel = haptics
-    }
 
     // Washington Watch: register the BGAppRefresh handler for the task id
     // declared in Info.plist's BGTaskSchedulerPermittedIdentifiers. Apple
@@ -163,6 +90,138 @@ import workmanager
     application.registerForRemoteNotifications()
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  private func setUpPushChannel() {
+    let channel = FlutterMethodChannel(
+      name: AppDelegate.pushChannelName,
+      binaryMessenger: flutterEngine.binaryMessenger
+    )
+    channel.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "getApnsToken":
+        // Answers with whatever token has been seen so far (nil if
+        // registration hasn't completed yet); PushService re-checks on
+        // its next activation rather than blocking on this.
+        result(self?.lastApnsToken)
+      case "takeLaunchRoute":
+        // One-shot: the route from a cold-start notification tap.
+        result(self?.pendingLaunchRoute)
+        self?.pendingLaunchRoute = nil
+        self?.launchRouteTaken = true
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    // Messages sent before Dart is listening are queued, one per channel by
+    // default. On a launch caused by a silent push, the device token arrives
+    // in the same moment and would push the silent push out of that queue.
+    channel.resizeBuffer(8)
+    pushChannel = channel
+  }
+
+  private func setUpHapticsChannel() {
+    let haptics = FlutterMethodChannel(
+      name: AppDelegate.hapticsChannelName,
+      binaryMessenger: flutterEngine.binaryMessenger
+    )
+    haptics.setMethodCallHandler { [weak self] call, result in
+      guard let engine = self?.hapticEngine else {
+        result(false)
+        return
+      }
+      let args = call.arguments as? [String: Any] ?? [:]
+      func number(_ key: String, _ fallback: Double) -> Double {
+        (args[key] as? NSNumber)?.doubleValue ?? fallback
+      }
+      // Every call answers true when the haptic was handed to the
+      // engine and false when it could not be (no haptic hardware, or
+      // the engine would not start), so Dart can fall back to a plain
+      // tap. Nothing here ever throws to Dart.
+      switch call.method {
+      case "isSupported":
+        result(engine.isSupported)
+      case "startThinking":
+        result(engine.startThinking(
+          intensity: Float(number("intensity", 0.45)),
+          period: number("period", 0.9),
+          hold: number("hold", 2.5),
+          fade: number("fade", 1.5)
+        ))
+      case "stopThinking":
+        engine.stopThinking()
+        result(true)
+      case "tick":
+        result(engine.tick(
+          intensity: Float(number("intensity", 0.4)),
+          sharpness: Float(number("sharpness", 0.5))
+        ))
+      case "playPattern":
+        let events = args["events"] as? [[String: Any]] ?? []
+        result(engine.playPattern(events.map { event in
+          (
+            time: (event["t"] as? NSNumber)?.doubleValue ?? 0,
+            intensity: (event["i"] as? NSNumber)?.floatValue ?? 0.4,
+            sharpness: (event["s"] as? NSNumber)?.floatValue ?? 0.5
+          )
+        }))
+      case "stopPattern":
+        engine.stopPattern()
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    hapticsChannel = haptics
+  }
+
+  /// A view controller showing the app's engine, for a newly connected
+  /// window scene. The engine drives one controller at a time, so whichever
+  /// had it before (a scene iOS has since disconnected) lets go first.
+  func makeFlutterViewController() -> FlutterViewController {
+    flutterEngine.viewController = nil
+    let controller = FlutterViewController(
+      engine: flutterEngine, nibName: nil, bundle: nil)
+    // Keep the launch screen up until Flutter draws its first frame. A
+    // controller with its own engine does this by itself; one given an
+    // engine shows black instead.
+    controller.loadDefaultSplashScreenView()
+    return controller
+  }
+
+  /// Lets go of the window's controller but keeps the engine running.
+  func detachFlutterViewController() {
+    flutterEngine.viewController = nil
+  }
+
+  /// Takes the app to the route a tapped notification carries, if any. iOS
+  /// can report one tap both here from the notification center and from a
+  /// connecting scene; going to the same route twice is harmless.
+  func openRoute(from response: UNNotificationResponse?) {
+    let info = response?.notification.request.content.userInfo
+    guard let route = (info?["payload"] as? String) ?? (info?["route"] as? String)
+    else { return }
+    if launchRouteTaken {
+      pushChannel?.invokeMethod("openRoute", arguments: route)
+    } else {
+      pendingLaunchRoute = route
+    }
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    guard response.notification.request.trigger is UNPushNotificationTrigger else {
+      super.userNotificationCenter(
+        center, didReceive: response, withCompletionHandler: completionHandler)
+      return
+    }
+    if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+      openRoute(from: response)
+    }
+    completionHandler()
   }
 
   override func application(

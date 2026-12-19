@@ -19,6 +19,18 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: ios-27-launch
+  date: 2026-12-19
+  platform: iOS
+  version: 1.3.5
+  build: 41
+  title: Opens on iOS 27
+  items:
+    - The app opens on iOS 27, where the last build we sent to Apple closed itself at launch.
+    - Tapping a news alert while the app is already running now takes you to the story instead of wherever you left off.
+    - The app no longer gets stuck on its opening screen when it was busy updating in the background.
+    - Signing in and alerts recover on their own after the phone has been asleep or offline.
+
 - id: ios-report-a-problem
   date: 2026-12-17
   platform: iOS
