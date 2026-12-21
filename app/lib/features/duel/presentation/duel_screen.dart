@@ -45,6 +45,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
   int? _lastSecond;
   DateTime? _versusSince;
   late final void Function() _unguard;
+  bool _asking = false;
 
   @override
   void initState() {
@@ -198,6 +199,9 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
   /// Staying leaves the fight paused, so the student resumes when ready.
   Future<bool> _confirmLeave() async {
     if (!mounted || _stage != _Stage.fight || _duel == null) return true;
+    // A second tap while the question is up waits on the first answer.
+    if (_asking) return false;
+    _asking = true;
     _duel!.pause();
     final leave = await showDialog<bool>(
       context: context,
@@ -218,6 +222,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
         ],
       ),
     );
+    _asking = false;
     if (leave != true || !mounted) return false;
     _leaveDuel();
     return true;

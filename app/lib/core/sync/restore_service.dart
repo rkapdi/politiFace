@@ -27,6 +27,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../features/curriculum/data/chapter_progress_service.dart';
 import '../../features/curriculum/domain/curriculum.dart';
+import '../../features/daily_five/application/daily_five_providers.dart';
 import '../../features/duel/data/duel_store.dart';
 import '../../features/profile/data/profile_service.dart';
 import '../../features/session/data/pending_session_store.dart';
@@ -146,6 +147,8 @@ Future<void> wipeLocalUserState(AppDatabase db) async {
       DuelStore.metaKey,
       // A half-finished study session belongs to the last student too.
       PendingSessionStore.metaKey,
+      // Today's 5 answers: one try a day, per student.
+      DailyFiveProgressStore.metaKey,
     ]) {
       await db.metaDao.remove(key);
     }

@@ -40,6 +40,9 @@ class AccountScreen extends ConsumerWidget {
     }
 
     final account = ref.watch(myAccountProvider);
+    // Read here, not inside the callback: the screen may be gone by the
+    // time a slow delete finishes.
+    final db = ref.read(databaseProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -66,8 +69,7 @@ class AccountScreen extends ConsumerWidget {
             if (!context.mounted) return;
             context.canPop() ? context.pop() : context.go('/settings');
           },
-          wipeLocalData: () =>
-              wipeAfterAccountDeletion(ref.read(databaseProvider)),
+          wipeLocalData: () => wipeAfterAccountDeletion(db),
           onDeleted: () {
             ref.invalidate(myAccountProvider);
             if (!context.mounted) return;
@@ -248,6 +250,11 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
 
     final api = _api;
     if (api == null) return;
+    // Captured now: the student can leave this screen while the delete is
+    // in flight, and the wipe and sign-out must still happen.
+    final wipeLocalData = widget.wipeLocalData;
+    final signOut = widget.signOut;
+    final onDeleted = widget.onDeleted;
 
     PfHaptics.heavy();
     try {
@@ -266,11 +273,11 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
     // progress goes, so clear this phone's copy (cards, Duel record, unsent
     // events) before signing out and leaving no stale session behind.
     try {
-      await widget.wipeLocalData?.call();
+      await wipeLocalData?.call();
     } catch (_) {}
-    await widget.signOut();
+    await signOut();
     if (!mounted) return;
-    widget.onDeleted();
+    onDeleted();
   }
 
   @override
