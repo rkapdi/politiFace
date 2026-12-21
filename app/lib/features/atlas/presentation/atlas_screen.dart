@@ -192,6 +192,13 @@ class _AtlasBody extends ConsumerWidget {
                     onTap: () => context.push('/memory'),
                   ),
                   PfListRow(
+                    icon: Icons.bolt_rounded,
+                    title: 'Duel',
+                    subtitle: 'Best of three against Quill, a practice bot',
+                    chevron: true,
+                    onTap: () => context.push('/duel'),
+                  ),
+                  PfListRow(
                     icon: Icons.all_inclusive_rounded,
                     title: 'Endless',
                     subtitle: 'Just for fun. It never costs you your streak',

@@ -27,6 +27,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../features/curriculum/data/chapter_progress_service.dart';
 import '../../features/curriculum/domain/curriculum.dart';
+import '../../features/duel/data/duel_store.dart';
 import '../../features/profile/data/profile_service.dart';
 import '../../features/session/domain/fsrs_algorithm.dart';
 import '../database/drift/app_database.dart';
@@ -140,6 +141,8 @@ Future<void> wipeLocalUserState(AppDatabase db) async {
       // LockedQuestionsService.metaKey: one account's hold-out locks must
       // never constrain the next account on this device.
       'fcle.locked_qids',
+      // Duel's record and what its bot learned belong to the last student.
+      DuelStore.metaKey,
     ]) {
       await db.metaDao.remove(key);
     }

@@ -14,6 +14,7 @@ import '../features/class_inbox/presentation/class_inbox_screen.dart';
 import '../features/daily_five/presentation/daily_five_result_screen.dart';
 import '../features/daily_five/presentation/daily_five_screen.dart';
 import '../features/decks/presentation/deck_browser_screen.dart';
+import '../features/duel/presentation/duel_screen.dart';
 import '../features/endless/presentation/endless_result_screen.dart';
 import '../features/endless/presentation/endless_review_screen.dart';
 import '../features/endless/presentation/endless_screen.dart';
@@ -192,6 +193,11 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         GoRoute(
           path: '/endless',
           builder: (context, state) => const EndlessScreen(),
+        ),
+        // Best of three against a practice bot. One route for the whole duel.
+        GoRoute(
+          path: '/duel',
+          builder: (context, state) => const DuelScreen(),
         ),
         GoRoute(
           path: '/round/review',
