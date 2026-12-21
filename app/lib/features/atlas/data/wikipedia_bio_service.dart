@@ -17,7 +17,7 @@ import '../../../core/database/drift/app_database.dart';
 ///
 /// Cached forever in [PoliticianBios] (no TTL for v1 — politician bios
 /// don't churn). Idempotent: re-running only touches cards that have no
-/// row OR previously failed.
+/// row, previously failed, or were cached for a different person.
 class WikipediaBioService {
   WikipediaBioService(this._db, {AssetBundle? bundle, HttpClient? httpClient})
       : _bundle = bundle ?? rootBundle,
@@ -80,13 +80,24 @@ class WikipediaBioService {
   /// retries.
   Future<PoliticianBio?> ensureBio(String cardId) async {
     final existing = await _db.politicianBiosDao.get(cardId);
-    // If we already have a usable extract, return it. Lets repeated screen
-    // opens stay fast.
+    final qid = await qidFor(cardId);
     if (existing?.bioExtract != null && existing!.bioExtract!.isNotEmpty) {
-      return existing;
+      // If we already have a usable extract, return it. Lets repeated screen
+      // opens stay fast.
+      if (qid == null || existing.wikidataQid == qid) return existing;
+      // The manifest now points at a different person (a namesake was
+      // corrected). Drop the wrong biography before refetching, so it does
+      // not linger when the phone is offline.
+      await _db.politicianBiosDao.upsert(PoliticianBiosCompanion(
+        cardId: Value(cardId),
+        wikidataQid: Value(qid),
+        wikipediaTitle: const Value(null),
+        wikipediaUrl: const Value(null),
+        bioExtract: const Value(null),
+        fetchedAt: const Value(null),
+      ),);
     }
 
-    final qid = await qidFor(cardId);
     if (qid == null) {
       // No manifest entry — surface a row with `lastError` so UI knows we
       // tried.

@@ -10,6 +10,8 @@ import '../../../core/database/drift/app_database.dart';
 /// Reads every deck YAML file bundled under `assets/content/decks/` and
 /// upserts decks + cards into Drift. Card memory state is only initialized
 /// the first time a card is seen so existing user progress is preserved.
+/// Cards no longer in their deck are retired (kept, but inactive), so an
+/// official who left office stops being taught as the current one.
 ///
 /// Checksum-versioned: the SHA-256 of all bundled deck YAML is stored in
 /// app_meta. Content edits change the hash and re-seed automatically on the
@@ -79,6 +81,7 @@ class YamlSeedService {
       updatedAt: nowSeconds,
     ),);
 
+    final keptIds = <String>{};
     for (var i = 0; i < cards.length; i++) {
       final raw = cards[i];
       if (raw is! Map) continue;
@@ -86,6 +89,7 @@ class YamlSeedService {
       final name = raw['name'] as String?;
       final title = raw['title'] as String?;
       if (cardId == null || name == null || title == null) continue;
+      keptIds.add(cardId);
 
       await _db.cardsDao.upsertCard(LocalCardsCompanion.insert(
         id: cardId,
@@ -106,6 +110,8 @@ class YamlSeedService {
         sourceUrl: raw['source'] as String? ?? '',
         sortOrder: Value(i),
         updatedAt: nowSeconds,
+        // Explicit, so a retired card that comes back is live again.
+        isActive: const Value(true),
       ),);
 
       // Only init memory state if this card is genuinely new. Re-seeding a
@@ -120,5 +126,10 @@ class YamlSeedService {
         );
       }
     }
+
+    await _db.cardsDao.deactivateDeckCardsNotIn(
+      deckIds: {deckId},
+      keepCardIds: keptIds,
+    );
   }
 }

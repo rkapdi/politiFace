@@ -12,38 +12,31 @@ meta:
   tier_order: 1
 
 cards:
-  - id: us-eop-chief-of-staff
-    name: "Susie Wiles"
+  - id: us-eop-chief-of-staff-miller
+    name: "Stephen Miller"
     title: "White House Chief of Staff"
     party: "Republican"
     jurisdiction: "US Federal"
-    photo_url: "assets/portraits/wikidata_Q113560461_susie-wiles.jpg"
-    gender: female
-    source: "https://www.whitehouse.gov/administration/"
-    last_verified: "2026-05-22"
+    photo_url: "assets/portraits/wikidata_Q27996060_stephen-miller.jpg"
+    gender: male
+    source: "https://www.whitehouse.gov/videos/white-house-chief-of-staff-stephen-miller/"
+    last_verified: "2026-12-19"
     one_liner: "President's top aide; runs the West Wing and gates access to the Oval."
 
-  - id: us-eop-nsa
-    name: "Mike Waltz"
+  - id: us-eop-nsa-rubio
+    name: "Marco Rubio"
     title: "National Security Advisor"
     party: "Republican"
     jurisdiction: "US Federal"
-    photo_url: "assets/portraits/wikidata_Q55386653_mike-waltz.jpg"
+    photo_url: "assets/portraits/wikidata_Q324546_marco-rubio.jpg"
     gender: male
-    source: "https://www.whitehouse.gov/administration/"
-    last_verified: "2026-05-22"
-    one_liner: "Coordinates foreign-policy + intelligence advice for the President."
+    source: "https://thehill.com/homenews/administration/6104499-trump-makes-rubio-nsa/"
+    last_verified: "2026-12-19"
+    one_liner: "Coordinates foreign-policy + intelligence advice for the President; also serves as Secretary of State."
 
-  - id: us-eop-press-secretary
-    name: "Karoline Leavitt"
-    title: "White House Press Secretary"
-    party: "Republican"
-    jurisdiction: "US Federal"
-    photo_url: "assets/portraits/wikidata_Q100146113_karoline-leavitt.jpg"
-    gender: female
-    source: "https://www.whitehouse.gov/administration/"
-    last_verified: "2026-05-22"
-    one_liner: "Briefs the press corps and serves as the administration's public voice."
+  # White House Press Secretary: vacant since 2026-10-16, so there is no card.
+  # Add one (new id, see us-executive-presidency.yaml) once the next holder
+  # has actually started.
 
   - id: us-eop-omb
     name: "Russell Vought"

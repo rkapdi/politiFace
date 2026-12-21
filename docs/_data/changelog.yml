@@ -19,6 +19,16 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: content-officials-december-2026
+  date: 2026-12-19
+  platform: Content
+  title: Federal officials brought up to date
+  items:
+    - Learn and Endless now show the current Attorney General, Secretary of Labor, Secretary of Homeland Security, White House Chief of Staff and National Security Advisor.
+    - The White House Press Secretary card is gone while that office is vacant.
+    - Officials who have left office no longer appear in practice or in your memory lists, and the progress you earned still counts.
+    - The Chief Justice's profile now shows the right biography.
+
 - id: ios-report-a-problem
   date: 2026-12-17
   platform: iOS
