@@ -29,6 +29,7 @@ import '../../features/curriculum/data/chapter_progress_service.dart';
 import '../../features/curriculum/domain/curriculum.dart';
 import '../../features/duel/data/duel_store.dart';
 import '../../features/profile/data/profile_service.dart';
+import '../../features/session/data/pending_session_store.dart';
 import '../../features/session/domain/fsrs_algorithm.dart';
 import '../database/drift/app_database.dart';
 import 'app_state_sync.dart';
@@ -143,11 +144,24 @@ Future<void> wipeLocalUserState(AppDatabase db) async {
       'fcle.locked_qids',
       // Duel's record and what its bot learned belong to the last student.
       DuelStore.metaKey,
+      // A half-finished study session belongs to the last student too.
+      PendingSessionStore.metaKey,
     ]) {
       await db.metaDao.remove(key);
     }
   });
 }
+
+/// After the account itself is deleted. The delete dialog promises that
+/// all progress goes, so the phone keeps none of it either: everything
+/// [wipeLocalUserState] clears, plus which account this phone last held.
+Future<void> wipeAfterAccountDeletion(AppDatabase db) async {
+  await wipeLocalUserState(db);
+  await db.metaDao.remove(kAccountUidMetaKey);
+}
+
+/// Which account's progress this phone holds (the account-switch guard).
+const kAccountUidMetaKey = 'sync.account_uid';
 
 class RestoreService {
   RestoreService({

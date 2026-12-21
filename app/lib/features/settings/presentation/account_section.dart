@@ -55,7 +55,7 @@ Future<void> completeAccountSignIn(BuildContext context, WidgetRef ref) async {
   // Account switch guard: this device may hold another account's progress
   // (and undelivered outbox events). Never mix them; ask, then start the
   // new account clean before anything flushes under the new session.
-  const kAccountUidKey = 'sync.account_uid';
+  const kAccountUidKey = kAccountUidMetaKey;
   final db = ref.read(databaseProvider);
   final uid = auth.currentUser?.id;
   final stored = await db.metaDao.get(kAccountUidKey);

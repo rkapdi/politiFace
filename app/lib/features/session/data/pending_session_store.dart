@@ -76,7 +76,8 @@ class PendingSessionStore {
   PendingSessionStore(this._db);
   final AppDatabase _db;
 
-  static const _key = 'pending_session.v1';
+  static const metaKey = 'pending_session.v1';
+  static const _key = metaKey;
   static const _maxAge = Duration(hours: 24);
 
   /// Returns the snapshot if one exists and is recent enough; otherwise null.

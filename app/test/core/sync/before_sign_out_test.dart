@@ -17,7 +17,8 @@ void main() {
   });
 
   test('a hung hook is cut off', () async {
-    AuthService.beforeSignOut = () => Future<void>.delayed(const Duration(hours: 1));
+    AuthService.beforeSignOut =
+        () => Future<void>.delayed(const Duration(hours: 1));
     final watch = Stopwatch()..start();
     await AuthService.runBeforeSignOut(limit: const Duration(milliseconds: 50));
     expect(watch.elapsed, lessThan(const Duration(seconds: 5)));

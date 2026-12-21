@@ -16,13 +16,16 @@ void main() {
     final offenders = <String>[];
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
-      final path = f.path.replaceAll('\\', '/');
+      final path = f.path.replaceAll(r'\', '/');
       if (allowed.contains(path)) continue;
       if (f.readAsStringSync().contains('showSignInSheet(')) {
         offenders.add(path);
       }
     }
-    expect(offenders, isEmpty,
-        reason: 'use showAccountSignInSheet so the account-switch guard runs');
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'use showAccountSignInSheet so the account-switch guard runs',
+    );
   });
 }
