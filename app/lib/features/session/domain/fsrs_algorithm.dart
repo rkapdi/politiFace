@@ -14,9 +14,9 @@ import 'dart:math';
 // Maps to the 4-button rating in Anki / Politiface
 enum FSRSGrade {
   again(0), // Complete failure. Reset.
-  hard(1),  // Correct but very difficult. Small interval increase.
-  good(2),  // Correct with effort. Standard increase.
-  easy(3);  // Trivially correct. Large interval increase.
+  hard(1), // Correct but very difficult. Small interval increase.
+  good(2), // Correct with effort. Standard increase.
+  easy(3); // Trivially correct. Large interval increase.
 
   final int value;
   const FSRSGrade(this.value);
@@ -77,8 +77,23 @@ class FSRS {
   // Default weights trained on 1.7B Anki reviews.
   // Override with personalized weights after user has 1000+ reviews.
   static const List<double> defaultWeights = [
-    0.4072, 1.1829, 3.1262, 15.4722, 7.2102, 0.5316, 1.0651, 0.0589,
-    1.5330, 0.1544, 0.9898, 1.9864, 0.1073, 0.3126, 2.2975, 0.2502, 2.9898,
+    0.4072,
+    1.1829,
+    3.1262,
+    15.4722,
+    7.2102,
+    0.5316,
+    1.0651,
+    0.0589,
+    1.5330,
+    0.1544,
+    0.9898,
+    1.9864,
+    0.1073,
+    0.3126,
+    2.2975,
+    0.2502,
+    2.9898,
   ];
 
   final List<double> w;
@@ -136,9 +151,7 @@ class FSRS {
         difficulty: newD,
         stability: newS,
         retrievability: currentR,
-        lapses: grade == FSRSGrade.again
-            ? current.lapses + 1
-            : current.lapses,
+        lapses: grade == FSRSGrade.again ? current.lapses + 1 : current.lapses,
         reviewCount: current.reviewCount + 1,
       ),
       intervalDays: interval,
@@ -168,7 +181,8 @@ class FSRS {
 
   /// Current retrievability for a card given elapsed days and stability.
   /// Use for display purposes (e.g., showing memory strength).
-  double retrievability(int elapsedDays, double stability) => _forgettingCurve(elapsedDays.toDouble(), stability);
+  double retrievability(int elapsedDays, double stability) =>
+      _forgettingCurve(elapsedDays.toDouble(), stability);
 
   /// Retrievability at a fractional elapsed-day offset. Same forgetting curve
   /// as [retrievability] but accepts sub-day resolution so callers can plot a
@@ -196,7 +210,8 @@ class FSRS {
   double _initialStability(FSRSGrade grade) => w[grade.value];
 
   // Initial difficulty by grade
-  double _initialDifficulty(FSRSGrade grade) => w[4] - exp(w[5] * (grade.value - 1)) + 1;
+  double _initialDifficulty(FSRSGrade grade) =>
+      w[4] - exp(w[5] * (grade.value - 1)) + 1;
 
   // Next difficulty after review. Mean-reverts toward w[4].
   // grade 2 (good) = neutral. Higher = easier. Lower = harder.
@@ -207,21 +222,26 @@ class FSRS {
 
   // Stability after successful recall
   double _stabilityAfterRecall(
-    double d, double s, double r, FSRSGrade grade,) {
-    final hardPenalty  = grade == FSRSGrade.hard ? w[15] : 1.0;
-    final easyBonus    = grade == FSRSGrade.easy ? w[16] : 1.0;
-    return s * (
-      exp(w[8]) *
-      (11.0 - d) *
-      pow(s, -w[9]) *
-      (exp((1.0 - r) * w[10]) - 1.0) *
-      hardPenalty *
-      easyBonus + 1.0
-    );
+    double d,
+    double s,
+    double r,
+    FSRSGrade grade,
+  ) {
+    final hardPenalty = grade == FSRSGrade.hard ? w[15] : 1.0;
+    final easyBonus = grade == FSRSGrade.easy ? w[16] : 1.0;
+    return s *
+        (exp(w[8]) *
+                (11.0 - d) *
+                pow(s, -w[9]) *
+                (exp((1.0 - r) * w[10]) - 1.0) *
+                hardPenalty *
+                easyBonus +
+            1.0);
   }
 
   // Stability after lapse (forgetting)
-  double _stabilityAfterLapse(double d, double s, double r) => w[11] *
+  double _stabilityAfterLapse(double d, double s, double r) =>
+      w[11] *
       pow(d, -w[12]) *
       (pow(s + 1.0, w[13]) - 1.0) *
       exp((1.0 - r) * w[14]);

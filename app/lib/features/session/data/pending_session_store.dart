@@ -21,15 +21,15 @@ class PendingSessionSnapshot {
     required this.savedAtUnix,
   });
 
-  final String? deckId;             // null = global / FSRS-driven
+  final String? deckId; // null = global / FSRS-driven
   final List<String> pendingCardIds; // remaining cards, in order
   final int completed;
   final int correct;
   final int again;
   final int totalPlanned;
-  final List<int> gradeHistory;     // FSRSGrade.value sequence
+  final List<int> gradeHistory; // FSRSGrade.value sequence
   final List<String> reviewedCardIds; // cards already graded, in order
-  final int savedAtUnix;            // when this snapshot was written
+  final int savedAtUnix; // when this snapshot was written
 
   Map<String, dynamic> toJson() => {
         'deckId': deckId,
@@ -55,8 +55,7 @@ class PendingSessionSnapshot {
         correct: j['correct'] as int,
         again: j['again'] as int,
         totalPlanned: j['totalPlanned'] as int,
-        gradeHistory:
-            (j['gradeHistory'] as List).map((e) => e as int).toList(),
+        gradeHistory: (j['gradeHistory'] as List).map((e) => e as int).toList(),
         // Older snapshots (pre-fly-to) don't have this field — treat as empty.
         reviewedCardIds: ((j['reviewedCardIds'] as List?) ?? const [])
             .map((e) => e as String)
