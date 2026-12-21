@@ -65,8 +65,10 @@ class DuelController extends ChangeNotifier {
   /// animation), so leaving early cannot lose the result.
   final void Function(DuelController duel) onFinished;
 
-  /// Gets a card's portraits ready before its clock starts.
-  final Future<void> Function(DuelQuestion card)? prepare;
+  /// Gets a card's portraits ready before its clock starts. Returns false
+  /// when a portrait could not be shown; the card is then swapped for one
+  /// in words, so nobody is timed on a question they cannot see.
+  final Future<bool> Function(DuelQuestion card)? prepare;
 
   DuelPace get pace => match.pace;
 
@@ -318,15 +320,21 @@ class DuelController extends ChangeNotifier {
     _show(() => solo = null);
   }
 
+  static bool _hasPortrait(DuelQuestion q) =>
+      q.photo != null || (q.optionPhotos?.isNotEmpty ?? false);
+
   /// One card, from dealing it to the last beat it causes.
   Future<void> _ask(
-    DuelQuestion q,
+    DuelQuestion first,
     DuelCardKind kind,
     String label, {
     DuelSide? by,
   }) async {
+    var q = first;
     final ready = prepare?.call(q);
-    if (ready != null) await ready;
+    if (ready != null && !await ready && _hasPortrait(q)) {
+      q = _dealer.whoInWords();
+    }
     // Leaving or pausing can happen while portraits load.
     await _timeline.wait(_ms(60));
 

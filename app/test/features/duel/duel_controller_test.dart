@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:politiface/core/feedback/pf_feedback.dart';
 import 'package:politiface/features/duel/application/duel_controller.dart';
 import 'package:politiface/features/duel/domain/duel_dealer.dart';
+import 'package:politiface/features/duel/domain/duel_question.dart';
 import 'package:politiface/features/duel/domain/duel_rules.dart';
 import 'package:politiface/features/duel/domain/quill.dart';
 
@@ -23,6 +24,7 @@ class Player {
     QuillProfile profile = const QuillProfile(),
     DuelPool? from,
     this.useGavel = true,
+    Future<bool> Function(DuelQuestion card)? prepare,
   }) : random = Random(seed) {
     duel = DuelController(
       dealer: DuelDealer(pool: from ?? pool(), random: Random(seed + 7919)),
@@ -33,6 +35,7 @@ class Player {
       announce: said.add,
       onFinished: (_) => finished++,
       clock: () => start.add(async.elapsed),
+      prepare: prepare,
     );
     duel.addListener(_react);
   }
@@ -177,5 +180,31 @@ void main() {
     printOnFailure(report.join('\n'));
     // ignore: avoid_print
     print(report.join('\n'));
+  });
+
+  test('a card whose portrait will not load is swapped for one in words', () {
+    var refused = 0;
+    final shown = <DuelQuestion>[];
+    final p = Player(
+      accuracy: 0.7,
+      prepare: (card) async {
+        final portrait =
+            card.photo != null || (card.optionPhotos?.isNotEmpty ?? false);
+        if (portrait) refused++;
+        return !portrait;
+      },
+    );
+    p.duel.addListener(() {
+      final card = p.duel.card;
+      if (p.duel.canAnswer && card != null && !shown.contains(card)) {
+        shown.add(card);
+      }
+    });
+    p.finish();
+    expect(refused, greaterThan(0), reason: 'the pool deals portraits');
+    expect(
+      shown.where((c) => c.photo != null || (c.optionPhotos ?? []).isNotEmpty),
+      isEmpty,
+    );
   });
 }

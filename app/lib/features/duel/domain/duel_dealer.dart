@@ -174,6 +174,10 @@ class DuelDealer {
     };
   }
 
+  /// A "who is who" card with no portrait: what a card whose portrait
+  /// would not load is swapped for.
+  DuelQuestion whoInWords() => pool.hasPeople ? _nameToRole() : exam();
+
   /// A true or false card.
   DuelQuestion quick() {
     if (!pool.hasPeople) return exam();

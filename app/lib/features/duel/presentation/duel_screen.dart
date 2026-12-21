@@ -142,20 +142,27 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
   }
 
   /// Decodes a card's portraits before its clock starts. A slow one is not
-  /// waited for.
-  Future<void> _prepare(DuelQuestion card) async {
+  /// waited for; one that fails to load makes the card unusable (false), so
+  /// the controller swaps it for a card in words.
+  Future<bool> _prepare(DuelQuestion card) async {
     final photos = [
       if (card.photo != null) card.photo!,
       ...?card.optionPhotos,
     ];
-    if (photos.isEmpty || !mounted) return;
+    if (photos.isEmpty || !mounted) return true;
+    var failed = false;
     await Future.any([
       Future.wait([
         for (final p in photos)
-          precacheImage(AssetImage(p), context, onError: (_, __) {}),
+          precacheImage(
+            AssetImage(p),
+            context,
+            onError: (_, __) => failed = true,
+          ),
       ]),
       Future<void>.delayed(const Duration(milliseconds: 600)),
     ]);
+    return !failed;
   }
 
   void _onFinished(DuelController duel) {
