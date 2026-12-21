@@ -245,8 +245,27 @@ class PushService {
     if (token != null) await _registerToken(token);
   }
 
+  /// Call just before a sign-out the student asked for, while the session
+  /// still exists. The server removes a token only for the signed-in user,
+  /// so unregistering after sign-out removed nothing and the phone kept
+  /// receiving the previous student's class alerts.
+  Future<void> prepareForSignOut() async {
+    _retryRegistration = false;
+    if (!_configured) return;
+    final last = await _db.metaDao.get(_kLastToken);
+    if (last == null) return;
+    try {
+      await _api.unregister(last);
+    } catch (_) {
+      return; // keep the token so onSignedOut can try again
+    }
+    await _db.metaDao.remove(_kLastToken);
+  }
+
   /// Call on sign-out: best-effort unregisters the last known token so the
-  /// server stops holding a handle tied to no active session.
+  /// server stops holding a handle tied to no active session. After a
+  /// sign-out the student asked for, [prepareForSignOut] already did this;
+  /// here it covers sign-outs the app did not start (session revoked).
   Future<void> onSignedOut() async {
     _retryRegistration = false;
     await _refreshSub?.cancel();

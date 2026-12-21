@@ -17,6 +17,7 @@ import 'core/haptics/pf_haptics.dart';
 import 'core/lifecycle/first_foreground.dart';
 import 'core/ops/ops_log.dart';
 import 'core/ops/presence.dart';
+import 'core/sync/auth_service.dart';
 import 'core/sync/foreground_refresh_client.dart';
 import 'core/sync/restore_service.dart';
 import 'core/sync/supabase_config.dart';
@@ -296,6 +297,7 @@ void _startBackendServices(AppDatabase db) {
   // (sign-in/out, not just cold start), unlike the one-shot flush/restore
   // calls above.
   final pushService = PushService(db: db, api: SupabasePushTokenApi(client));
+  AuthService.beforeSignOut = pushService.prepareForSignOut;
   // Lives as long as the app does.
   AppLifecycleListener(
     onStateChange: (state) {

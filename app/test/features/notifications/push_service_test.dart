@@ -135,6 +135,20 @@ void main() {
     expect(await db.metaDao.get('push.last_token'), isNull);
   });
 
+  test('before sign-out, the token is unregistered while signed in',
+      () async {
+    final svc = service();
+    await svc.onSignedIn();
+
+    await svc.prepareForSignOut();
+
+    expect(api.unregistered, ['a' * 64]);
+    expect(await db.metaDao.get('push.last_token'), isNull);
+    // The sign-out event that follows has nothing left to do.
+    await svc.onSignedOut();
+    expect(api.unregistered, ['a' * 64]);
+  });
+
   test('sign-out is a no-op when nothing was ever registered', () async {
     await service().onSignedOut();
 
