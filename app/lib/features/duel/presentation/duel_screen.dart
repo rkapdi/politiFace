@@ -48,7 +48,10 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(ref.read(soundServiceProvider).loadDuel());
+    // Pull the saved sound preference in too: the tab shell normally does
+    // this, and Duel may have opened without it.
+    ref.read(soundEnabledProvider);
+    unawaited(ref.read(soundServiceProvider).prepareDuel());
     unawaited(_loadSave());
   }
 

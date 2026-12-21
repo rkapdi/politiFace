@@ -122,16 +122,16 @@ class SoundService {
   /// [SoundEnabledNotifier]; default ON matches the unset preference.
   bool enabled = true;
 
-  bool _initStarted = false;
+  Future<void>? _init;
   bool _duelLoading = false;
   final Map<SoundEffect, AudioPool> _pools = {};
 
   /// Warm up the audio session and preload every effect so the first real
   /// play has no load hit. Safe to call more than once; only the first call
   /// does work. Never throws.
-  Future<void> init() async {
-    if (_initStarted) return;
-    _initStarted = true;
+  Future<void> init() => _init ??= _initOnce();
+
+  Future<void> _initOnce() async {
     try {
       // `ambient` respects the ringer switch and mixes with other audio by
       // AVFoundation semantics. audioplayers 6.4 asserts if mixWithOthers is
@@ -168,6 +168,14 @@ class SoundService {
               ? 2
               : 1,
     );
+  }
+
+  /// What Duel calls when it opens. Duel can be the first screen (a link,
+  /// or a restored route) with no tab shell behind it to set up audio, so
+  /// it sets up the iOS audio session itself before loading its sounds.
+  Future<void> prepareDuel() async {
+    await init();
+    await loadDuel();
   }
 
   /// Loads the Duel set. Safe to call each time Duel opens: it loads only

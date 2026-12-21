@@ -349,6 +349,12 @@ void main() {
   Future<DuelSave> saved(WidgetTester tester) async =>
       (await tester.runAsync(() => DuelStore(db).load()))!;
 
+  duelTest('opening Duel sets up audio before loading its sounds',
+      (rig) async {
+    await rig.open();
+    expect(rig.sound.setup, ['init', 'loadDuel']);
+  });
+
   duelTest('a won duel, from lobby to review and back', (rig) async {
     await rig.open();
     await rig.shot('lobby');
