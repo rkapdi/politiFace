@@ -31,6 +31,8 @@
     - You can play with the standard clock, double time, or no clock at all.
     - After a duel you can review every question with its answer and source, and report anything that looks wrong.
     - Duels never cost you your streak and do not count toward exam readiness.
+    - If an alert arrives during a duel, the app asks before leaving the fight.
+    - Deleting your account now also clears your progress from this phone.
 
 - id: ios-27-launch
   date: 2026-12-19
