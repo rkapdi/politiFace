@@ -7,6 +7,7 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'app/leave_guard.dart';
 import 'app/politiface_app.dart';
 import 'app/providers.dart';
 import 'app/router.dart';
@@ -163,9 +164,14 @@ Future<void> _bootstrap(AppDatabase db, FirstForeground foreground) async {
   // Route a notification tap through the app's single GoRouter instance.
   // The closure is only ever invoked later (on tap), by which time the
   // widget tree — and rootNavigatorKey's context — exists.
+  // A screen that must not be left by accident (a duel in progress) is
+  // asked first; see LeaveGuard.
   void openRoute(String route) {
-    final ctx = rootNavigatorKey.currentContext;
-    if (ctx != null) GoRouter.of(ctx).go(route);
+    unawaited(() async {
+      if (!await LeaveGuard.mayLeave()) return;
+      final ctx = rootNavigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) GoRouter.of(ctx).go(route);
+    }());
   }
 
   NotificationService.instance.onSelectRoute = openRoute;

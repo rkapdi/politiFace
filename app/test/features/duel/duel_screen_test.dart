@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:politiface/app/leave_guard.dart';
 import 'package:politiface/app/providers.dart';
 import 'package:politiface/app/theme/pf_theme.dart';
 import 'package:politiface/core/audio/sound_service.dart';
@@ -349,8 +350,7 @@ void main() {
   Future<DuelSave> saved(WidgetTester tester) async =>
       (await tester.runAsync(() => DuelStore(db).load()))!;
 
-  duelTest('opening Duel sets up audio before loading its sounds',
-      (rig) async {
+  duelTest('opening Duel sets up audio before loading its sounds', (rig) async {
     await rig.open();
     expect(rig.sound.setup, ['init', 'loadDuel']);
   });
@@ -652,6 +652,34 @@ void main() {
     await rig.tester.binding.handlePopRoute();
     await rig.wait(600);
     expect(find.text('home'), findsOneWidget);
+  });
+
+  duelTest('a notification tap mid-fight asks before ending the duel',
+      (rig) async {
+    await rig.open();
+    await rig.begin();
+    await rig.untilQuestion();
+
+    // Stay: the fight is kept, paused, and the tap goes nowhere.
+    final stay = LeaveGuard.mayLeave();
+    await rig.tester.pump();
+    expect(find.text('Leave this duel?'), findsOneWidget);
+    expect(rig.duel.isPaused, isTrue);
+    await rig.tap('Stay');
+    expect(await stay, isFalse);
+    expect(find.byType(DuelFight), findsOneWidget);
+
+    // Leave: the duel ends without counting and the tap may proceed.
+    final leave = LeaveGuard.mayLeave();
+    await rig.tester.pump();
+    await rig.tap('Leave');
+    expect(await leave, isTrue);
+    await rig.wait(400);
+    expect(find.byType(DuelLobby), findsOneWidget);
+    expect((await saved(rig.tester)).fights, 0);
+
+    // Outside a fight nothing is asked.
+    expect(await LeaveGuard.mayLeave(), isTrue);
   });
 
   duelTest('tapping twice, or two answers at once, counts once', (rig) async {

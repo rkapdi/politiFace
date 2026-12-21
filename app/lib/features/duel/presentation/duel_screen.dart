@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/leave_guard.dart';
 import '../../../core/audio/sound_service.dart';
 import '../../../core/feedback/pf_feedback.dart';
 import '../../shared/widgets/state_views.dart';
@@ -43,11 +44,13 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
   DuelController? _duel;
   int? _lastSecond;
   DateTime? _versusSince;
+  late final void Function() _unguard;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _unguard = LeaveGuard.register(_confirmLeave);
     // Pull the saved sound preference in too: the tab shell normally does
     // this, and Duel may have opened without it.
     ref.read(soundEnabledProvider);
@@ -82,6 +85,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
 
   @override
   void dispose() {
+    _unguard();
     WidgetsBinding.instance.removeObserver(this);
     _duel?.dispose();
     super.dispose();
@@ -188,6 +192,35 @@ class _DuelScreenState extends ConsumerState<DuelScreen>
       _duel = null;
       _stage = _Stage.lobby;
     });
+  }
+
+  /// A notification tap mid-fight: pause, and ask before the duel is lost.
+  /// Staying leaves the fight paused, so the student resumes when ready.
+  Future<bool> _confirmLeave() async {
+    if (!mounted || _stage != _Stage.fight || _duel == null) return true;
+    _duel!.pause();
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Leave this duel?'),
+        content: const Text(
+          'Opening the alert ends the fight. It will not count.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Stay'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Leave'),
+          ),
+        ],
+      ),
+    );
+    if (leave != true || !mounted) return false;
+    _leaveDuel();
+    return true;
   }
 
   void _close() => context.canPop() ? context.pop() : context.go('/');
