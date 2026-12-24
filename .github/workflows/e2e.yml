@@ -1,0 +1,66 @@
+# ============================================================
+# End to end: the real app against a real server
+# ============================================================
+# Starts Supabase from this repo's migrations and walks a student through
+# sign-in, joining a class and a live session. Then breaks things on purpose
+# and fails unless the test notices. See scripts/e2e.sh.
+
+name: End to end
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  student-journey:
+    name: Student journey (real server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Can this change affect the app or the server?
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ] || \
+             git diff --name-only "$BASE_SHA...$HEAD_SHA" \
+               | grep -Eq '^(app/|supabase/|e2e/|scripts/e2e\.sh$|\.github/workflows/e2e\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No app or server changes; nothing to check."
+          fi
+
+      - uses: subosito/flutter-action@v2
+        if: steps.changes.outputs.run == 'true'
+        with:
+          flutter-version: '3.22.0'
+          channel: stable
+          cache: true
+
+      - uses: supabase/setup-cli@v1
+        if: steps.changes.outputs.run == 'true'
+        with:
+          version: 3.7.0
+
+      - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
+        run: sudo apt-get install -y libsqlite3-dev && cd app && flutter pub get
+
+      - name: Walk through a class, then break it on purpose
+        if: steps.changes.outputs.run == 'true'
+        run: scripts/e2e.sh
