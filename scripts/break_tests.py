@@ -149,6 +149,7 @@ def main() -> int:
     ap.add_argument("--changed", metavar="BASE", default="")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max", type=int, default=0, help="at most this many breaks in all")
+    ap.add_argument("--part", default="1/1", metavar="I/N", help="do only part I of N, to share the work")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 4) // 3))
     ap.add_argument("--min-caught", type=float, default=0)
     ap.add_argument("--json", type=pathlib.Path)
@@ -165,6 +166,10 @@ def main() -> int:
         todo += rng.sample(options, min(args.per_file, len(options)))
     if args.max and len(todo) > args.max:
         todo = rng.sample(todo, args.max)
+    part, parts = map(int, args.part.split("/"))
+    if not 1 <= part <= parts:
+        ap.error("--part goes from 1/N to N/N")
+    todo = todo[part - 1::parts]
     if not todo and args.changed:
         print("break-tests: this branch changed no app code that can be broken")
         return 0

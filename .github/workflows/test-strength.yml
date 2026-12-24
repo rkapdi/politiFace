@@ -57,9 +57,13 @@ jobs:
           exit 1
 
   break-it:
-    name: Break it, then test again
+    name: Break it, then test again (${{ matrix.part }} of 4)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,8 +83,8 @@ jobs:
 
       - name: Break the lines this pull request changed
         if: github.event_name == 'pull_request'
-        run: scripts/break_tests.py --changed "${{ github.event.pull_request.base.sha }}" --per-file 3 --max 24 --jobs 2
+        run: scripts/break_tests.py --changed "${{ github.event.pull_request.base.sha }}" --per-file 3 --max 24 --jobs 2 --part ${{ matrix.part }}/4
 
       - name: Break the critical code
         if: github.event_name != 'pull_request'
-        run: scripts/break_tests.py --per-file 6 --max 60 --jobs 2 --seed "$GITHUB_RUN_NUMBER"
+        run: scripts/break_tests.py --per-file 6 --max 60 --jobs 2 --seed "$GITHUB_RUN_NUMBER" --part ${{ matrix.part }}/4

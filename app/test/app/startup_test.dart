@@ -21,6 +21,13 @@ void main() {
       expect(failures, ['async', 'sync']);
     });
 
+    test('a failure sent to the real reporters still counts as a failure',
+        () async {
+      startupFailureOverride = null;
+      expect(await startupStep('x', () => throw StateError('x')), isFalse);
+      expect(await startupStep('y', () {}), isTrue);
+    });
+
     test('a step that never finishes is given up on', () async {
       final ok = await startupStep(
         'hung',

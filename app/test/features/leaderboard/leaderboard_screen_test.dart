@@ -6,9 +6,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:politiface/app/providers.dart';
+import 'package:politiface/core/sync/auth_service.dart';
 import 'package:politiface/features/leaderboard/application/leaderboard_providers.dart';
 import 'package:politiface/features/leaderboard/data/leaderboard_api.dart';
 import 'package:politiface/features/leaderboard/presentation/leaderboard_screen.dart';
+
+import '../../core/sync/fake_supabase.dart';
 
 class FakeLeaderboardApi implements LeaderboardApi {
   final joinCalls = <({String code, String rosterName})>[];
@@ -91,5 +95,31 @@ void main() {
     // The "joined" haptic waits a beat behind the button's own tap tick;
     // let it play before the test ends.
     await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('signing in turns the Class tab into the class code form',
+      (tester) async {
+    final server = FakeSupabase();
+    final auth = AuthService(server.client);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(auth),
+          leaderboardApiProvider.overrideWithValue(FakeLeaderboardApi()),
+        ],
+        child: const MaterialApp(home: LeaderboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not available in this build'), findsNothing);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Class code'), findsNothing);
+
+    await tester.runAsync(
+      () => auth.verifyOtp(email: 'ana@example.test', code: '123456'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Class code'), findsOneWidget);
+    expect(find.text('Sign in'), findsNothing);
   });
 }
