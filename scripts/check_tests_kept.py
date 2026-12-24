@@ -34,7 +34,7 @@ MAY_FAIL = re.compile(r"continue-on-error:\s*true|\|\|\s*true\b")
 DECIDES = {".github/workflows/flutter-ci.yml", ".github/workflows/e2e.yml",
            ".github/workflows/test-strength.yml", "scripts/check_tests_kept.py",
            "scripts/break_tests.py", "scripts/e2e.sh", "scripts/check-app.sh",
-           "scripts/tests/test_check_tests_kept.py"}
+           "scripts/no_test_profiler.sh", "scripts/tests/test_check_tests_kept.py"}
 
 
 def git(*args: str) -> str:
