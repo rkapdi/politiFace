@@ -1,0 +1,81 @@
+# ============================================================
+# Do the tests still mean something?
+# ============================================================
+# 1. Tests not weakened: refuses a pull request that deletes, skips or
+#    softens a test (scripts/check_tests_kept.py). It runs the copy of that
+#    script already on main, so a pull request cannot edit its own judge.
+# 2. Break it, then test again: makes small wrong edits to the app and
+#    checks that a test catches each one (scripts/break_tests.py). On a pull
+#    request it breaks the lines that changed; every week, all critical code.
+
+name: Test strength
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-strength-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  not-weakened:
+    name: Tests not weakened
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Does the guard itself work?
+        run: python3 scripts/tests/test_check_tests_kept.py
+
+      - name: Compare the tests with main
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ON_PURPOSE: ${{ contains(github.event.pull_request.labels.*.name, 'tests changed on purpose') }}
+        run: |
+          guard=$RUNNER_TEMP/check_tests_kept.py
+          git show "$BASE_SHA:scripts/check_tests_kept.py" > "$guard" 2>/dev/null \
+            || cp scripts/check_tests_kept.py "$guard"
+          if python3 "$guard" "$BASE_SHA" "$HEAD_SHA"; then exit 0; fi
+          if [ "$ON_PURPOSE" = "true" ]; then
+            echo "::warning::Tests were weakened, and the owner marked it as on purpose."
+            exit 0
+          fi
+          exit 1
+
+  break-it:
+    name: Break it, then test again
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.0'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: cd app && flutter pub get && dart run build_runner build --delete-conflicting-outputs
+
+      - name: Break the lines this pull request changed
+        if: github.event_name == 'pull_request'
+        run: scripts/break_tests.py --changed "${{ github.event.pull_request.base.sha }}" --per-file 3 --jobs 2
+
+      - name: Break the critical code
+        if: github.event_name != 'pull_request'
+        run: scripts/break_tests.py --per-file 6 --jobs 2 --seed "$GITHUB_RUN_NUMBER"
