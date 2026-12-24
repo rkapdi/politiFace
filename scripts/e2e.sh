@@ -39,6 +39,8 @@ sql "insert into public.profiles (id, handle)
        select id, 'e2e_professor' from auth.users where email = '$teacher'
        on conflict (id) do nothing;
      insert into app.verified_faculty (user_id, note)
+       select id, 'e2e' from auth.users where email = '$teacher';
+     insert into app.admins (user_id, note)
        select id, 'e2e' from auth.users where email = '$teacher';"
 
 # journey <log> [define...]: the defines default to correct settings.
@@ -99,6 +101,14 @@ break_server "the server grades with the wrong answer" 'never saw "Correct"' \
    create trigger e2e_wrong_key before insert on app.question_keys
      for each row execute function app.e2e_wrong_key()" \
   "drop trigger e2e_wrong_key on app.question_keys; drop function app.e2e_wrong_key()"
+
+break_server "live sessions are switched off" 'live sessions are paused' \
+  "update public.app_switches set enabled = false where key = 'live'" \
+  "update public.app_switches set enabled = true where key = 'live'"
+
+break_server "the app cannot read the off switches" 'the app did not see Duel switched off' \
+  "revoke select on public.app_switches from anon, authenticated" \
+  "grant select on public.app_switches to anon, authenticated"
 
 # The repairs must have worked, or the breaks above prove nothing.
 if ! journey "$work/ok.log"; then
