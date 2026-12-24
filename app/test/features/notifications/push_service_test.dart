@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -226,6 +227,8 @@ void main() {
       const PostgrestException(message: 'JWT expired', code: 'PGRST303'),
       // FLUTTER-2.
       AuthRetryableFetchException(),
+      const SocketException('No route to host'),
+      TimeoutException('The server took too long'),
     ]) {
       test('is tried again later: ${error.runtimeType}', () async {
         final svc = service();
