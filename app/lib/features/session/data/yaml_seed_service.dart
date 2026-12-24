@@ -10,6 +10,8 @@ import '../../../core/database/drift/app_database.dart';
 /// Reads every deck YAML file bundled under `assets/content/decks/` and
 /// upserts decks + cards into Drift. Card memory state is only initialized
 /// the first time a card is seen so existing user progress is preserved.
+/// Cards no longer in their deck are retired (kept, but inactive), so an
+/// official who left office stops being taught as the current one.
 ///
 /// Checksum-versioned: the SHA-256 of all bundled deck YAML is stored in
 /// app_meta. Content edits change the hash and re-seed automatically on the
@@ -59,7 +61,8 @@ class YamlSeedService {
   Future<void> _seedDeck(Map<dynamic, dynamic> yaml) async {
     final meta = yaml['meta'] as Map?;
     if (meta == null) return;
-    final deckExternalId = meta['external_id'] as String? ?? meta['id'] as String?;
+    final deckExternalId =
+        meta['external_id'] as String? ?? meta['id'] as String?;
     final deckName = meta['name'] as String?;
     if (deckExternalId == null || deckName == null) return;
 
@@ -69,16 +72,19 @@ class YamlSeedService {
     final cards = (yaml['cards'] as List?) ?? const [];
     final nowSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-    await _db.decksDao.upsertDeck(LocalDecksCompanion.insert(
-      id: deckId,
-      externalId: deckExternalId,
-      name: deckName,
-      nodeId: Value(nodeId),
-      tierOrder: Value(tierOrder),
-      cardCount: Value(cards.length),
-      updatedAt: nowSeconds,
-    ),);
+    await _db.decksDao.upsertDeck(
+      LocalDecksCompanion.insert(
+        id: deckId,
+        externalId: deckExternalId,
+        name: deckName,
+        nodeId: Value(nodeId),
+        tierOrder: Value(tierOrder),
+        cardCount: Value(cards.length),
+        updatedAt: nowSeconds,
+      ),
+    );
 
+    final keptIds = <String>{};
     for (var i = 0; i < cards.length; i++) {
       final raw = cards[i];
       if (raw is! Map) continue;
@@ -86,27 +92,32 @@ class YamlSeedService {
       final name = raw['name'] as String?;
       final title = raw['title'] as String?;
       if (cardId == null || name == null || title == null) continue;
+      keptIds.add(cardId);
 
-      await _db.cardsDao.upsertCard(LocalCardsCompanion.insert(
-        id: cardId,
-        deckId: deckId,
-        externalId: cardId,
-        politicianName: name,
-        title: title,
-        party: Value(raw['party'] as String?),
-        jurisdiction: Value(raw['jurisdiction'] as String? ?? 'US Federal'),
-        oneLiner: Value(raw['one_liner'] as String?),
-        photoUrl: Value(raw['photo_url'] as String?),
-        gender: Value(raw['gender'] as String?),
-        // Concept cards: teach-first body + later-encounter recall prompt.
-        // Absent type defaults to 'face' so existing decks are untouched.
-        cardType: Value(raw['type'] as String? ?? 'face'),
-        body: Value((raw['body'] as String?)?.trim()),
-        recallPrompt: Value((raw['prompt'] as String?)?.trim()),
-        sourceUrl: raw['source'] as String? ?? '',
-        sortOrder: Value(i),
-        updatedAt: nowSeconds,
-      ),);
+      await _db.cardsDao.upsertCard(
+        LocalCardsCompanion.insert(
+          id: cardId,
+          deckId: deckId,
+          externalId: cardId,
+          politicianName: name,
+          title: title,
+          party: Value(raw['party'] as String?),
+          jurisdiction: Value(raw['jurisdiction'] as String? ?? 'US Federal'),
+          oneLiner: Value(raw['one_liner'] as String?),
+          photoUrl: Value(raw['photo_url'] as String?),
+          gender: Value(raw['gender'] as String?),
+          // Concept cards: teach-first body + later-encounter recall prompt.
+          // Absent type defaults to 'face' so existing decks are untouched.
+          cardType: Value(raw['type'] as String? ?? 'face'),
+          body: Value((raw['body'] as String?)?.trim()),
+          recallPrompt: Value((raw['prompt'] as String?)?.trim()),
+          sourceUrl: raw['source'] as String? ?? '',
+          sortOrder: Value(i),
+          updatedAt: nowSeconds,
+          // Explicit, so a retired card that comes back is live again.
+          isActive: const Value(true),
+        ),
+      );
 
       // Only init memory state if this card is genuinely new. Re-seeding a
       // YAML edit must not wipe a user's review history.
@@ -120,5 +131,10 @@ class YamlSeedService {
         );
       }
     }
+
+    await _db.cardsDao.deactivateDeckCardsNotIn(
+      deckIds: {deckId},
+      keepCardIds: keptIds,
+    );
   }
 }

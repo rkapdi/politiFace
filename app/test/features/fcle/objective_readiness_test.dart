@@ -138,5 +138,31 @@ void main() {
       expect(exam.covered, 1);
       expect(exam.overallState, ExamOverallState.buildingCoverage);
     });
+
+    test('exactly half covered is no longer building coverage', () {
+      final exam = aggregateExamReadiness(
+        _byCode([
+          _r('a', FcleDomain.americanDemocracy, accuracy: 0.9, count: 10),
+          _r('b', FcleDomain.usConstitution, accuracy: 0.9, count: 10),
+          _r('c', FcleDomain.foundingDocuments),
+          _r('d', FcleDomain.landmarkImpact),
+        ]),
+      );
+      expect(exam.covered, 2);
+      expect(exam.overallState, ExamOverallState.mostAreasCovered);
+    });
+
+    test('strong needs three quarters covered, not just a solid each', () {
+      final solid = [
+        for (final (i, d) in FcleDomain.values.indexed)
+          _r('solid$i', d, accuracy: 0.9, count: 10),
+      ];
+      final untouched = [
+        for (final (i, d) in FcleDomain.values.indexed) _r('new$i', d),
+      ];
+      final exam = aggregateExamReadiness(_byCode([...solid, ...untouched]));
+      expect([exam.covered, exam.total], [4, 8]);
+      expect(exam.overallState, ExamOverallState.mostAreasCovered);
+    });
   });
 }

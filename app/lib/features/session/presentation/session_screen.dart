@@ -69,9 +69,8 @@ class SessionScreen extends ConsumerWidget {
           }
           return _CardView(
             state: s,
-            onGrade: (g) => ref
-                .read(sessionControllerProvider.notifier)
-                .handleGrade(g),
+            onGrade: (g) =>
+                ref.read(sessionControllerProvider.notifier).handleGrade(g),
           );
         },
       ),
@@ -364,10 +363,8 @@ class _RevealHint extends StatelessWidget {
         Flexible(
           child: Text(
             'Tap to reveal',
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: c.ink3),
+            style:
+                Theme.of(context).textTheme.bodySmall?.copyWith(color: c.ink3),
           ),
         ),
       ],

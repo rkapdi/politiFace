@@ -29,16 +29,19 @@ class SessionCard implements Comparable<SessionCard> {
   final String? body;
   final String? recallPrompt;
   final CardPhase phase;
-  final double stability;    // FSRS S (lower = more at risk)
-  final int reviewCount;     // FSRS review count for this card
-  final double priority;     // heap key
+  final double stability; // FSRS S (lower = more at risk)
+  final int reviewCount; // FSRS review count for this card
+  final double priority; // heap key
 
   const SessionCard({
     required this.cardId,
     required this.externalId,
     required this.politicianName,
     required this.title,
-    required this.phase, required this.stability, required this.priority, this.photoUrl,
+    required this.phase,
+    required this.stability,
+    required this.priority,
+    this.photoUrl,
     this.lqipBase64,
     this.oneLiner,
     this.cardType = 'face',
@@ -81,49 +84,53 @@ class SessionQueue {
     // forgetting) is shown first. We add `_duePriorityOffset` so that even a
     // high-stability due card stays below any new card.
     for (final card in dueCards) {
-      _heap.add(SessionCard(
-        cardId: card.cardId,
-        externalId: card.externalId,
-        politicianName: card.politicianName,
-        title: card.title,
-        photoUrl: card.photoUrl,
-        lqipBase64: card.lqipBase64,
-        oneLiner: card.oneLiner,
-        cardType: card.cardType,
-        body: card.body,
-        recallPrompt: card.recallPrompt,
-        phase: CardPhase.dueReview,
-        stability: card.stability,
-        reviewCount: card.reviewCount,
-        priority: card.stability,
-      ),);
+      _heap.add(
+        SessionCard(
+          cardId: card.cardId,
+          externalId: card.externalId,
+          politicianName: card.politicianName,
+          title: card.title,
+          photoUrl: card.photoUrl,
+          lqipBase64: card.lqipBase64,
+          oneLiner: card.oneLiner,
+          cardType: card.cardType,
+          body: card.body,
+          recallPrompt: card.recallPrompt,
+          phase: CardPhase.dueReview,
+          stability: card.stability,
+          reviewCount: card.reviewCount,
+          priority: card.stability,
+        ),
+      );
     }
 
     // New cards always follow due cards. The big offset keeps them strictly
     // above any plausible due stability.
-    final newCardSlots = includeAllNew
-        ? newCards.length
-        : (targetSize / _newCardEvery).floor();
-    final selectedNew = newCards.take(min(newCardSlots, newCards.length)).toList();
+    final newCardSlots =
+        includeAllNew ? newCards.length : (targetSize / _newCardEvery).floor();
+    final selectedNew =
+        newCards.take(min(newCardSlots, newCards.length)).toList();
 
     for (var i = 0; i < selectedNew.length; i++) {
       final card = selectedNew[i];
-      _heap.add(SessionCard(
-        cardId: card.cardId,
-        externalId: card.externalId,
-        politicianName: card.politicianName,
-        title: card.title,
-        photoUrl: card.photoUrl,
-        lqipBase64: card.lqipBase64,
-        oneLiner: card.oneLiner,
-        cardType: card.cardType,
-        body: card.body,
-        recallPrompt: card.recallPrompt,
-        phase: CardPhase.newCard,
-        stability: 0,
-        reviewCount: card.reviewCount,
-        priority: _newCardPriorityOffset + (i / selectedNew.length),
-      ),);
+      _heap.add(
+        SessionCard(
+          cardId: card.cardId,
+          externalId: card.externalId,
+          politicianName: card.politicianName,
+          title: card.title,
+          photoUrl: card.photoUrl,
+          lqipBase64: card.lqipBase64,
+          oneLiner: card.oneLiner,
+          cardType: card.cardType,
+          body: card.body,
+          recallPrompt: card.recallPrompt,
+          phase: CardPhase.newCard,
+          stability: 0,
+          reviewCount: card.reviewCount,
+          priority: _newCardPriorityOffset + (i / selectedNew.length),
+        ),
+      );
     }
   }
 
@@ -146,22 +153,24 @@ class SessionQueue {
           DateTime.now().difference(lastShown).inMinutes < _recentWindowMinutes;
 
       if (isRecent && requeues < budget) {
-        _heap.add(SessionCard(
-          cardId: candidate.cardId,
-          externalId: candidate.externalId,
-          politicianName: candidate.politicianName,
-          title: candidate.title,
-          photoUrl: candidate.photoUrl,
-          lqipBase64: candidate.lqipBase64,
-          oneLiner: candidate.oneLiner,
-          cardType: candidate.cardType,
-          body: candidate.body,
-          recallPrompt: candidate.recallPrompt,
-          phase: candidate.phase,
-          stability: candidate.stability,
-          reviewCount: candidate.reviewCount,
-          priority: candidate.priority + 100.0,
-        ),);
+        _heap.add(
+          SessionCard(
+            cardId: candidate.cardId,
+            externalId: candidate.externalId,
+            politicianName: candidate.politicianName,
+            title: candidate.title,
+            photoUrl: candidate.photoUrl,
+            lqipBase64: candidate.lqipBase64,
+            oneLiner: candidate.oneLiner,
+            cardType: candidate.cardType,
+            body: candidate.body,
+            recallPrompt: candidate.recallPrompt,
+            phase: candidate.phase,
+            stability: candidate.stability,
+            reviewCount: candidate.reviewCount,
+            priority: candidate.priority + 100.0,
+          ),
+        );
         requeues++;
         continue;
       }
@@ -175,23 +184,25 @@ class SessionQueue {
   /// Re-queue a card after an incorrect answer.
   /// Shows it again later in the same session. O(log n).
   void requeueAfterFailure(SessionCard card) {
-    _heap.add(SessionCard(
-      cardId: card.cardId,
-      externalId: card.externalId,
-      politicianName: card.politicianName,
-      title: card.title,
-      photoUrl: card.photoUrl,
-      lqipBase64: card.lqipBase64,
-      oneLiner: card.oneLiner,
-      cardType: card.cardType,
-      body: card.body,
-      recallPrompt: card.recallPrompt,
-      phase: card.phase,
-      stability: card.stability,
-      reviewCount: card.reviewCount,
-      // Re-insert after all current cards but before very-end cards
-      priority: 50.0 + (_heap.length * 0.01),
-    ),);
+    _heap.add(
+      SessionCard(
+        cardId: card.cardId,
+        externalId: card.externalId,
+        politicianName: card.politicianName,
+        title: card.title,
+        photoUrl: card.photoUrl,
+        lqipBase64: card.lqipBase64,
+        oneLiner: card.oneLiner,
+        cardType: card.cardType,
+        body: card.body,
+        recallPrompt: card.recallPrompt,
+        phase: card.phase,
+        stability: card.stability,
+        reviewCount: card.reviewCount,
+        // Re-insert after all current cards but before very-end cards
+        priority: 50.0 + (_heap.length * 0.01),
+      ),
+    );
   }
 
   bool get isEmpty => _heap.isEmpty;

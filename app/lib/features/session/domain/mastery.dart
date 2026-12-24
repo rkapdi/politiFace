@@ -49,9 +49,8 @@ double cardMasteryFraction({
 }) {
   if (isNewCard || reviewCount == 0) return 0;
   final effortBase = 0.30 + 0.10 * math.min(reviewCount, 5);
-  final effortBonus = reviewCount > 5
-      ? 0.15 * (1 - math.exp(-(reviewCount - 5) / 4.0))
-      : 0.0;
+  final effortBonus =
+      reviewCount > 5 ? 0.15 * (1 - math.exp(-(reviewCount - 5) / 4.0)) : 0.0;
   final retention = 0.05 * math.sqrt((stability / 30.0).clamp(0.0, 1.0));
   return (effortBase + effortBonus + retention).clamp(0.0, 1.0);
 }

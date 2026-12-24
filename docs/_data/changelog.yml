@@ -19,6 +19,54 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: ios-back-online
+  date: 2026-12-23
+  platform: iOS
+  version: 1.4.1
+  build: 44
+  title: Classes and sign-in work again
+  items:
+    - The Class tab, signing in and live sessions work again. Version 1.4.0 was built without its connection to our server.
+    - Live Washington updates and saving your progress to your account are back too.
+    - Our release process now stops any build that is missing that connection.
+
+- id: ios-duel
+  date: 2026-12-19
+  platform: iOS
+  version: 1.4.0
+  build: 42
+  title: Duel against Quill
+  items:
+    - Duel is a best-of-three fight against Quill, a practice bot that adjusts to your level. Find it on the Learn tab.
+    - Right answers land hits, chains hit harder, and a full Gavel earns one big question.
+    - You can play with the standard clock, double time, or no clock at all.
+    - After a duel you can review every question with its answer and source, and report anything that looks wrong.
+    - Duels never cost you your streak and do not count toward exam readiness.
+    - If an alert arrives during a duel, the app asks before leaving the fight.
+    - Deleting your account now also clears your progress from this phone.
+
+- id: ios-27-launch
+  date: 2026-12-19
+  platform: iOS
+  version: 1.3.5
+  build: 41
+  title: Opens on iOS 27
+  items:
+    - The app opens on iOS 27, where the last build we sent to Apple closed itself at launch.
+    - Tapping a news alert while the app is already running now takes you to the story instead of wherever you left off.
+    - The app no longer gets stuck on its opening screen when it was busy updating in the background.
+    - Signing in and alerts recover on their own after the phone has been asleep or offline.
+
+- id: content-officials-december-2026
+  date: 2026-12-19
+  platform: Content
+  title: Federal officials brought up to date
+  items:
+    - Learn and Endless now show the current Attorney General, Secretary of Labor, Secretary of Homeland Security, White House Chief of Staff and National Security Advisor.
+    - The White House Press Secretary card is gone while that office is vacant.
+    - Officials who have left office no longer appear in practice or in your memory lists, and the progress you earned still counts.
+    - The Chief Justice's profile now shows the right biography.
+
 - id: ios-report-a-problem
   date: 2026-12-17
   platform: iOS

@@ -17,8 +17,8 @@ import '../../../app/providers.dart';
 import '../../../core/haptics/pf_haptics.dart';
 import '../../../core/reports/content_report.dart';
 import '../../../core/reports/content_report_service.dart';
-import '../../../core/sync/sign_in_sheet.dart';
 import '../../../core/sync/sync_engine.dart';
+import '../../settings/presentation/account_section.dart';
 import 'pf/pf_kit.dart';
 
 const kReportProblemLabel = 'Report a problem';
@@ -96,9 +96,11 @@ class _ReportProblemSheetState extends ConsumerState<ReportProblemSheet> {
     var service = ref.read(contentReportServiceProvider);
 
     if (!service.canSend) {
-      final auth = ref.read(authServiceProvider);
-      if (auth == null) return;
-      await showSignInSheet(context, auth);
+      if (ref.read(authServiceProvider) == null) return;
+      // The shared account sign-in, not the bare sheet: it runs the
+      // account-switch guard, so a second student signing in here never
+      // inherits the previous student's progress or unsent events.
+      await showAccountSignInSheet(context, ref);
       if (!mounted) return;
       service = ref.read(contentReportServiceProvider);
       if (!service.canSend) return;

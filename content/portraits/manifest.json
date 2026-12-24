@@ -266,14 +266,14 @@
     },
     {
       "name": "John Roberts",
-      "qid": "Q320178",
+      "qid": "Q11153",
       "wikidata_label": "John Roberts",
       "occupations": "",
       "candidates_considered": 1,
       "resolver": "api",
-      "file": "wikidata_Q320178_john-roberts.jpg",
-      "source_url": "https://www.wikidata.org/wiki/Q320178",
-      "image_commons_url": "http://commons.wikimedia.org/wiki/Special:FilePath/John_Roberts_by_Gage_Skidmore_2.jpg",
+      "file": "wikidata_Q11153_john-roberts.jpg",
+      "source_url": "https://www.wikidata.org/wiki/Q11153",
+      "image_commons_url": "http://commons.wikimedia.org/wiki/Special:FilePath/Official_roberts_CJ.jpg",
       "gender": "male"
     },
     {
@@ -551,6 +551,54 @@
       "source_url": "https://www.wikidata.org/wiki/Q22279",
       "image_commons_url": "http://commons.wikimedia.org/wiki/Special:FilePath/Sen_Susan_Collins_official.jpg",
       "gender": "female"
+    },
+    {
+      "name": "Todd Blanche",
+      "qid": "Q125628262",
+      "wikidata_label": "Todd Blanche",
+      "occupations": "",
+      "candidates_considered": 1,
+      "resolver": "api",
+      "file": "wikidata_Q125628262_todd-blanche.jpg",
+      "source_url": "https://www.wikidata.org/wiki/Q125628262",
+      "image_commons_url": "http://commons.wikimedia.org/wiki/Special:FilePath/AG_Todd_Blanche_Official_Portrait.jpg",
+      "gender": "male"
+    },
+    {
+      "name": "Keith Sonderling",
+      "qid": "Q73030183",
+      "wikidata_label": "Keith Sonderling",
+      "occupations": "",
+      "candidates_considered": 1,
+      "resolver": "api",
+      "file": "wikidata_Q73030183_keith-sonderling.jpg",
+      "source_url": "https://www.wikidata.org/wiki/Q73030183",
+      "image_commons_url": "http://commons.wikimedia.org/wiki/Special:FilePath/2025_Keith_Sonderling_%28cropped%29.jpg",
+      "gender": "male"
+    },
+    {
+      "name": "Markwayne Mullin",
+      "qid": "Q3448772",
+      "wikidata_label": "Markwayne Mullin",
+      "occupations": "",
+      "candidates_considered": 1,
+      "resolver": "api",
+      "file": "wikidata_Q3448772_markwayne-mullin.jpg",
+      "source_url": "https://www.wikidata.org/wiki/Q3448772",
+      "image_commons_url": "http://commons.wikimedia.org/wiki/Special:FilePath/DHS_Secretary_Markwayne_Mullin_Official_Portrait_%2855166865268%29.jpg",
+      "gender": "male"
+    },
+    {
+      "name": "Stephen Miller",
+      "qid": "Q27996060",
+      "wikidata_label": "Stephen Miller",
+      "occupations": "",
+      "candidates_considered": 1,
+      "resolver": "api",
+      "file": "wikidata_Q27996060_stephen-miller.jpg",
+      "source_url": "https://www.wikidata.org/wiki/Q27996060",
+      "image_commons_url": "http://commons.wikimedia.org/wiki/Special:FilePath/Stephen_Miller_July_2025.jpg",
+      "gender": "male"
     }
   ],
   "misses": []

@@ -306,7 +306,10 @@ class CardReviewRepository {
     final fresh = <SessionCard>[];
     for (final id in ids) {
       final card = cardsById[id];
-      if (card == null) continue;
+      // Retired cards (an official who left office) never come back through
+      // an explicit list either: a session saved before the update, a daily
+      // pick or a deck link must not teach someone as holding an office.
+      if (card == null || !card.isActive) continue;
       final state = statesById[id];
       if (state == null || state.isNew) {
         fresh.add(

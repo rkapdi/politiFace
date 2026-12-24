@@ -110,37 +110,37 @@ class _SessionMapSummaryState extends ConsumerState<SessionMapSummary>
 
   @override
   Widget build(BuildContext context) => FutureBuilder<_SessionMapData>(
-      future: _dataFuture,
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done ||
-            snap.data == null) {
-          return const AspectRatio(
-            aspectRatio: 16 / 10,
-            child: Center(
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
+        future: _dataFuture,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done ||
+              snap.data == null) {
+            return const AspectRatio(
+              aspectRatio: 16 / 10,
+              child: Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
-            ),
+            );
+          }
+          final data = snap.data!;
+          if (data.affectedNodeIds.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          // Kick off the zoom on the first build after data is ready.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _startZoomAfterFirstFrame();
+          });
+          return _MapCard(
+            data: data,
+            zoom: _zoomCurve,
+            pulse: _pulse,
+            trail: _trailCurve,
           );
-        }
-        final data = snap.data!;
-        if (data.affectedNodeIds.isEmpty) {
-          return const SizedBox.shrink();
-        }
-        // Kick off the zoom on the first build after data is ready.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _startZoomAfterFirstFrame();
-        });
-        return _MapCard(
-          data: data,
-          zoom: _zoomCurve,
-          pulse: _pulse,
-          trail: _trailCurve,
-        );
-      },
-    );
+        },
+      );
 }
 
 class _MapCard extends StatelessWidget {
@@ -580,8 +580,7 @@ class _SessionMapPainter extends CustomPainter {
     // Label — only paint on affected nodes (others would be unreadable when
     // dimmed at zoom-in scale).
     if (affected) {
-      final label =
-          (n.shortName?.isNotEmpty ?? false) ? n.shortName! : n.name;
+      final label = (n.shortName?.isNotEmpty ?? false) ? n.shortName! : n.name;
       final fontSize =
           math.max<double>(10, rect.height * 0.28).clamp(10.0, 16.0);
       final tp = TextPainter(

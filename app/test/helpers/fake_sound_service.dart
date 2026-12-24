@@ -6,10 +6,16 @@ import 'package:politiface/core/audio/sound_service.dart';
 class FakeSoundService extends SoundService {
   final List<SoundEffect> played = [];
 
+  /// Setup calls in order ('init', 'loadDuel').
+  final List<String> setup = [];
+
   /// The real init subscribes to the plugin's global event channel, which
   /// has no implementation under flutter test.
   @override
-  Future<void> init() async {}
+  Future<void> init() async => setup.add('init');
+
+  @override
+  Future<void> loadDuel() async => setup.add('loadDuel');
 
   @override
   void play(SoundEffect effect) => played.add(effect);

@@ -132,13 +132,94 @@ enum PfMoment {
   notice(null, PfHapticPattern.notice),
 
   /// Something did not work.
-  error(null, PfHapticPattern.error);
+  error(null, PfHapticPattern.error),
+
+  // ---- Duel ----
+  //
+  // For hits the haptic waits for the impact, which is where the swing in
+  // the recording ends.
+
+  /// A round is called.
+  duelRound(SoundEffect.duelRound, PfHapticPattern.heavy),
+
+  /// "Take the floor!"
+  duelFloor(SoundEffect.duelFloor, PfHapticPattern.medium),
+
+  /// An answer was locked in, or the Gavel set.
+  duelLocked(
+    SoundEffect.duelLock,
+    PfHapticPattern.medium,
+    soundUnderVoiceOver: true,
+  ),
+
+  /// One of the last seconds. Its haptic is the live countdown's.
+  duelTick(SoundEffect.duelTick, PfHapticPattern.none),
+
+  /// Your point lands on Quill.
+  duelHit(
+    SoundEffect.duelHit,
+    PfHapticPattern.correct,
+    hapticAfterMs: SoundEffect.duelImpactMs,
+  ),
+  duelSnap(
+    SoundEffect.duelHitSnap,
+    PfHapticPattern.correct,
+    hapticAfterMs: SoundEffect.duelImpactMs,
+  ),
+
+  /// Quill's point lands on you: always the heavier one.
+  duelHitTaken(
+    SoundEffect.duelHit,
+    PfHapticPattern.heavy,
+    hapticAfterMs: SoundEffect.duelImpactMs,
+  ),
+  duelSnapTaken(
+    SoundEffect.duelHitSnap,
+    PfHapticPattern.heavy,
+    hapticAfterMs: SoundEffect.duelImpactMs,
+  ),
+
+  /// You missed.
+  duelStumble(SoundEffect.duelStumble, PfHapticPattern.wrong),
+
+  /// Quill missed: heard, not felt.
+  duelQuillStumble(SoundEffect.duelStumble, PfHapticPattern.none),
+
+  /// Three or more right in a row, on top of the hit.
+  duelChain(SoundEffect.duelChain, PfHapticPattern.none),
+
+  duelGavelReady(SoundEffect.duelGavelReady, PfHapticPattern.notice),
+  duelGavelDrop(SoundEffect.duelGavelDrop, PfHapticPattern.medium),
+  duelGavelLand(
+    SoundEffect.duelGavelLand,
+    PfHapticPattern.heavy,
+    hapticAfterMs: SoundEffect.duelImpactMs,
+  ),
+
+  /// The hit that ends a round.
+  duelKo(
+    SoundEffect.duelKo,
+    PfHapticPattern.heavy,
+    hapticAfterMs: SoundEffect.duelImpactMs,
+  ),
+
+  /// Your clock ran out.
+  duelTime(SoundEffect.duelTime, PfHapticPattern.hurry),
+
+  /// Quickfire or a tiebreak begins.
+  duelQuickfire(SoundEffect.duelQuickfire, PfHapticPattern.medium),
+
+  duelRoundWon(null, PfHapticPattern.milestone),
+  duelRoundLost(null, PfHapticPattern.medium),
+  duelWin(SoundEffect.duelWin, PfHapticPattern.milestone),
+  duelLose(SoundEffect.duelLose, PfHapticPattern.medium);
 
   const PfMoment(
     this.sound,
     this.haptic, {
     this.celebration = false,
     this.soundUnderVoiceOver = false,
+    this.hapticAfterMs = 0,
   });
 
   final SoundEffect? sound;
@@ -149,6 +230,9 @@ enum PfMoment {
 
   /// Whether the sound still plays while VoiceOver is on.
   final bool soundUnderVoiceOver;
+
+  /// How long the haptic waits after the sound starts.
+  final int hapticAfterMs;
 }
 
 class PfFeedback {
@@ -204,7 +288,12 @@ class PfFeedback {
     if (sound != null && (moment.soundUnderVoiceOver || !screenReaderOn())) {
       _sound.play(sound);
     }
-    moment.haptic.fire();
+    final after = moment.hapticAfterMs;
+    if (after == 0) {
+      moment.haptic.fire();
+    } else {
+      Timer(Duration(milliseconds: after), moment.haptic.fire);
+    }
   }
 
   /// The user answered a question. [inARowAfter] is the count of right
