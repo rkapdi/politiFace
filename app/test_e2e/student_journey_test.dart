@@ -136,6 +136,7 @@ void main() {
       expect(find.text('Correct'), findsNothing);
       await teacher.advance();
       await student.see('Correct');
+      await student.see('You');
 
       // Question 2: answer it wrong.
       await teacher.advance();

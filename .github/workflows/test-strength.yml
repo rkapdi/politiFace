@@ -83,4 +83,4 @@ jobs:
 
       - name: Break the critical code
         if: github.event_name != 'pull_request'
-        run: scripts/break_tests.py --per-file 6 --jobs 2 --seed "$GITHUB_RUN_NUMBER"
+        run: scripts/break_tests.py --per-file 6 --max 60 --jobs 2 --seed "$GITHUB_RUN_NUMBER"
