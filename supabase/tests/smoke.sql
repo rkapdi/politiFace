@@ -4561,5 +4561,70 @@ delete from public.push_tokens
  where token in ('admin-device-token-0000000000000000000000',
                  'student-device-token-000000000000000000000');
 
+-- ── off switches ────────────────────────────────────────────────────────────
+-- Everyone reads them, signed in or not; only an admin changes them; live
+-- off refuses new live sessions and nothing else.
+reset role;
+set role anon;
+do $$ begin
+  if (select count(*) from public.app_switches where enabled) <> 2 then
+    raise exception 'FAIL: both switches must start on and be readable';
+  end if;
+end $$;
+reset role;
+insert into app.admins (user_id) values (:f_uid) on conflict do nothing;
+delete from app.admins where user_id = :s1_uid;
+set role authenticated;
+set app.test_uid = :s1_uid;
+do $$ begin
+  begin
+    perform public.admin_set_switch('live', false);
+    raise exception 'FAIL: a student turned live sessions off';
+  exception when others then
+    if sqlerrm <> 'admin only' then raise; end if;
+  end;
+  begin
+    update public.app_switches set enabled = false;
+    raise exception 'FAIL: a student wrote to app_switches';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+set app.test_uid = :f_uid;
+do $$
+declare v_cohort uuid; v_q uuid; v_n int;
+begin
+  select cohort_id into v_cohort from public.cohort_members
+   where user_id = auth.uid() and role = 'faculty' limit 1;
+  v_q := public.create_cohort_question(
+    v_cohort, 1::smallint, 'Switch question: which branch makes laws?',
+    '[{"key":"a","text":"Legislative"},{"key":"b","text":"Executive"}]'::jsonb, 'a');
+  select count(*) into v_n from public.live_sessions;
+
+  perform public.admin_set_switch('live', false);
+  begin
+    perform public.create_live_session(v_cohort, 'While off', jsonb_build_array(v_q::text), 10);
+    raise exception 'FAIL: a live session started while live was off';
+  exception when others then
+    if sqlerrm <> 'live sessions are paused' then raise; end if;
+  end;
+  if (select enabled from public.app_switches where key = 'duel') is not true then
+    raise exception 'FAIL: turning live off also turned duel off';
+  end if;
+
+  perform public.admin_set_switch('live', true);
+  perform public.create_live_session(v_cohort, 'Back on', jsonb_build_array(v_q::text), 10);
+  if (select count(*) from public.live_sessions) <> v_n + 1 then
+    raise exception 'FAIL: live did not come back on';
+  end if;
+end $$;
+reset role;
+do $$ begin
+  if (select array_agg(action order by id) from app.admin_audit
+       where details ->> 'switch' = 'live')
+     is distinct from array['switch_turned_off', 'switch_turned_on'] then
+    raise exception 'FAIL: switch changes must be in the audit log';
+  end if;
+end $$;
+
 reset role;
 select 'SMOKE TEST PASSED' as result;

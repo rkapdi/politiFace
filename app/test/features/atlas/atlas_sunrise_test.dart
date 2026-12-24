@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:politiface/app/editorial_theme.dart';
 import 'package:politiface/app/providers.dart';
 import 'package:politiface/core/database/drift/app_database.dart';
+import 'package:politiface/core/switches/app_switches.dart';
 import 'package:politiface/features/atlas/application/people_providers.dart';
 import 'package:politiface/features/atlas/data/atlas_data_provider.dart';
 import 'package:politiface/features/atlas/data/atlas_reference_loader.dart';
@@ -156,6 +157,14 @@ AtlasView _view() => AtlasView(
         ),
       ],
     );
+
+class _Switches extends SwitchesOff {
+  _Switches(this.off);
+  final Set<AppSwitch> off;
+
+  @override
+  Set<AppSwitch> build() => off;
+}
 
 List<Override> _atlasOverrides() => [
       atlasViewProvider.overrideWith((ref) async => _view()),
@@ -339,6 +348,23 @@ void main() {
       // A branch with no cards is left out, as before.
       expect(find.text('Judicial'), findsNothing);
     });
+
+    for (final off in [false, true]) {
+      testWidgets('Duel is ${off ? 'gone when switched off' : 'offered'}',
+          (tester) async {
+        await _pump(
+          tester,
+          const AtlasScreen(),
+          overrides: [
+            ..._atlasOverrides(),
+            switchesOffProvider
+                .overrideWith(() => _Switches({if (off) AppSwitch.duel})),
+          ],
+        );
+        expect(find.text('Endless'), findsOneWidget);
+        expect(find.text('Duel'), off ? findsNothing : findsOneWidget);
+      });
+    }
 
     testWidgets('search reaches the reference layer', (tester) async {
       await _pump(tester, const AtlasScreen(), overrides: _atlasOverrides());

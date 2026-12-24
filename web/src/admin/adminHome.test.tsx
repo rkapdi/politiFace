@@ -78,6 +78,8 @@ vi.mock('./adminApi', () => ({
     isPending: false,
     error: h.pictureError,
   }),
+  useSwitches: () => ({ data: [], error: null }),
+  useSetSwitch: () => ({ mutate: vi.fn(), isPending: false, error: null }),
   useAdminOnline: () => ({
     data: {
       total: 3, ios: 2, web: 1, guests: 1,

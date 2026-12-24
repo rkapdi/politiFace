@@ -261,6 +261,21 @@ export const A = {
     deny: 'Deny',
   },
 
+  switches: {
+    title: 'Off switches',
+    sub: 'Pause something for everyone when it is broken. Phones pick it up the next time the app is opened.',
+    names: { live: 'Live sessions', duel: 'Duel' },
+    on: 'On',
+    off: 'Off',
+    turnOff: (name: string) => `Turn ${name} off`,
+    turnOn: (name: string) => `Turn ${name} on`,
+    confirmOff: 'Turn off for everyone',
+    cancel: 'Cancel',
+    effect: {
+      live: 'Professors cannot start a live session. One already running continues.',
+      duel: 'Students no longer see Duel. A match being played continues.',
+    },
+  },
   audit: {
     colWhen: 'When',
     colWho: 'Who',
@@ -381,4 +396,6 @@ export const AUDIT_ACTIONS = [
   'content_report_status',
   'content_hold',
   'content_release',
+  'switch_turned_off',
+  'switch_turned_on',
 ] as const

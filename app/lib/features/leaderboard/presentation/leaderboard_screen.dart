@@ -17,6 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../../../app/providers.dart';
 import '../../../core/feedback/pf_feedback.dart';
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/switches/app_switches.dart';
 import '../../../features/settings/presentation/account_section.dart';
 import '../../account/domain/avatars.dart';
 import '../../live/application/live_session_controller.dart';
@@ -372,7 +373,9 @@ class _BoardViewState extends ConsumerState<_BoardView> {
     final selectedId = widget.selectedId;
     final entries = ref.watch(leaderboardEntriesProvider(selectedId));
     final myId = ref.watch(authServiceProvider)?.currentUser?.id;
-    final live = _live;
+    final liveOn =
+        !ref.watch(switchesOffProvider).contains(AppSwitch.live);
+    final live = liveOn ? _live : null;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -423,12 +426,13 @@ class _BoardViewState extends ConsumerState<_BoardView> {
         // What a student reaches for during class sits above the board.
         PfGroup(
           children: [
-            PfListRow(
-              icon: Icons.sensors_rounded,
-              title: 'Join a live session',
-              chevron: true,
-              onTap: _joinLiveByCode,
-            ),
+            if (liveOn)
+              PfListRow(
+                icon: Icons.sensors_rounded,
+                title: 'Join a live session',
+                chevron: true,
+                onTap: _joinLiveByCode,
+              ),
             PfListRow(
               icon: Icons.mail_outline_rounded,
               title: 'Class messages',

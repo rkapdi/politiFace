@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/haptics/pf_haptics.dart';
+import '../core/switches/app_switches.dart';
 import '../features/account/presentation/account_screen.dart';
 import '../features/atlas/presentation/atlas_screen.dart';
 import '../features/atlas/presentation/congress_directory_screen.dart';
@@ -197,7 +198,10 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         // Best of three against a practice bot. One route for the whole duel.
         GoRoute(
           path: '/duel',
-          builder: (context, state) => const DuelScreen(),
+          builder: (context, state) => const SwitchGate(
+            feature: AppSwitch.duel,
+            child: DuelScreen(),
+          ),
         ),
         GoRoute(
           path: '/round/review',
@@ -262,7 +266,10 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         argsRoute<LiveSessionArgs>(
           path: '/live',
           fallback: '/',
-          builder: (args) => LiveSessionScreen(args: args),
+          builder: (args) => SwitchGate(
+            feature: AppSwitch.live,
+            child: LiveSessionScreen(args: args),
+          ),
         ),
         GoRoute(
           path: '/class',

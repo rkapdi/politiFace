@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/providers.dart';
 import '../../../core/database/drift/app_database.dart';
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/switches/app_switches.dart';
 import '../../home/presentation/guided_tour.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
 import '../../shared/widgets/state_views.dart';
@@ -191,13 +192,14 @@ class _AtlasBody extends ConsumerWidget {
                     chevron: true,
                     onTap: () => context.push('/memory'),
                   ),
-                  PfListRow(
-                    icon: Icons.bolt_rounded,
-                    title: 'Duel',
-                    subtitle: 'Best of three against Quill, a practice bot',
-                    chevron: true,
-                    onTap: () => context.push('/duel'),
-                  ),
+                  if (!ref.watch(switchesOffProvider).contains(AppSwitch.duel))
+                    PfListRow(
+                      icon: Icons.bolt_rounded,
+                      title: 'Duel',
+                      subtitle: 'Best of three against Quill, a practice bot',
+                      chevron: true,
+                      onTap: () => context.push('/duel'),
+                    ),
                   PfListRow(
                     icon: Icons.all_inclusive_rounded,
                     title: 'Endless',

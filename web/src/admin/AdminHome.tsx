@@ -14,6 +14,7 @@ import {
 import { buildDecisions, onTrackPct, type Decision } from './decisions'
 import { Picture } from './Picture'
 import { A } from './strings'
+import { Switches } from './Switches'
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -380,7 +381,10 @@ export function AdminHome() {
           <ActivityStream />
         </div>
       </div>
-      <Decisions home={h} picture={picture.data} />
+      <div className="flex flex-col gap-3">
+        <Decisions home={h} picture={picture.data} />
+        <Switches />
+      </div>
     </div>
   )
 }
