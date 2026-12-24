@@ -379,6 +379,7 @@ void main() {
     expect(find.byType(DuelVersus), findsOneWidget);
     expect(rig.sound.played, contains(SoundEffect.duelWin));
     await rig.shareCard(match);
+    expect(find.text('The floor is mine.'), findsOneWidget);
   });
 
   duelTest('a lost duel still ends kindly', (rig) async {
@@ -397,6 +398,7 @@ void main() {
     await rig.wait(600);
     expect(find.text('home'), findsOneWidget);
     await rig.shareCard(match);
+    expect(find.text('Quill got me this time.'), findsOneWidget);
   });
 
   duelTest('never answering runs the clock out and finishes', (rig) async {

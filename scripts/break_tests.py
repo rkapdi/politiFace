@@ -265,6 +265,10 @@ def main() -> int:
             confirm(group)
         for r in results:
             print(f"{r['result']:8} {r['file']}:{r['line']}  {r['from'][:70]}  ->  {r['new_line'].strip()[:70]}", flush=True)
+            if r["result"] == "MISSED" and os.environ.get("GITHUB_ACTIONS"):
+                was, now = (t.replace("%", "%25") for t in (r["from"][:90], r["new_line"].strip()[:90]))
+                print(f"::warning file=app/{r['file']},line={r['line']}::No test notices "
+                      f"this break: {was}  ->  {now}", flush=True)
 
     real = [r for r in results if r["result"] != "invalid"]
     caught = [r for r in real if r["result"] in ("caught", "hung")]

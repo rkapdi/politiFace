@@ -33,6 +33,13 @@ void main() {
       );
     });
 
+    test('the grade changes just after 40 and 75 percent of the clock', () {
+      DuelGrade grade(double used) =>
+          DuelRules.grade(used: used, pace: DuelPace.standard);
+      expect([grade(0.40), grade(0.41)], [DuelGrade.snap, DuelGrade.point]);
+      expect([grade(0.75), grade(0.76)], [DuelGrade.point, DuelGrade.late]);
+    });
+
     test('with double time or no clock, speed never counts', () {
       for (final pace in [DuelPace.steady, DuelPace.untimed]) {
         expect(hit(0, pace: pace), hit(1, pace: pace));
@@ -116,6 +123,7 @@ void main() {
       final beat =
           m.resolveGavel(card(), side: DuelSide.you, answer: right(0.5));
       expect((beat as DuelHit).damage, 32);
+      expect(beat.byGavel, isTrue);
       expect(m.vitals(DuelSide.quill).standing, standing - 32);
       expect(m.vitals(DuelSide.you).chain, chain);
     });
