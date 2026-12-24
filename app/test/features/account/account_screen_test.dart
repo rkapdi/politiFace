@@ -259,6 +259,36 @@ void main() {
       expect(deletedCalls, 1);
     });
 
+    testWidgets('after deleting, the phone is wiped before signing out',
+        (tester) async {
+      _useTallSurface(tester);
+      final api = FakeProfileApi();
+      final order = <String>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [profileApiProvider.overrideWithValue(api)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: AccountBody(
+                initial: initial,
+                signOut: () async => order.add('signOut'),
+                onSignedOut: () {},
+                onDeleted: () => order.add('deleted'),
+                wipeLocalData: () async => order.add('wipe'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(order, ['wipe', 'signOut', 'deleted']);
+    });
+
     testWidgets('a failed delete shows an error and does not sign out',
         (tester) async {
       _useTallSurface(tester);
@@ -266,6 +296,7 @@ void main() {
       // Wrap deleteAccount to fail without touching the recorded count.
       final failingApi = _FailingDeleteApi(api);
       var deletedCalls = 0;
+      var wiped = false;
 
       await tester.pumpWidget(
         ProviderScope(
@@ -277,6 +308,7 @@ void main() {
                 signOut: () async {},
                 onSignedOut: () {},
                 onDeleted: () => deletedCalls++,
+                wipeLocalData: () async => wiped = true,
               ),
             ),
           ),
@@ -293,6 +325,7 @@ void main() {
         findsOneWidget,
       );
       expect(deletedCalls, 0);
+      expect(wiped, isFalse);
     });
   });
 }

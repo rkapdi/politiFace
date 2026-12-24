@@ -794,7 +794,7 @@ branches:
             tier: standard
             sources: [A, I]
             coverage: face_card  # us-executive-eop.yaml
-            card_ids: [us-eop-chief-of-staff]
+            card_ids: [us-eop-chief-of-staff-miller]
 
       - id: executive.powers
         title: Executive Powers

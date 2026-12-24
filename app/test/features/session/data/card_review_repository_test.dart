@@ -264,4 +264,19 @@ void main() {
       expect(all.first.cardId, 'a');
     });
   });
+
+  group('explicit card lists', () {
+    test('leave out retired cards', () async {
+      await _seedCard(db, 'current');
+      await _seedCard(db, 'retired');
+      await db.cardsDao.deactivateDeckCardsNotIn(
+        deckIds: {'deck-retired'},
+        keepCardIds: const {},
+      );
+      final cands =
+          await repo.loadSessionCandidates(cardIds: ['retired', 'current']);
+      final all = [...cands.fresh, ...cands.due].map((c) => c.cardId);
+      expect(all, ['current']);
+    });
+  });
 }

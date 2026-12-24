@@ -130,10 +130,15 @@ class SessionController extends AsyncNotifier<SessionState> {
         targetSize: cardIds.length + 1,
       );
     final first = queue.next();
+    // Cards retired since the snapshot was saved are left out above; take
+    // them off the planned total so progress still reaches the end.
+    final dropped =
+        cardIds.length - (candidates.due.length + candidates.fresh.length);
+    final planned = pending.totalPlanned - dropped;
     return SessionState(
       queue: queue,
       currentCard: first,
-      totalPlanned: pending.totalPlanned,
+      totalPlanned: planned < pending.completed ? pending.completed : planned,
       completed: pending.completed,
       correct: pending.correct,
       again: pending.again,

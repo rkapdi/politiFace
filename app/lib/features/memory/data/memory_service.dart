@@ -128,7 +128,11 @@ class MemoryService {
   /// motivators for the home screen.
   Future<List<TopCardEntry>> approachingMastery({int limit = 3}) async {
     final allStates = await _db.select(_db.cardMemoryStates).get();
-    final candidates = allStates.where((s) => !s.isNew).where((s) {
+    // Retired cards can't be reviewed again, so they are never "almost there".
+    final active = await _activeCardIds();
+    final candidates = allStates
+        .where((s) => !s.isNew && active.contains(s.cardId))
+        .where((s) {
       final lvl = masteryLevelFromStability(
         isNewCard: false,
         stability: s.stability,
@@ -159,14 +163,17 @@ class MemoryService {
     ];
   }
 
+  Future<Set<String>> _activeCardIds() async =>
+      {for (final c in await _db.cardsDao.allActiveCards()) c.id};
+
   Future<MemoryStats> load({int topN = 8}) async {
     // Pull every memory state, filter to reviewed cards.
     final allStates = await _db.select(_db.cardMemoryStates).get();
     final reviewed = allStates.where((s) => !s.isNew).toList();
     // Brain strength is a ratio over the SUBSCRIBED active pool, so both
-    // sides of the fraction must use it: mastery earned in paused or
-    // retired decks stays visible in the tier counts and top list below,
-    // but cannot push the percentage past what the current pool allows.
+    // sides of the fraction must use it: mastery earned in paused decks
+    // or on retired cards stays in the tier counts below, but cannot push
+    // the percentage past what the current pool allows.
     final pool = await _db.cardsDao.subscribedActiveCardIds();
     final activeCardCount = pool.length;
 
@@ -194,7 +201,11 @@ class MemoryService {
         : (masterySum / (activeCardCount * 5)) * 100.0;
 
     // Top by stability — pull card metadata for the strongest N.
-    final top = [...reviewed]
+    // Retired cards are left out of everything that shows a name and title:
+    // someone who left office must not be listed as holding it.
+    final active = await _activeCardIds();
+    final shown = reviewed.where((s) => active.contains(s.cardId)).toList();
+    final top = [...shown]
       ..sort((a, b) => b.stability.compareTo(a.stability));
     final topSlice = top.take(topN).toList();
     final cardIds = topSlice.map((s) => s.cardId).toList();
@@ -219,13 +230,13 @@ class MemoryService {
       );
     }
 
-    // Orbital entries — needs card metadata for every reviewed card, not just
+    // Orbital entries: needs card metadata for every shown card, not just
     // top N. One extra cardsByIds call covers the rest.
-    final allReviewedIds = reviewed.map((s) => s.cardId).toList();
+    final allReviewedIds = shown.map((s) => s.cardId).toList();
     final allCards = await _db.cardsDao.cardsByIds(allReviewedIds);
     final allById = {for (final c in allCards) c.id: c};
     final orbits = <OrbitalCard>[];
-    for (final s in reviewed) {
+    for (final s in shown) {
       final c = allById[s.cardId];
       if (c == null) continue;
       orbits.add(

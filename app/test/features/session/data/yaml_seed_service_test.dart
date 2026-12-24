@@ -11,6 +11,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:politiface/core/database/drift/app_database.dart';
 import 'package:politiface/features/curriculum/data/content_linker.dart';
+import 'package:politiface/features/memory/data/memory_service.dart';
 import 'package:politiface/features/session/data/yaml_seed_service.dart';
 
 import '../../../helpers/fake_asset_bundle.dart';
@@ -186,5 +187,69 @@ cards:
     expect(card.body, isNull);
     expect(card.recallPrompt, isNull);
     expect(await db.cardsDao.allActiveFaceCards(), hasLength(1));
+  });
+
+  test('a new holder of an office: old card retired, new card starts fresh',
+      () async {
+    const before = '''
+meta:
+  id: test-deck
+  name: "Test Deck"
+cards:
+  - id: office-doe
+    name: "Jane Doe"
+    title: "Secretary of Testing"
+    source: "https://example.gov/jane"
+  - id: other
+    name: "John Roe"
+    title: "Deputy Secretary"
+    source: "https://example.gov/john"
+''';
+    final after = before
+        .replaceAll('office-doe', 'office-poe')
+        .replaceAll('Jane Doe', 'Ann Poe');
+    await seedWith(before);
+    await db.reviewsDao.upsertState(const CardMemoryStatesCompanion(
+      cardId: Value('office-doe'),
+      stability: Value(20),
+      reviewCount: Value(7),
+      lastReviewedAt: Value(1717000000),
+      nextReviewAt: Value(1717000001),
+      isNew: Value(false),
+    ),);
+
+    await seedWith(after);
+
+    final active = await db.cardsDao.allActiveCards();
+    expect(active.map((c) => c.id), unorderedEquals(['office-poe', 'other']));
+    expect((await db.reviewsDao.stateFor('office-poe'))!.isNew, true);
+    // The old history is kept, but the retired card is never due.
+    expect((await db.reviewsDao.stateFor('office-doe'))!.reviewCount, 7);
+    final due = await db.reviewsDao.dueAtSubscribed(1800000000);
+    expect(due.map((s) => s.cardId), isNot(contains('office-doe')));
+
+    // Memory and Home stop naming the person as the holder; the count stays.
+    final memory = MemoryService(db);
+    final stats = await memory.load();
+    expect(stats.totalReviewed, 1);
+    expect(stats.topCards, isEmpty);
+    expect(stats.orbits, isEmpty);
+    expect(await memory.approachingMastery(), isEmpty);
+
+    // Returning to office brings the same card back with its history.
+    await seedWith(before);
+    expect((await db.cardsDao.cardById('office-doe'))!.isActive, true);
+    expect((await db.cardsDao.cardById('office-poe'))!.isActive, false);
+    expect((await db.reviewsDao.stateFor('office-doe'))!.reviewCount, 7);
+    expect((await memory.load()).topCards.single.politicianName, 'Jane Doe');
+    expect(await memory.approachingMastery(), hasLength(1));
+  });
+
+  test('retiring a card touches only its own deck', () async {
+    await seedWith(_deckV2);
+    await seedWith(_deckV1.replaceAll('test-deck', 'second-deck')
+        .replaceAll('card-one', 'card-three'),);
+    final ids = (await db.cardsDao.allActiveCards()).map((c) => c.id);
+    expect(ids, unorderedEquals(['card-one', 'card-two', 'card-three']));
   });
 }

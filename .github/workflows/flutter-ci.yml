@@ -94,6 +94,11 @@ jobs:
           fi
           echo "OK: no warnings or errors (infos are advisory)."
 
+      - name: Test without the profiler, like the released app
+        if: steps.changes.outputs.app == 'true'
+        working-directory: .
+        run: scripts/no_test_profiler.sh
+
       - name: Smoke test (every screen opens)
         if: steps.changes.outputs.app == 'true'
         run: flutter test test/smoke --reporter expanded

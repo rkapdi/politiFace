@@ -17,6 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../../app/providers.dart';
 import '../../../core/haptics/pf_haptics.dart';
+import '../../../core/sync/restore_service.dart';
 import '../../../core/sync/supabase_config.dart';
 import '../../shared/widgets/pf/pf_kit.dart';
 import '../application/account_providers.dart';
@@ -39,6 +40,9 @@ class AccountScreen extends ConsumerWidget {
     }
 
     final account = ref.watch(myAccountProvider);
+    // Read here, not inside the callback: the screen may be gone by the
+    // time a slow delete finishes.
+    final db = ref.read(databaseProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -65,6 +69,7 @@ class AccountScreen extends ConsumerWidget {
             if (!context.mounted) return;
             context.canPop() ? context.pop() : context.go('/settings');
           },
+          wipeLocalData: () => wipeAfterAccountDeletion(db),
           onDeleted: () {
             ref.invalidate(myAccountProvider);
             if (!context.mounted) return;
@@ -92,6 +97,7 @@ class AccountBody extends ConsumerStatefulWidget {
     required this.signOut,
     required this.onSignedOut,
     required this.onDeleted,
+    this.wipeLocalData,
     super.key,
   });
 
@@ -106,6 +112,10 @@ class AccountBody extends ConsumerStatefulWidget {
   /// Called after a successful account deletion (and the sign-out that
   /// follows it), so the caller can navigate away.
   final VoidCallback onDeleted;
+
+  /// Clears this phone's copy of the account after it is deleted
+  /// (wipeAfterAccountDeletion in production).
+  final Future<void> Function()? wipeLocalData;
 
   @override
   ConsumerState<AccountBody> createState() => _AccountBodyState();
@@ -240,6 +250,11 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
 
     final api = _api;
     if (api == null) return;
+    // Captured now: the student can leave this screen while the delete is
+    // in flight, and the wipe and sign-out must still happen.
+    final wipeLocalData = widget.wipeLocalData;
+    final signOut = widget.signOut;
+    final onDeleted = widget.onDeleted;
 
     PfHaptics.heavy();
     try {
@@ -254,11 +269,15 @@ class _AccountBodyState extends ConsumerState<AccountBody> {
       );
       return;
     }
-    // The account row is already gone server-side; sign out locally and
-    // leave no stale session behind.
-    await widget.signOut();
+    // The account row is already gone server-side. The dialog promised all
+    // progress goes, so clear this phone's copy (cards, Duel record, unsent
+    // events) before signing out and leaving no stale session behind.
+    try {
+      await wipeLocalData?.call();
+    } catch (_) {}
+    await signOut();
     if (!mounted) return;
-    widget.onDeleted();
+    onDeleted();
   }
 
   @override

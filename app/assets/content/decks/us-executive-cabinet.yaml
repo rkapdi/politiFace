@@ -62,15 +62,15 @@ cards:
     last_verified: "2026-05-22"
     one_liner: "Promotes economic growth, trade, and the Census."
 
-  - id: us-cabinet-labor
-    name: "Lori Chavez-DeRemer"
+  - id: us-cabinet-labor-sonderling
+    name: "Keith Sonderling"
     title: "Secretary of Labor"
     party: "Republican"
     jurisdiction: "US Federal"
-    photo_url: "assets/portraits/wikidata_Q115522128_lori-chavez-deremer.jpg"
-    gender: female
-    source: "https://www.whitehouse.gov/administration/"
-    last_verified: "2026-05-22"
+    photo_url: "assets/portraits/wikidata_Q73030183_keith-sonderling.jpg"
+    gender: male
+    source: "https://www.dol.gov/agencies/osec/keith-sonderling"
+    last_verified: "2026-12-19"
     one_liner: "Administers labor laws, workplace safety, and wage standards."
 
   - id: us-cabinet-hhs
@@ -139,13 +139,13 @@ cards:
     last_verified: "2026-05-22"
     one_liner: "Runs veteran healthcare, benefits, and the National Cemetery system."
 
-  - id: us-cabinet-dhs
-    name: "Kristi Noem"
+  - id: us-cabinet-dhs-mullin
+    name: "Markwayne Mullin"
     title: "Secretary of Homeland Security"
     party: "Republican"
     jurisdiction: "US Federal"
-    photo_url: "assets/portraits/wikidata_Q465749_kristi-noem.jpg"
-    gender: female
-    source: "https://www.whitehouse.gov/administration/"
-    last_verified: "2026-05-22"
+    photo_url: "assets/portraits/wikidata_Q3448772_markwayne-mullin.jpg"
+    gender: male
+    source: "https://www.dhs.gov/topics/secretary-homeland-security"
+    last_verified: "2026-12-19"
     one_liner: "Oversees border security, immigration enforcement, FEMA, and TSA."

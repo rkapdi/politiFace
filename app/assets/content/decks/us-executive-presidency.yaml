@@ -20,8 +20,15 @@
 #     last_verified: <YYYY-MM-DD>             # for editorial audits
 #     one_liner: <single-line description>    # shows on the answer face
 #
-# To add a new deck: drop another .yaml file in this directory and bump the
-# seed version flag in YamlSeedService.
+# When someone new takes an office, give the card a NEW id (for example
+# us-exec-attorney-general-blanche) instead of renaming the old card. Review
+# history and the cached biography are stored by card id, so a reused id would
+# show the last person's biography and treat the new face as already learned.
+# Cards dropped from a deck are retired on the next launch. Update card_ids in
+# curriculum/us_civics.yaml if it names the old id.
+#
+# To add a new deck: drop another .yaml file in this directory and it is
+# picked up on the next launch.
 
 meta:
   id: us-executive-presidency
@@ -75,13 +82,13 @@ cards:
     last_verified: "2026-05-19"
     one_liner: "Heads the Department of Defense and the US military."
 
-  - id: us-exec-attorney-general
-    name: "Pam Bondi"
+  - id: us-exec-attorney-general-blanche
+    name: "Todd Blanche"
     title: "Attorney General"
     party: "Republican"
     jurisdiction: "US Federal"
-    photo_url: "assets/portraits/wikidata_Q7128915_pam-bondi.jpg"
-    gender: female
-    source: "https://www.whitehouse.gov/administration/"
-    last_verified: "2026-05-19"
+    photo_url: "assets/portraits/wikidata_Q125628262_todd-blanche.jpg"
+    gender: male
+    source: "https://www.justice.gov/ag/staff-profile/meet-attorney-general"
+    last_verified: "2026-12-19"
     one_liner: "Heads the Department of Justice; chief federal law officer."

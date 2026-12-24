@@ -5,6 +5,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:sqlite3/common.dart' show CommonDatabase;
 
 import '../daos/cards_dao.dart';
 import '../daos/chapter_progress_dao.dart';
@@ -524,6 +525,16 @@ class AppDatabase extends _$AppDatabase {
         },
       );
 
-  static QueryExecutor _openConnection() =>
-      driftDatabase(name: 'politiface_db');
+  static QueryExecutor _openConnection() => driftDatabase(
+        name: 'politiface_db',
+        native: const DriftNativeOptions(setup: configureConnection),
+      );
+
+  /// Two connections can be open on the file at once: the app's, and the one
+  /// the background refresh opens in its own isolate. SQLite's default is to
+  /// fail at once with "database is locked" when the other is writing, which
+  /// at startup kept the app from opening. Wait for the other to finish
+  /// instead; its writes take well under a second.
+  static void configureConnection(CommonDatabase db) =>
+      db.execute('PRAGMA busy_timeout = 5000');
 }
