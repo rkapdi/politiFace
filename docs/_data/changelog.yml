@@ -19,6 +19,17 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: ios-back-online
+  date: 2026-12-23
+  platform: iOS
+  version: 1.4.1
+  build: 44
+  title: Classes and sign-in work again
+  items:
+    - The Class tab, signing in and live sessions work again. Version 1.4.0 was built without its connection to our server.
+    - Live Washington updates and saving your progress to your account are back too.
+    - Our release process now stops any build that is missing that connection.
+
 - id: ios-duel
   date: 2026-12-19
   platform: iOS

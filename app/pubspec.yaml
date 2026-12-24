@@ -1,6 +1,6 @@
 name: politiface
 description: Global political literacy platform.
-version: 1.4.0+42
+version: 1.4.1+44
 publish_to: none
 
 environment:
