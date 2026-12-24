@@ -33,7 +33,8 @@ SKIPPED = re.compile(r"\bskip:|@Skip\(|\bmarkTestSkipped\(|\b(?:it|test|describe
 MAY_FAIL = re.compile(r"continue-on-error:\s*true|\|\|\s*true\b")
 DECIDES = {".github/workflows/flutter-ci.yml", ".github/workflows/e2e.yml",
            ".github/workflows/test-strength.yml", "scripts/check_tests_kept.py",
-           "scripts/break_tests.py", "scripts/e2e.sh", "scripts/check-app.sh"}
+           "scripts/break_tests.py", "scripts/e2e.sh", "scripts/check-app.sh",
+           "scripts/tests/test_check_tests_kept.py"}
 
 
 def git(*args: str) -> str:
@@ -64,7 +65,8 @@ def problems(base: str, head: str) -> list:
         if old.startswith(".github/workflows/") or new.startswith(".github/workflows/"):
             if len(MAY_FAIL.findall(after)) > len(MAY_FAIL.findall(before)):
                 out.append(f"{new}: a step is newly allowed to fail")
-        if not (TESTS.match(old) or TESTS.match(new)):
+        # This guard's own test is full of skipped tests, on purpose.
+        if new in DECIDES or not (TESTS.match(old) or TESTS.match(new)):
             continue
         b, a = names(before), names(after)
         had += b
