@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:politiface/app/router.dart';
+import 'package:politiface/core/switches/app_switches.dart';
 import 'package:politiface/features/fcle/domain/mock_engine.dart';
 import 'package:politiface/features/fcle/presentation/mock_result_screen.dart';
 import 'package:politiface/features/live/application/live_session_controller.dart';
@@ -100,7 +101,9 @@ void main() {
         screen,
         switch (path) {
           '/pulse/bill' => isA<BillDetailScreen>(),
-          '/live' => isA<LiveSessionScreen>(),
+          '/live' => isA<SwitchGate>()
+              .having((g) => g.feature, 'switch', AppSwitch.live)
+              .having((g) => g.child, 'screen', isA<LiveSessionScreen>()),
           _ => isA<MockResultScreen>(),
         },
       );
