@@ -25,7 +25,12 @@ concurrency:
 jobs:
   test-and-analyze:
     name: Test + Analyze
-    runs-on: ubuntu-latest
+    # A Mac, because the app only ships on iPhone. On Linux the profiler in
+    # flutter test interrupts sleeping code about 1,000 times a second, which
+    # uses up SQLite's 5 second lock wait in 0.1 seconds, so
+    # locked_database_test fails there. It passes on Apple systems, and
+    # release builds have no profiler.
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: app
