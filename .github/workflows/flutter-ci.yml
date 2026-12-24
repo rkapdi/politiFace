@@ -25,12 +25,7 @@ concurrency:
 jobs:
   test-and-analyze:
     name: Test + Analyze
-    # A Mac, because the app only ships on iPhone. On Linux the profiler in
-    # flutter test interrupts sleeping code about 1,000 times a second, which
-    # uses up SQLite's 5 second lock wait in 0.1 seconds, so
-    # locked_database_test fails there. It passes on Apple systems, and
-    # release builds have no profiler.
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: app
@@ -98,6 +93,11 @@ jobs:
             exit 1
           fi
           echo "OK: no warnings or errors (infos are advisory)."
+
+      - name: Test without the profiler, like the released app
+        if: steps.changes.outputs.app == 'true'
+        working-directory: .
+        run: scripts/no_test_profiler.sh
 
       - name: Smoke test (every screen opens)
         if: steps.changes.outputs.app == 'true'
