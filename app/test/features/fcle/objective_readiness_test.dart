@@ -138,5 +138,18 @@ void main() {
       expect(exam.covered, 1);
       expect(exam.overallState, ExamOverallState.buildingCoverage);
     });
+
+    test('exactly half covered is no longer building coverage', () {
+      final exam = aggregateExamReadiness(
+        _byCode([
+          _r('a', FcleDomain.americanDemocracy, accuracy: 0.9, count: 10),
+          _r('b', FcleDomain.usConstitution, accuracy: 0.9, count: 10),
+          _r('c', FcleDomain.foundingDocuments),
+          _r('d', FcleDomain.landmarkImpact),
+        ]),
+      );
+      expect(exam.covered, 2);
+      expect(exam.overallState, ExamOverallState.mostAreasCovered);
+    });
   });
 }

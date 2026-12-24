@@ -189,6 +189,7 @@ Future<void> _seedChapterEntry(
   required String chapterId,
   required int dayInChapter,
   int? completedAt,
+  int? roundsCompleted,
   int startedAt = 1000,
 }) =>
     db.chapterProgressDao.upsert(
@@ -197,7 +198,7 @@ Future<void> _seedChapterEntry(
         seasonId: const Value('season-1'),
         chapterId: Value(chapterId),
         dayInChapter: Value(dayInChapter),
-        roundsCompleted: Value(dayInChapter - 1),
+        roundsCompleted: Value(roundsCompleted ?? dayInChapter - 1),
         startedAt: Value(startedAt),
         completedAt: Value(completedAt),
         updatedAt: Value(startedAt),
@@ -407,6 +408,32 @@ void main() {
       final payload = jsonDecode(pushes.single.payload) as Map<String, dynamic>;
       expect(payload['chapter_number'], 2);
       expect(payload['day_in_chapter'], 1);
+    });
+
+    test('rounds already played on this phone are never taken back', () async {
+      // The round of day 2 is done here, but the day has not turned yet.
+      await _seedChapterEntry(
+        db,
+        chapterId: 'ch1',
+        dayInChapter: 1,
+        roundsCompleted: 2,
+      );
+      api.appState = {
+        'chapter_number': 1,
+        'day_in_chapter': 2,
+        'xp': 0,
+        'deck_subscriptions': <String, dynamic>{},
+      };
+
+      await service.restoreNow();
+
+      final ch1 = await db.chapterProgressDao.get(
+        userId: ChapterProgressService.defaultUserId,
+        seasonId: 'season-1',
+        chapterId: 'ch1',
+      );
+      expect(ch1!.dayInChapter, 2);
+      expect(ch1.roundsCompleted, 2);
     });
 
     test('xp: server max wins', () async {

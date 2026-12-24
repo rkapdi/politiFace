@@ -31,6 +31,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -148,6 +149,7 @@ def main() -> int:
     ap.add_argument("--changed", metavar="BASE", default="")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max", type=int, default=0, help="at most this many breaks in all")
+    ap.add_argument("--part", default="1/1", metavar="I/N", help="do only part I of N, to share the work")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 4) // 3))
     ap.add_argument("--min-caught", type=float, default=0)
     ap.add_argument("--json", type=pathlib.Path)
@@ -164,6 +166,10 @@ def main() -> int:
         todo += rng.sample(options, min(args.per_file, len(options)))
     if args.max and len(todo) > args.max:
         todo = rng.sample(todo, args.max)
+    part, parts = map(int, args.part.split("/"))
+    if not 1 <= part <= parts:
+        ap.error("--part goes from 1/N to N/N")
+    todo = todo[part - 1::parts]
     if not todo and args.changed:
         print("break-tests: this branch changed no app code that can be broken")
         return 0
@@ -216,6 +222,9 @@ def main() -> int:
                 target.write_text(original)
                 copies.put(c)
 
+        # Each run of the whole suite uses half the machine.
+        two_at_once = threading.Semaphore(2)
+
         def confirm(missed: list) -> None:
             """Only the whole suite can say a break was missed. The breaks go
             in together: if every test still passes, all were missed. If not,
@@ -229,7 +238,8 @@ def main() -> int:
                         if b["file"] == f:
                             lines[b["line"] - 1] = b["new_line"]
                     (c / f).write_text("\n".join(lines))
-                result = run(c, [], 600)
+                with two_at_once:
+                    result = run(c, [], 600)
             finally:
                 for f, text in originals.items():
                     (c / f).write_text(text)
@@ -239,8 +249,9 @@ def main() -> int:
             if len(missed) == 1:
                 missed[0]["result"] = result
                 return
-            confirm(missed[:len(missed) // 2])
-            confirm(missed[len(missed) // 2:])
+            half = len(missed) // 2
+            with cf.ThreadPoolExecutor(2) as pool:
+                list(pool.map(confirm, [missed[:half], missed[half:]]))
 
         with cf.ThreadPoolExecutor(args.jobs) as pool:
             results = list(pool.map(attempt, todo))

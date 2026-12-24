@@ -221,6 +221,22 @@ void main() {
     }
   });
 
+  test('the right answer is not always in the same place', () {
+    final d = dealer(from: pool(exam: 60));
+    final places = {for (var i = 0; i < 60; i++) d.exam().answerIndex};
+    expect(places, {0, 1, 2, 3});
+  });
+
+  test('a hard card is one of difficulty 3 or more while any is left', () {
+    final bank = [
+      ...examBank(20, difficulty: 2),
+      ...examBank(23).skip(20),
+    ];
+    final d = dealer(from: DuelPool(questions: bank, people: const []));
+    expect([for (var i = 0; i < 3; i++) d.exam(hard: true).difficulty], [3, 3, 3]);
+    expect(d.exam(hard: true).difficulty, 2);
+  });
+
   test('options that depend on their order keep it', () {
     final q = examBank(1).first;
     for (var seed = 0; seed < 20; seed++) {

@@ -43,11 +43,12 @@ sql "insert into public.profiles (id, handle)
      insert into app.admins (user_id, note)
        select id, 'e2e' from auth.users where email = '$teacher';"
 
+app=$root/app
 # journey <log> [define...]: the defines default to correct settings.
 journey() {
   local log=$1; shift
   [ $# -gt 0 ] || set -- "--dart-define=SUPABASE_URL=$API_URL" "--dart-define=SUPABASE_ANON_KEY=$key"
-  (cd app && "$flutter" test --no-pub -r expanded test_e2e "$@" \
+  (cd "$app" && "$flutter" test --no-pub -r expanded test_e2e "$@" \
     "--dart-define=E2E_MAILBOX=$mailbox" \
     "--dart-define=E2E_TEACHER_EMAIL=$teacher" \
     "--dart-define=E2E_TEACHER_PASSWORD=$password") > "$log" 2>&1
@@ -81,6 +82,22 @@ break_server() {
   must_notice "$1" "$2" "$work/broken.log"
 }
 
+# break_app <what> <words> <file> <old text> <new text>: in a copy of the app.
+break_app() {
+  cp "$root/app/$3" "$app/$3"
+  python3 - "$app/$3" "$4" "$5" <<'P'
+import pathlib, sys
+f, old, new = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+text = f.read_text()
+if text.count(old) != 1:
+    sys.exit(f"e2e: expected once in {f}, found {text.count(old)} times: {old}")
+f.write_text(text.replace(old, new))
+P
+  journey "$work/broken.log" || true
+  cp "$root/app/$3" "$app/$3"
+  must_notice "$1" "$2" "$work/broken.log"
+}
+
 echo "== now with something broken each time"
 # How 1.4.0 (42) reached the App Store: both settings in one argument.
 journey "$work/broken.log" \
@@ -109,6 +126,18 @@ break_server "live sessions are switched off" 'live sessions are paused' \
 break_server "the app cannot read the off switches" 'the app did not see Duel switched off' \
   "revoke select on public.app_switches from anon, authenticated" \
   "grant select on public.app_switches to anon, authenticated"
+
+cp -R app "$work/app"
+app=$work/app
+live=lib/features/live/data/live_session_api.dart
+break_app "the app thinks signed in means signed out" 'never saw "' \
+  lib/core/sync/auth_service.dart 'currentUser != null;' 'currentUser == null;'
+break_app "the app sends the class code under the wrong name" 'never saw "' \
+  lib/features/leaderboard/data/leaderboard_api.dart "'p_code':" "'p_kode':"
+break_app "the app always answers A" 'never saw "Correct"' "$live" "'p_key': key," "'p_key': 'a',"
+break_app "the standings do not know which row is you" 'never saw "You"' \
+  "$live" "json['is_me'] == true" "json['is_me'] != true"
+app=$root/app
 
 # The repairs must have worked, or the breaks above prove nothing.
 if ! journey "$work/ok.log"; then
