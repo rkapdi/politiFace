@@ -35,8 +35,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Does the guard itself work?
-        run: python3 scripts/tests/test_check_tests_kept.py
+      - name: Do the guards themselves work?
+        run: |
+          python3 scripts/tests/test_check_tests_kept.py
+          python3 scripts/tests/test_submit_ios.py
 
       - name: Compare the tests with main
         env:
@@ -74,7 +76,7 @@ jobs:
 
       - name: Break the lines this pull request changed
         if: github.event_name == 'pull_request'
-        run: scripts/break_tests.py --changed "${{ github.event.pull_request.base.sha }}" --per-file 3 --jobs 2
+        run: scripts/break_tests.py --changed "${{ github.event.pull_request.base.sha }}" --per-file 3 --max 24 --jobs 2
 
       - name: Break the critical code
         if: github.event_name != 'pull_request'

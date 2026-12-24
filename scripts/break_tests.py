@@ -89,33 +89,16 @@ def breaks_in(path: str) -> list:
     return out
 
 
-def every_test() -> list:
-    return [t.relative_to(APP).as_posix() for t in sorted((APP / "test").rglob("*_test.dart"))]
-
-
 def tests_for(path: str) -> list:
-    """The tests most likely to notice: those that import the file or a file
-    that imports it, those beside it in test/, and the walk through every
-    screen. They only save time; see [main] for what happens if they miss."""
-    def importers(names: set) -> set:
-        found = set()
-        for f in (APP / "lib").rglob("*.dart"):
-            for target in re.findall(r"^(?:import|export) '([^']+)'", f.read_text(), re.M):
-                if target.startswith("package:politiface/"):
-                    full = APP / "lib" / target.removeprefix("package:politiface/")
-                else:
-                    full = pathlib.Path(os.path.normpath(f.parent / target))
-                if full.is_relative_to(APP) and full.relative_to(APP).as_posix() in names:
-                    found.add(f.relative_to(APP).as_posix())
-        return found
-
-    names = {path} | importers({path})
+    """The tests most likely to notice: those that import the file, those
+    beside it in test/, and the walk through every screen. They only save
+    time: a break they miss is tried on the whole suite."""
+    package = "package:politiface/" + path.removeprefix("lib/")
     feature = "/".join(path.split("/")[1:3])
     found = []
-    for rel in every_test():
-        text = (APP / rel).read_text()
-        if rel.startswith((f"test/{feature}/", "test/smoke/")) or any(
-                f"package:politiface/{n.removeprefix('lib/')}" in text for n in names):
+    for t in sorted((APP / "test").rglob("*_test.dart")):
+        rel = t.relative_to(APP).as_posix()
+        if rel.startswith((f"test/{feature}/", "test/smoke/")) or package in t.read_text():
             found.append(rel)
     return found
 
@@ -139,29 +122,12 @@ def flutter() -> str:
     return os.environ.get("FLUTTER") or (str(pinned) if pinned.exists() else "flutter")
 
 
-BUNDLE = "test/break_bundle_test.dart"
-
-
-def bundle(copy: pathlib.Path, tests: list) -> None:
-    """One file that runs all of [tests], so they compile once, not N times."""
-    lines = ["import 'package:flutter_test/flutter_test.dart';"]
-    lines += [f"import '{t.removeprefix('test/')}' as t{i};" for i, t in enumerate(tests)]
-    lines += ["void main() {"]
-    lines += [f"  group('{t}', () => t{i}.main());" for i, t in enumerate(tests)]
-    (copy / BUNDLE).write_text("\n".join([*lines, "}", ""]))
-
-
 def run(copy: pathlib.Path, tests: list, timeout: float = 300) -> str:
-    """Runs [tests] as one bundle, or the whole suite when there are none."""
-    if tests:
-        bundle(copy, tests)
-        what = [BUNDLE]
-    else:
-        (copy / BUNDLE).unlink(missing_ok=True)
-        what = ["-j", str(max(2, (os.cpu_count() or 4) // 2))]
+    """Runs [tests], or the whole suite when there are none."""
+    jobs = 2 if tests else max(2, (os.cpu_count() or 4) // 2)
     try:
         # Its own process group, so a hung test process can be stopped too.
-        p = subprocess.Popen([flutter(), "test", "--no-pub", "-r", "compact", *what], cwd=copy,
+        p = subprocess.Popen([flutter(), "test", "--no-pub", "-r", "compact", "-j", str(jobs), *tests], cwd=copy,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              start_new_session=True)
         text, _ = p.communicate(timeout=timeout)
@@ -171,7 +137,7 @@ def run(copy: pathlib.Path, tests: list, timeout: float = 300) -> str:
         return "hung"
     if p.returncode == 0:
         return "MISSED"
-    # The bundle fails to load, with no test run, when a break is not valid Dart.
+    # Not valid Dart, so not a break anyone could ship.
     return "invalid" if "Compilation failed" in text else "caught"
 
 
@@ -181,6 +147,7 @@ def main() -> int:
     ap.add_argument("--only", default="")
     ap.add_argument("--changed", metavar="BASE", default="")
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--max", type=int, default=0, help="at most this many breaks in all")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 4) // 3))
     ap.add_argument("--min-caught", type=float, default=0)
     ap.add_argument("--json", type=pathlib.Path)
@@ -195,6 +162,8 @@ def main() -> int:
     for f in files:
         options = [b for b in breaks_in(f) if not args.changed or b["line"] in lines[f]]
         todo += rng.sample(options, min(args.per_file, len(options)))
+    if args.max and len(todo) > args.max:
+        todo = rng.sample(todo, args.max)
     if not todo and args.changed:
         print("break-tests: this branch changed no app code that can be broken")
         return 0

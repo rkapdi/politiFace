@@ -5,7 +5,11 @@
 #
 #   scripts/release-ios.sh            test, archive, verify
 #   scripts/release-ios.sh --upload   verify that archive again, then send it
-#                                     to App Store Connect
+#                                     to App Store Connect (TestFlight)
+#   scripts/release-ios.sh --phone-check
+#                                     has a person used it on a real phone?
+#   scripts/release-ios.sh --submit notes.txt [--gradual]
+#                                     send it to App Store review, only if so
 #
 # --upload never builds. It sends the archive the first step made, so what
 # was checked is what ships.
@@ -45,6 +49,14 @@ verify() {
   python3 scripts/verify_release.py "$archive"
 }
 
+if [ "${1:-}" = "--phone-check" ] || [ "${1:-}" = "--submit" ]; then
+  for name in ASC_KEY_ID ASC_ISSUER_ID ASC_APP_ID; do
+    export "$name=$(sed -n "s/^$name=//p" "$main/release-builds/build-settings.env")"
+    [ -n "${!name}" ] || fail "$name is missing from $main/release-builds/build-settings.env"
+  done
+  exec python3 scripts/submit_ios.py "$@"
+fi
+
 if [ "${1:-}" = "--upload" ]; then
   [ -z "$(git status --porcelain)" ] || fail "commit the release first, so the shipped code is on record"
   verify
@@ -67,6 +79,7 @@ fi
 
 [ -z "$(git status --porcelain)" ] || echo "release-ios: building with uncommitted changes; commit them before --upload" >&2
 python3 scripts/tests/test_verify_release.py
+python3 scripts/tests/test_submit_ios.py
 curl -fsS -o /dev/null -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/auth/v1/settings" \
   || fail "the server does not accept the key"
 
