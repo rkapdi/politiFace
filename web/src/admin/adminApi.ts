@@ -512,3 +512,30 @@ export const useSetContentHold = () => {
     },
   })
 }
+
+// ── off switches ────────────────────────────────────────────────────────────
+export type SwitchKey = 'live' | 'duel'
+export type SwitchRow = { key: SwitchKey; enabled: boolean }
+
+export function useSwitches() {
+  return useQuery({
+    queryKey: ['admin', 'switches'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('app_switches' as never)
+        .select('key, enabled')
+        .order('key')
+      if (error) throw new Error(friendlyMessage(error))
+      return data as unknown as SwitchRow[]
+    },
+  })
+}
+
+export function useSetSwitch() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ key, enabled }: SwitchRow) =>
+      call('admin_set_switch', { p_key: key, p_on: enabled }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['admin', 'switches'] }),
+  })
+}

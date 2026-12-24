@@ -10,6 +10,8 @@ export const S = {
     aggregateOnly:
       'This class reports aggregate data only, so per-student views are off.',
     notFaculty: 'Your account does not have faculty access to this class.',
+    livePaused:
+      'Live sessions are paused while we fix a problem. Please try again later.',
     badSessionCode:
       'That code does not match a running session. Check it with your instructor.',
     displayName: 'Enter a display name between 2 and 40 characters.',

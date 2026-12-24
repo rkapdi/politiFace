@@ -84,6 +84,25 @@ void main() {
 
     final lastReview = DateTime.now().subtract(const Duration(days: 30));
 
+    test('a harder card gains less from the same good answer', () {
+      double gain(double difficulty) => fsrs
+          .schedule(
+            current: MemoryState(
+              difficulty: difficulty,
+              stability: 30,
+              retrievability: 0.9,
+              lapses: 0,
+              reviewCount: 10,
+            ),
+            grade: FSRSGrade.good,
+            lastReviewedAt: lastReview,
+          )
+          .nextState
+          .stability;
+      expect(gain(3), greaterThan(gain(6)));
+      expect(gain(6), greaterThan(gain(9)));
+    });
+
     test('good review increases stability', () {
       final before = wellLearnedState.stability;
       final result = fsrs.schedule(

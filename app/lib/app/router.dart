@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/haptics/pf_haptics.dart';
+import '../core/switches/app_switches.dart';
 import '../features/account/presentation/account_screen.dart';
 import '../features/atlas/presentation/atlas_screen.dart';
 import '../features/atlas/presentation/congress_directory_screen.dart';
@@ -14,6 +15,7 @@ import '../features/class_inbox/presentation/class_inbox_screen.dart';
 import '../features/daily_five/presentation/daily_five_result_screen.dart';
 import '../features/daily_five/presentation/daily_five_screen.dart';
 import '../features/decks/presentation/deck_browser_screen.dart';
+import '../features/duel/presentation/duel_screen.dart';
 import '../features/endless/presentation/endless_result_screen.dart';
 import '../features/endless/presentation/endless_review_screen.dart';
 import '../features/endless/presentation/endless_screen.dart';
@@ -193,6 +195,14 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
           path: '/endless',
           builder: (context, state) => const EndlessScreen(),
         ),
+        // Best of three against a practice bot. One route for the whole duel.
+        GoRoute(
+          path: '/duel',
+          builder: (context, state) => const SwitchGate(
+            feature: AppSwitch.duel,
+            child: DuelScreen(),
+          ),
+        ),
         GoRoute(
           path: '/round/review',
           builder: (context, state) => RoundReviewScreen(
@@ -256,7 +266,10 @@ GoRouter buildRouter({String initialLocation = '/'}) => GoRouter(
         argsRoute<LiveSessionArgs>(
           path: '/live',
           fallback: '/',
-          builder: (args) => LiveSessionScreen(args: args),
+          builder: (args) => SwitchGate(
+            feature: AppSwitch.live,
+            child: LiveSessionScreen(args: args),
+          ),
         ),
         GoRoute(
           path: '/class',

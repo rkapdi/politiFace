@@ -103,6 +103,7 @@ const FRIENDLY: Record<string, string> = {
   'enter a display name (2 to 40 characters)': S.errors.displayName,
   'this session is limited to class members': S.errors.membersOnly,
   'question is not open': S.errors.questionClosed,
+  'live sessions are paused': S.errors.livePaused,
   'time is up': S.errors.timeUp,
   'instructors watch their own sessions': S.errors.instructorsWatch,
   'no Politiface account uses that email': S.errors.noAccount,

@@ -12,6 +12,8 @@ import 'package:politiface/core/sync/auth_service.dart';
 import 'package:politiface/core/sync/sign_in_sheet.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'fake_supabase.dart';
+
 Widget _app(AuthService auth) => MaterialApp(
       home: Builder(
         builder: (context) => Scaffold(
@@ -83,5 +85,42 @@ void main() {
     await tester.tap(fieldFinder);
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('email, then code, and back again for a mistyped address',
+      (tester) async {
+    final server = FakeSupabase();
+    await tester.pumpWidget(_app(AuthService(server.client)));
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    final email = find.widgetWithText(TextField, 'Email');
+    final code = find.widgetWithText(TextField, 'Code');
+    expect(email, findsOneWidget);
+    expect(code, findsNothing);
+    // A phone that "corrects" an address sends the code to a stranger.
+    expect(tester.widget<TextField>(email).autocorrect, isFalse);
+
+    await tester.enterText(email, 'anna@example.test');
+    await tester.tap(find.text('Send code'));
+    await tester.pumpAndSettle();
+    expect(code, findsOneWidget);
+    expect(email, findsNothing);
+    expect(find.text('Verify'), findsOneWidget);
+
+    await tester.enterText(code, '12');
+    await tester.tap(find.text('Use a different email'));
+    await tester.pumpAndSettle();
+    expect(email, findsOneWidget);
+    expect(code, findsNothing);
+
+    await tester.enterText(email, 'ana@example.test');
+    await tester.tap(find.text('Send code'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(code).controller!.text, isEmpty);
+    expect(
+      server.sentBodies['POST /auth/v1/otp'],
+      containsPair('email', 'ana@example.test'),
+    );
   });
 }

@@ -40,7 +40,28 @@ class AuthService {
     } catch (_) {}
   }
 
-  Future<void> signOut() => _client.auth.signOut();
+  /// Runs [beforeSignOut] while the session still exists, then signs out.
+  /// Server cleanup that is keyed to the signed-in user (unregistering this
+  /// phone's push token) must happen first: once the session is gone the
+  /// server no longer knows whose rows to remove.
+  Future<void> signOut() async {
+    await runBeforeSignOut();
+    await _client.auth.signOut();
+  }
+
+  /// Set once at startup (main.dart). Best-effort and time-boxed: it can
+  /// never stop a student from signing out.
+  static Future<void> Function()? beforeSignOut;
+
+  static Future<void> runBeforeSignOut({
+    Duration limit = const Duration(seconds: 5),
+  }) async {
+    final hook = beforeSignOut;
+    if (hook == null) return;
+    try {
+      await hook().timeout(limit);
+    } catch (_) {}
+  }
 
   /// Handle shown on leaderboards. Never derived from the email.
   Future<String?> profileHandle() async {
