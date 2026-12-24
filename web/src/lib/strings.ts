@@ -45,6 +45,8 @@ export const S = {
     dailyMessageLimit: 'This class has reached its 20 messages for today.',
     messageTooLong: 'Keep the message to 240 characters.',
     signInToJoin: 'Sign in with your email to join as a student.',
+    personalEmailToJoin:
+      'Please use a personal email, not your college one. Sign out, then sign in with a personal email to join.',
     youTeach: 'You teach this class. Run the session from your console instead.',
     courseIdentifier:
       "Use a neutral name like 'Rivera · Section A'. Course codes, section and CRN numbers aren't allowed.",
@@ -190,6 +192,8 @@ export const S = {
     sendFailed: 'We could not send a code to that address. Check the email and try again.',
     badCode: 'That code did not match. Codes expire quickly; request a new one if needed.',
     rateLimited: 'Too many codes requested right now. Wait a minute and try again.',
+    personalEmail:
+      'Please use a personal email, not your college one. Teaching a class? Open your invite link first.',
   },
   welcome: {
     title: 'You are invited to Politiface as an instructor',
@@ -305,7 +309,8 @@ export const S = {
   join: {
     title: 'Join a live session',
     with: 'with',
-    signInIntro: 'Sign in to join. If you use the Politiface app, use the same email so it is one account.',
+    signInIntro:
+      'Sign in to join with a personal email, not your college one. If you use the Politiface app, use the same email so it is one account.',
     joinAs: 'Join as',
     firstTimeName: 'Your name as your professor knows it',
     joinClass: 'Join',
@@ -355,6 +360,7 @@ export const S = {
     emailHeading: 'Sign-in email',
     changeEmail: 'Change email',
     newEmail: 'New email',
+    personalEmail: 'Please use a personal email, not your college one.',
     emailPending:
       'Check both inboxes. Confirmation links went to the old and the new address; the change completes when both are confirmed.',
     sessionsHeading: 'Sessions',

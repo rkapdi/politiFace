@@ -98,6 +98,15 @@ function EmailSection({ email }: { email: string }) {
     const next = String(new FormData(e.currentTarget).get('email') ?? '').trim()
     setBusy(true)
     setError(null)
+    // Only a clear no stops the change; Supabase still checks the rest.
+    const { data: allowed } = await supabase.rpc('can_use_email' as never, {
+      p_email: next,
+    } as never)
+    if (allowed === false) {
+      setBusy(false)
+      setError(S.account.personalEmail)
+      return
+    }
     const { error } = await supabase.auth.updateUser({ email: next })
     setBusy(false)
     if (error) {

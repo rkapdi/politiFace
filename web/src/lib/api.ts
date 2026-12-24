@@ -4,6 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from './supabase'
 import { logOpsEvent } from './opsLog'
+import { PERSONAL_EMAIL_REFUSAL } from './personalEmail'
 import { S } from './strings'
 import type { Database, Json } from './database.types'
 
@@ -122,6 +123,7 @@ const FRIENDLY: Record<string, string> = {
     S.errors.rosterName,
   'invalid join code': S.errors.badClassCode,
   'sign in with your email to join as a student': S.errors.signInToJoin,
+  [PERSONAL_EMAIL_REFUSAL]: S.errors.personalEmailToJoin,
   'you teach this class': S.errors.youTeach,
   'join the class first': S.errors.membersOnly,
   'too many messages this hour (5 max); try again shortly':

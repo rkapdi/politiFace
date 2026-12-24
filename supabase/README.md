@@ -51,6 +51,23 @@ supabase start
 supabase db reset   # applies migrations + seed.sql
 ```
 
+## Personal email for students
+
+Students may be kept from signing up or enrolling with certain email domains
+(`20261223000200_student_personal_email.sql`). Two steps turn it on, in order:
+
+1. List the domains in the SQL editor. The table ships empty and the rule does
+   nothing until it has a row. A domain covers its subdomains.
+   `insert into app.student_email_blocks (domain) values ('college.example');`
+2. After the web build that sends the invite code is live, open the dashboard,
+   Authentication > Hooks, and set "Before User Created" to the Postgres
+   function `public.hook_before_user_created`. With an older web build, new
+   instructors would be refused. Without the hook, enrollment is still refused
+   but the account and its email are created.
+
+Existing accounts and verified instructors are not affected. A new instructor
+with a listed address signs up through an open invite link.
+
 ## Edge Functions
 
 - `revenuecat-webhook` - RevenueCat -> `entitlements` mirror. Deployed with

@@ -60,6 +60,31 @@ describe('EmailCodeForm', () => {
     expect(button).not.toBeDisabled()
   })
 
+  it('asks for a personal email when the server refuses a college one, and logs nothing', async () => {
+    logOpsEvent.mockClear()
+    signInWithOtp.mockResolvedValueOnce({
+      error: { message: 'use a personal email, not your college one', status: 403, code: 'unknown' },
+    } as never)
+    render(<EmailCodeForm />)
+    await userEvent.type(screen.getByLabelText(/email/i), 'a@college.example')
+    const button = screen.getByRole('button', { name: /send code/i })
+    await userEvent.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/please use a personal email, not your college one/i)
+    expect(logOpsEvent).not.toHaveBeenCalled()
+    // Straight back to the email field, with no countdown.
+    expect(button).toBeEnabled()
+  })
+
+  it('sends an instructor invite code with the sign-up', async () => {
+    render(<EmailCodeForm inviteCode="D7QMJA" />)
+    await userEvent.type(screen.getByLabelText(/email/i), 'prof@college.example')
+    await userEvent.click(screen.getByRole('button', { name: /send code/i }))
+    expect(signInWithOtp).toHaveBeenLastCalledWith({
+      email: 'prof@college.example',
+      options: { data: { faculty_invite: 'D7QMJA' } },
+    })
+  })
+
   it('reports a failed code send to the problem log with the typed email', async () => {
     signInWithOtp.mockResolvedValueOnce({
       error: { status: 429, code: 'over_email_send_rate_limit', message: 'x' },

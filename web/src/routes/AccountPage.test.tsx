@@ -18,6 +18,7 @@ vi.mock('../auth/SessionProvider', () => ({
 
 vi.mock('../lib/supabase', () => ({
   supabase: {
+    rpc: vi.fn(async () => ({ data: true, error: null })),
     auth: {
       updateUser: vi.fn(async () => ({ error: null })),
       signOut: vi.fn(async () => ({ error: null })),
@@ -114,6 +115,24 @@ describe('AccountPage', () => {
       cohortId: 'c1',
       newOwner: 'u2',
     })
+  })
+
+  it('changes the sign-in email only when the server allows the address', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event')
+    const { supabase } = await import('../lib/supabase')
+    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: false, error: null } as never)
+    render(<AccountPage />)
+    await userEvent.click(screen.getByRole('button', { name: /change email/i }))
+    const field = screen.getByLabelText(/new email/i)
+    await userEvent.type(field, 'a@college.example')
+    await userEvent.click(screen.getByRole('button', { name: /change email/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/please use a personal email/i)
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled()
+
+    await userEvent.clear(field)
+    await userEvent.type(field, 'a@personal.com')
+    await userEvent.click(screen.getByRole('button', { name: /change email/i }))
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ email: 'a@personal.com' })
   })
 
   it('has no axe violations', async () => {

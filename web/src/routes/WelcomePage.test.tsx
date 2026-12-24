@@ -23,7 +23,9 @@ const m = vi.hoisted(() => ({
 vi.mock('../auth/SessionProvider', () => ({
   useSession: () => ({ session: m.session, loading: m.loading, signOut: vi.fn() }),
 }))
-vi.mock('../auth/EmailCodeForm', () => ({ EmailCodeForm: () => <p>email code form</p> }))
+vi.mock('../auth/EmailCodeForm', () => ({
+  EmailCodeForm: ({ inviteCode }: { inviteCode?: string }) => <p>email code form for {inviteCode}</p>,
+}))
 vi.mock('../lib/api', () => ({
   invitePreview: m.preview,
   myClasses: m.classes,
@@ -59,13 +61,14 @@ describe('WelcomePage', () => {
     wrap()
     expect(screen.getByRole('heading', { name: /invited to politiface/i })).toBeInTheDocument()
     expect(screen.getByText(/checking your session/i)).toBeInTheDocument()
-    expect(screen.queryByText('email code form')).toBeNull()
+    expect(screen.queryByText(/email code form/)).toBeNull()
   })
 
   it('signed out: shows the inviter and the email-code form', async () => {
     wrap()
     expect(await screen.findByText(/AdminTwo/)).toBeInTheDocument()
-    expect(screen.getByText('email code form')).toBeInTheDocument()
+    // The invite goes with the sign-up, so a college email is accepted.
+    expect(screen.getByText(/email code form for d7qmja/i)).toBeInTheDocument()
     expect(m.preview).toHaveBeenCalledWith('D7QMJA')
   })
 
@@ -73,7 +76,7 @@ describe('WelcomePage', () => {
     m.preview.mockResolvedValueOnce({ valid: false, inviter: null })
     wrap()
     expect(await screen.findByText(/expired or was already used/i)).toBeInTheDocument()
-    expect(screen.queryByText('email code form')).toBeNull()
+    expect(screen.queryByText(/email code form/)).toBeNull()
   })
 
   it('signed in: redeems once, then profile, then first class, then opens it', async () => {

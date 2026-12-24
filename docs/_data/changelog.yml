@@ -19,6 +19,14 @@
 #
 # Public page: no em-dashes, no people, schools, or plans.
 
+- id: web-personal-email
+  date: 2026-12-23
+  platform: Web
+  title: Personal email for students
+  items:
+    - Students are asked to use a personal email, not a college one, when they sign up or join a class.
+    - Instructors can still sign up with a college email through their invite link.
+
 - id: ios-report-a-problem
   date: 2026-12-17
   platform: iOS

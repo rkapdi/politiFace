@@ -4562,4 +4562,5 @@ delete from public.push_tokens
                  'student-device-token-000000000000000000000');
 
 reset role;
+\ir personal_email.sql
 select 'SMOKE TEST PASSED' as result;

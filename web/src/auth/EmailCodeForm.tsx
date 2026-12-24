@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { logOpsEvent } from '../lib/opsLog'
+import { PERSONAL_EMAIL_REFUSAL } from '../lib/personalEmail'
 import { S } from '../lib/strings'
 import { Alert, Button } from '../components/ui'
 
@@ -16,8 +17,10 @@ function isRateLimited(error: { status?: number; code?: string }): boolean {
   return error.status === 429 || (error.code ?? '').startsWith('over_')
 }
 
-/** Email, then the emailed 6-digit code. The same account as the iOS app. */
-export function EmailCodeForm({ hint }: { hint?: string }) {
+/** Email, then the emailed 6-digit code. The same account as the iOS app.
+ *  An open instructor invite lets a new instructor sign up with a college
+ *  email; the server checks the code. */
+export function EmailCodeForm({ hint, inviteCode }: { hint?: string; inviteCode?: string }) {
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -29,7 +32,15 @@ export function EmailCodeForm({ hint }: { hint?: string }) {
     setBusy(true)
     setError(null)
     try {
-      const { error } = await supabase.auth.signInWithOtp({ email: email.trim() })
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        ...(inviteCode ? { options: { data: { faculty_invite: inviteCode } } } : {}),
+      })
+      // A rule, not a fault: keep the address out of the problem log.
+      if (error?.message === PERSONAL_EMAIL_REFUSAL) {
+        setError(S.signIn.personalEmail)
+        return
+      }
       if (error) {
         logOpsEvent('signin_send_failed', {
           code: String(error.code ?? error.status ?? 'unknown'),

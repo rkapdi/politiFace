@@ -191,7 +191,7 @@ export function WelcomePage() {
             </p>
           ) : null}
           <Card>
-            <EmailCodeForm />
+            <EmailCodeForm inviteCode={code} />
           </Card>
         </>
       )}
