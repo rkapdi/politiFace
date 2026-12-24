@@ -151,5 +151,18 @@ void main() {
       expect(exam.covered, 2);
       expect(exam.overallState, ExamOverallState.mostAreasCovered);
     });
+
+    test('strong needs three quarters covered, not just a solid each', () {
+      final solid = [
+        for (final (i, d) in FcleDomain.values.indexed)
+          _r('solid$i', d, accuracy: 0.9, count: 10),
+      ];
+      final untouched = [
+        for (final (i, d) in FcleDomain.values.indexed) _r('new$i', d),
+      ];
+      final exam = aggregateExamReadiness(_byCode([...solid, ...untouched]));
+      expect([exam.covered, exam.total], [4, 8]);
+      expect(exam.overallState, ExamOverallState.mostAreasCovered);
+    });
   });
 }

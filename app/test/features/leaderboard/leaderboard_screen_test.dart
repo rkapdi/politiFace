@@ -122,4 +122,60 @@ void main() {
     expect(find.widgetWithText(TextField, 'Class code'), findsOneWidget);
     expect(find.text('Sign in'), findsNothing);
   });
+
+  testWidgets('the class board marks your own row, and only yours',
+      (tester) async {
+    final server = FakeSupabase();
+    final auth = AuthService(server.client);
+    await tester.runAsync(
+      () => auth.verifyOtp(email: 'ana@example.test', code: '123456'),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(auth),
+          leaderboardApiProvider.overrideWithValue(_OneClassApi()),
+          selectedCohortIdProvider.overrideWith(_NoPick.new),
+        ],
+        child: const MaterialApp(home: LeaderboardScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double rowOf(String text) => tester.getCenter(find.text(text)).dy;
+    expect(find.text('You'), findsOneWidget);
+    expect(rowOf('You'), closeTo(rowOf('calm_heron'), 4));
+    expect(rowOf('brisk_otter'), lessThan(rowOf('calm_heron') - 20));
+
+    // Leaves the screen, which stops its check for live sessions.
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+class _NoPick extends SelectedCohortId {
+  @override
+  Future<String?> build() async => null;
+}
+
+class _OneClassApi extends FakeLeaderboardApi {
+  @override
+  Future<List<CohortInfo>> myCohorts() async => const [
+        CohortInfo(id: 'c1', name: 'Civics', role: 'student', rosterName: 'Ana'),
+      ];
+
+  @override
+  Future<List<LeaderboardEntry>> entries(String cohortId) async => const [
+        LeaderboardEntry(
+          userId: 'someone-else',
+          handle: 'brisk_otter',
+          score: 140,
+          rank: 1,
+        ),
+        LeaderboardEntry(
+          userId: fakeUserId,
+          handle: 'calm_heron',
+          score: 120,
+          rank: 2,
+        ),
+      ];
 }

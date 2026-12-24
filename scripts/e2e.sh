@@ -134,9 +134,12 @@ break_app "the app thinks signed in means signed out" 'never saw "' \
   lib/core/sync/auth_service.dart 'currentUser != null;' 'currentUser == null;'
 break_app "the app sends the class code under the wrong name" 'never saw "' \
   lib/features/leaderboard/data/leaderboard_api.dart "'p_code':" "'p_kode':"
-break_app "the app always answers A" 'never saw "Correct"' "$live" "'p_key': key," "'p_key': 'a',"
+break_app "the app always answers A" "the professor's scores are not" \
+  "$live" "'p_key': key," "'p_key': 'a',"
 break_app "the standings do not know which row is you" 'never saw "You"' \
   "$live" "json['is_me'] == true" "json['is_me'] != true"
+break_app "the app thinks its server failed to start" 'built without its server settings' \
+  lib/core/sync/supabase_config.dart 'startupFailed = false' 'startupFailed = true'
 app=$root/app
 
 # The repairs must have worked, or the breaks above prove nothing.

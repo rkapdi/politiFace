@@ -150,7 +150,11 @@ void main() {
       await student.see('Session complete');
 
       // The professor's copy agrees with what the student did.
-      expect(await teacher.scores(), [1]);
+      expect(
+        await teacher.scores(),
+        [1],
+        reason: "the professor's scores are not what the student answered",
+      );
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
